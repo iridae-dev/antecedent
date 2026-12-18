@@ -127,6 +127,20 @@ fn structural_sampling_matches_the_closed_form_moments_and_is_deterministic() {
 }
 
 #[test]
+fn sampling_is_bounded_by_the_composition_work_limit_and_a_larger_limit_admits_it() {
+    let model = ComposedLinearGaussian::compile(&spec_of(chain())).unwrap();
+    let tight = ExecutionContext::for_tests(1).with_composition_work_limit(10);
+    match model.sample(&[], 100, &tight) {
+        Err(CompositionError::Unsupported { message }) => {
+            assert!(message.contains("composition work limit 10"), "{message}");
+        }
+        other => panic!("expected a work-limit refusal, got {other:?}"),
+    }
+    let roomy = tight.with_composition_work_limit(10_000);
+    assert_eq!(model.sample(&[], 100, &roomy).unwrap().columns[0].len(), 100);
+}
+
+#[test]
 fn sampling_observes_cancellation() {
     let model = ComposedLinearGaussian::compile(&spec_of(chain())).unwrap();
     let ctx = ExecutionContext::for_tests(1);

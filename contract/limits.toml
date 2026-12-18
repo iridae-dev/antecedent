@@ -757,13 +757,6 @@ guard = { path = "crates/antecedent-model/src/compose/tabular.rs", pattern = 'n_
 refusal = { path = "crates/antecedent-model/src/compose/tabular.rs", pattern = 'n_states > MAX_FINITE_STATES[\s\S]{0,300}CompositionError::Unsupported' }
 
 [[bound]]
-record = "structural.mechanism_composition_acyclic_joint_model"
-key = "max_sample_cells"
-implementation = [{ path = "crates/antecedent-model/src/compose.rs", constant = "MAX_SAMPLE_CELLS" }]
-guard = { path = "crates/antecedent-model/src/compose/gaussian.rs", pattern = 'saturating_mul\(sources\.max\(1\)\) > MAX_SAMPLE_CELLS' }
-refusal = { path = "crates/antecedent-model/src/compose/gaussian.rs", pattern = 'saturating_mul\(sources\.max\(1\)\) > MAX_SAMPLE_CELLS[\s\S]{0,300}CompositionError::Unsupported' }
-
-[[bound]]
 record = "propagation_chain.external_latent_posterior_measurement"
 key = "max_imputations"
 implementation = [{ path = "crates/antecedent-io-core/src/measurement_model_wire.rs", constant = "MAX_MEASUREMENT_IMPUTATIONS" }]

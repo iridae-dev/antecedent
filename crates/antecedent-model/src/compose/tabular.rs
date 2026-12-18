@@ -342,9 +342,24 @@ impl ComposedFinite {
     ) -> Result<Vec<Vec<usize>>, CompositionError> {
         let fixed = self.resolve(interventions)?;
         let n = self.variables.len();
-        if n_rows == 0 || n_rows > (1 << 22) {
+        if n_rows == 0 {
             return Err(CompositionError::Unsupported {
-                message: format!("sample size {n_rows} outside 1..={}", 1_u32 << 22),
+                message: "a sample needs at least one row".to_owned(),
+            });
+        }
+        // One uniform per row and variable, then one level index per row and variable.
+        let cells = (n_rows as u64).saturating_mul(n.max(1) as u64);
+        let work_limit = ctx.composition_work_limit();
+        let bytes = cells.saturating_mul(16);
+        if cells > work_limit || ctx.memory_limit_bytes().is_some_and(|limit| bytes > limit) {
+            return Err(CompositionError::Unsupported {
+                message: format!(
+                    "a sample of {n_rows} rows over {n} variables needs {cells} cells ({bytes} \
+                     bytes), above the composition work limit {work_limit} or the memory limit \
+                     {:?}; next attempt: draw fewer rows, or raise the composition work limit or \
+                     the memory limit",
+                    ctx.memory_limit_bytes()
+                ),
             });
         }
         // One uniform stream per variable, keyed by its name.

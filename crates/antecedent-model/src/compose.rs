@@ -71,10 +71,6 @@ pub use gaussian::{
 };
 pub use tabular::{ComposedFinite, FiniteLaw};
 
-/// Largest number of cells (rows times noise sources) one sampling call may
-/// allocate.
-pub const MAX_SAMPLE_CELLS: usize = 1 << 26;
-
 /// Stream domain of composition sampling. Streams are keyed by the *name* of the
 /// noise source, so a source's draws do not depend on how many other variables
 /// the composition has or on their order.

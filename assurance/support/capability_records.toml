@@ -12034,7 +12034,7 @@ compatibility = "Additive. No existing artifact, model or route changes."
 search = false
 prerequisite_records = ["propagation_chain.joint_distribution_moments", "propagation_chain.interventional_probability_above", "propagation_chain.posterior_interval_meaning", "propagation_chain.aligned_draw_moments", "propagation_chain.posterior_interval_aligned_draws", "composition.provenance", "composition.structured_refusals"]
 prerequisite_reason = "Composition consumes the inherited quantity coordinates (a parent must be the same realization coordinate as its producer: stable variable and role, unit, scale, horizon, population, regime), the distribution-meaning rules (posterior versus sampling uncertainty) and the aligned joint-law rule (an uncertainty claim over several mechanisms needs an aligned joint law, an explicit cross-mechanism covariance or declared independence, otherwise joint_law_required), the ordered provenance chain for each mechanism's fit and evidence identity, and the structured refusal envelope. It inherits no guarantee: composition is exact given the declared mechanisms, and no interval or coverage claim is inherited or supported."
-bounds = { max_mechanisms = 1024, max_parents_per_mechanism = 256, max_latents = 256, max_finite_states = 1048576, max_sample_cells = 67108864, cancellation = true }
+bounds = { max_mechanisms = 1024, max_parents_per_mechanism = 256, max_latents = 256, max_finite_states = 1048576, cancellation = true }
 surface_rust = ["crates/antecedent/src/analysis/mechanism_composition.rs"]
 surface = ["python/antecedent/mechanism_composition.py"]
 surface_pyo3 = ["python/src/mechanism_composition_api.rs"]
