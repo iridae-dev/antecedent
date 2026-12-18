@@ -7,7 +7,7 @@
    - [Crates](#21-the-crates-in-dependency-order) · [One capability through the compiler](#22-one-capability-through-the-compiler-aggregateobservation) · [The assurance model](#23-the-assurance-model-in-a-page) · [Build and test](#24-how-to-build-and-test-here) · [Conventions](#25-conventions-a-newcomer-will-trip-on)
 3. [State of the branch](#3-state-of-the-branch)
 4. [Decisions](#4-decisions)
-   - [Made (D1 to D22)](#made) · [Open (O2 to O11)](#open)
+   - [Made (D1 to D32)](#made) · [Open (none)](#open)
 5. [The work](#5-the-work)
    - [5.1 Part one: scientific state and contracts (S)](#51-part-one-scientific-state-and-contracts-s)
    - [5.2 Part two: external models (X)](#52-part-two-external-models-x)
@@ -228,7 +228,7 @@ registry rows; the generators; engineering tests; Python.
 
 - **Unit.** Derive each operation and admitted input shape from the compiler (D18,
   ADR 0032). The method owns independent verification and provenance. Demonstrate handling
-  of each admitted shape (O9). A plan carries the units it uses. Matrix cells and program
+  of each admitted shape (D26). A plan carries the units it uses. Matrix cells and program
   families are entry points, never an enumeration of valid plans.
 - **Engineering tests versus verification tests.** An engineering test shows the software does
   what it says; it never counts as verification. A verification test runs a unit's compiled route
@@ -498,9 +498,9 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[~]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Items | 100 | 25 | 0 | 41 | 8 | 12 | 12 | 122 | 4 | 3 |
+| Items | 104 | 25 | 0 | 41 | 8 | 12 | 12 | 123 | 4 | 0 |
 
-Items: 297 in total, including separately tracked milestones. By group: S 17, X 15, P 27, C 63, F 9, W 36, Y 18, DOC 4, L 7, B 4, FX 2, BR 11, V 11, AL 5, CC 9, FC 12, FA 18, BE 18, DN 11.
+Items: 300 in total, including separately tracked milestones. By group: S 17, X 15, P 27, C 64, F 9, W 36, Y 18, DOC 4, L 7, B 4, FX 2, BR 12, V 11, AL 5, CC 9, FC 12, FA 18, BE 18, DN 11.
 
 
 ## 4. Decisions
@@ -529,12 +529,22 @@ record named still has to be edited (DOC-4).
 | D14 | Fixes for defects that also exist in the prior release are isolated, cherry-pickable commits and are prepared before other work | section 5.10 |
 | D15 | Measurement of compositions (was O10). Measurement is a method's calibration record, not a measurement of the user's quantity: a unit is required to have a current record, and what a record says never refuses or alters an answer. A result, a prepared study and a plan return the trail of per-unit records, one type, with run-dependent entries marked at prepare time. Composed error by total variation and the conformal reset are additions where existing records support them; no unit owes a new record and no gate asks for one. No measurement on demand. Standard textbooks are acceptable sources for elementary results. Taking the continuous law's record for a per-draw pushforward is deferred and not planned | `adr/0031-unified-evidence-records.md`, "Measurement of composed statements" (`b9bb8e2bd7`, `44d66035fd`, `1063812b22`); provenance draft `assurance/verification/provenance-draft-composed-measurement.toml`; C-53 to C-63 |
 | D16 | This release is architectural generalization and capability expansion; it does not reinvent. Every item names the mechanism it extends, or says "new" with the reason. A parallel structure built beside an existing one is folded back into it (C-14 to C-17, appendix C.1) | this file; `ROADMAP.md` 3.2 "Composition" |
-| D17 | Composition is generalization, so the retroactive work on existing capabilities (the scope-check items) is first-class and sits in the group of its concept, not in a tail list. Two items carry design risk and get a design review before any parallel implementation: unifying probability representations without losing scientific meaning (C-1), and generalizing the planner to a graph while every existing identity and artifact stays fixed (C-2) | this file |
+| D17 | Composition is generalization, so the retroactive work on existing capabilities (the scope-check items) is first-class and sits in the group of its concept, not in a tail list. Two items carry design risk and get a design review before any parallel implementation: unifying probability representations without losing scientific meaning (C-1), and generalizing the planner to a graph (C-2). The earlier requirement that every existing chain identity and artifact stays fixed is withdrawn by D30 | this file |
 | D18 | Units. A unit is one operation at one input shape. A chain is never a unit. A method the literature defines as one method is one unit however many steps it runs. A composed interval is a unit at its own coordinate. A direct record of a chain never makes the chain a unit. Work (a): the chain-shaped units are restated as operations at the input shape their tests exercised, decided per record for the 157 `propagation_chain.*` and 9 `composition.*` provenance records, and verification carries only for independently checked outputs at that shape (C-43 to C-50). Work (b): reconciliation is one operation and one unit whether declared inside a nowcast plan or applied afterwards, so the nowcast unit as written is split (C-51) | `adr/0032-units-derived-from-the-compiler.md`; `ROADMAP.md` 3.2 "Units" |
 | D19 | Measurement is re-earned on this branch. Verification, fuzz, adversarial and formal records are carried where code is unchanged. Prior-release measurement is still owed on that line and may be earned there by a colleague. The measurement work: attach existing records to every contributing operation; report whether each ran inside its measured design; preserve records and limits through composition; never imply individually calibrated operations establish composed calibration; compute composed error by total variation and the conformal reset only where records support it (an addition, not an exit condition). No measurement on demand and no new record kind | D15; `adr/0031-unified-evidence-records.md`; C-53 to C-63 |
 | D20 | Formal closure of composition rests on four things. (i) The rule is stated in Lean. (ii) The admission kernel, small pure Rust, is machine-checked through Aeneas and Charon (the primary route). (iii) Every operation is replayed against the Lean rule on production code, with seeded faults caught and minimized counterexamples kept. (iv) The structural properties are proved: aggregation is an exact linear map, reconciliation is a projection that fixes every coherent law, a conformal interval's guarantee depends only on ranks under its premise, and only conditioning and reweighting can amplify incoming error. Numerical correctness of each kernel is a later release; in this release it is established by independent verification of the methods at exercised shapes | `ROADMAP.md` 3.2 "The proof targets"; F-1 to F-9 |
 | D21 | **Admission logic stays small, pure and separate from operation bodies.** If it grows into the bodies or takes effects, it stops being extractable by Aeneas and the admission kernel can no longer be checked against the Lean rule. Reviewers reject changes that put admission decisions inside kernels, I/O, planners or generated code, or that make the admission functions depend on more than declarations and requirements | `ROADMAP.md` 3.2 "The proof targets"; F-2 |
 | D22 | Compile shared machinery once where semantics agree. Producers supply declarations. Existing compatible consumers require no new implementation, and composing existing operations requires no new executor. Share preparation, orchestration, evidence traversal and inspection. Specialize for scientific distinctions or measured performance. Use measured dependencies to narrow recompilation, including changes to derived standing. Preserve identities, artifact bytes, authority, formal correspondence, public behavior and representative runtime performance. | D16, D21 and section 5.17. Fold the durable rule into ADR 0011 with the benchmark work. |
+| D23 | Pages that describe only the earlier shape, and the paragraphs under the project description, are rewritten at the end of the branch, once the composition and measurement-trail work has landed (was O3, option b) | this file; DOC-1 |
+| D24 | Obsolete bound keys in `assurance/support/capability_records.toml` are removed in the same pass as the limits work that turns fixed maxima into budgets (was O8, option a) | this file; L-6 |
+| D25 | The roadmap is amended only for the plan-level items: the declared-law and plan-graph machinery as a whole, and statement-level standing with the measurement trail as assurance of a new kind. Numerical verification of the predictive kernels, checkpoint and cancellation for long-running operations, budgets in place of fixed maxima, the prior-release fixes and the scope accessor stay release hygiene recorded here (was O11, option c) | `ROADMAP.md` (amendment owed); this file |
+| D26 | Shapes (was O9, option a). An input shape is a compatible shape of the declared law: the class of admitted declared laws that agree on every attribute that changes what the operation computes (form, reading, basis, set or single, alignment). Coordinates, evidence identities and obligations never make a shape. Verification belongs to the method and is earned once at a verified shape; every other shape owes handling evidence, which is an exact, checkable relation shown by a cross-shape agreement test (finite draws under the `MonteCarlo` class, never "in the limit"), or else the shape is a different method and its own unit. Handling evidence is verification evidence only; a measurement record never transfers across shapes | `adr/0032-units-derived-from-the-compiler.md`, `adr/0042-hand-value-assertions-for-route-units.md` |
+| D27 | Composed measurement (C-53) accepted by the owner with corrections from the review: the conditioning factor `2 Lmax / Zc` holds for any bounded nonnegative weight with positive computed evidence (derivation from the triangle inequality and the bounded-function bound gives `3/2 Lmax / Zc`), so conditioning on an event has factor `2 / P_hat(A)`; only exact values of continuous coordinates and unbounded weights have none; the regret bound uses each action's own composed error (`2 max_a osc(u_a) E_a`); the product sum needs product form, not independent evidence; a stack needs bounds only for components with positive weight; a record covers every law of its form only by a stated invariance, otherwise the law-class parameters are design observables. The rule concerns measurement records only; results compose by the mathematics of their operations | `adr/0031-unified-evidence-records.md`; `assurance/verification/provenance-draft-composed-measurement.toml` |
+| D28 | Assessment scope (was O2). Semver is not at issue: `PredictiveAssessmentMeta` is in `antecedent-io`, kernel API the facade does not re-export. Every newly produced assessment seals its scope at production (it is derivable from the spec and identity); `None` survives only when decoding artifacts written without one, which attest nothing for a law-bound use. `PredictiveScope` folds into the declared-law coordinates instead of being a third scope type. Check ADR 0002's format-version rule when the scope becomes always present | this file; C-18 |
+| D29 | B-4 is not a defect of the prior release (was O4): there the caller's regime label was the contract and nothing contradicted it; it surfaces only once laws need affirmative provenance for a reading. On conversion, a caller's explicit action-world declaration is the affirmative provenance: interventional reading, carried as an obligation; with no declaration the reading is unstated and an interventional outcome input refuses it with supply assume. No cherry-pick (D14 does not apply) | `adr/0049-predictive-laws.md` (meaning labels); B-4 |
+| D30 | The earlier chain formats (retained records, deferred drafts, lowered programs) are retired: a chain is a plan with the plan's identity and one wire format. A reader refuses an earlier format with a typed reason naming the conversion; there is no translation at the format boundary and no projection back. Conversion is a one-way step outside the reader that keeps kernels, arithmetic and RNG order. A prior-release patch line carries the conversion once the new format is frozen (BR-12). Records bound to changed identities are owed and carried forward under the format-change rule, never a forced full re-earn | `adr/0049-predictive-laws.md` (The plan, Acceptance 3); `adr/0002-artifact-encoding.md` (Format version); `ROADMAP.md` 3.2 Composition |
+| D31 | Earlier chain checks (the chain-shaped provenance records and their tests) are converted to compositions of declared laws. Each keeps verification credit only for an operation output it compares independently at that operation's shape; otherwise it stays as an executed diagnostic case of the shapes it exercises, compared with the predicted outcome, conferring no support and earning no record | `adr/0032-units-derived-from-the-compiler.md`; `adr/0049-predictive-laws.md` (Acceptance 3); C-43 to C-50 |
+| D32 | The "acceptance matrix" is named the generated compositions (was O6, option a, as built): every ordered pair of operations and the triples the specifications make reachable, each with its predicted outcome; one set read by the formal replay (F-4) and by the engineering check that execution agrees with the specifications. It decides no support and earns no record. The file keeps its path, `contract/composition_acceptance.json`, because proof records bind it | `adr/0049-predictive-laws.md` (Acceptance 2) |
 
 **Reading of D5** (confirmed by the owner). Because admission reads only what an input declares,
 an operation behaves the same for every producer that declares the same thing. So the thing to
@@ -542,7 +552,7 @@ verify is an operation at each distinct input shape it admits: the form, and whi
 reading, basis, set-or-single and alignment change what the operation computes. That set is
 finite and comes from the operation's specification. It is not the set of chains, which is
 unbounded. The declaration bookkeeping (how coordinates, reading and obligations change) is
-deterministic and is checked for every pair of operations by the acceptance matrix, which is an
+deterministic and is checked for every pair of operations by the generated compositions (D32), which is an
 engineering check and earns no record.
 
 **Reading of D6** (with D15 and D18). Preserve each contributing unit's evidence and
@@ -551,25 +561,14 @@ retains source attribution only. No composition earns coverage, verification or 
 An interval method may have its own record at its coordinate. Return composed error or a
 reason separately. Derive compatibility from declarations without producer pairings.
 
-O5 is resolved by C-2. Existing chain identities and artifact bytes are compatibility
-requirements. O7 is resolved by C-1. Unordered categorical and finite joint laws use the
+O5 is resolved by C-2. Existing chain identities and artifact bytes were compatibility
+requirements until D30 retired the earlier chain formats. O7 is resolved by C-1. Unordered categorical and finite joint laws use the
 table form, and point-evaluated values stay on the scoped scoring path.
 
 ### Open
 
-None of the choices below is confirmed by the owner. Each lean is the coordinator's. Items that
-wait on a decision carry `[?]`. O9 records the owner's direction apart from the proposed
-criterion. O1 was never used; O10 was decided as D15.
-
-| # | Question | Options and trade-offs | Coordinator's lean | Blocks |
-|---|----------|------------------------|--------------------|--------|
-| O2 | The assessment scope was added as a public field on `PredictiveAssessmentMeta`, a released struct that is not `non_exhaustive` (`crates/antecedent-io/src/predictive_assessment_artifact.rs:380`) | (a) Move behind an accessor: semver-safe, small change, readers use a method. (b) Keep the field: simpler, a semver break inside 3.x. (c) Make the struct `non_exhaustive`: itself a break | Move behind an accessor | C-18 |
-| O3 | Rewrite the paragraphs under the new project description, which still describe only causal capabilities | (a) Rewrite now with the pages of DOC-1: consistent. (b) Leave for the release cut: less churn, wrong text in the interim | Owner's call | DOC-1 |
-| O4 | Does the chain-record route need a way to mark a law interventional, or is the caller's declaration enough if surfaced as an obligation (B-4) | (a) New chain vocabulary entry: changes chain identities, which the compatibility requirement forbids in the existing format. (b) Declaration surfaced as an obligation: no identity change, weaker guard. (c) Wait for the plan graph, where the declaration is the guard | Decide with the composition rule; affects the prior release only if judged a defect | B-4, C-17 |
-| O6 | Acceptance matrix scope | (a) All pairs, plus triples generated only from reachable specifications. (b) Pairs only: smaller, misses three-step defects. (c) All triples: grows combinatorially | (a) | C-41, F-4 |
-| O8 | Removal of obsolete bound keys in `assurance/support/capability_records.toml` by the branch-set and limits work | (a) Remove with the limits work (L group): one pass. (b) Leave: stale keys in evidence-adjacent data | Confirm (a) | L-6 |
-| O9 | Verification of shapes. Decided by the owner: provenance and independent verification belong to the unit (the operation's method); a shape needs no cited provenance, only a demonstration that the operation handles it. Proposed and not confirmed: a shape belongs to a unit when its result is tied to the unit's verified shape by an exact, checkable relation (the exact-form result equals the limit of the draws-form result; a mixture conditions component by component), shown by a cross-shape agreement test in the verification lane bound to the unit. Where no such relation exists it is a different method and its own unit | (a) The proposed relation criterion: cheap, checkable, carries verification across shapes. (b) A verification test per shape: strongest, many tests. (c) Judgment per shape: weakest, no record | Adopt the criterion (a) | C-43 to C-52 |
-| O11 | Roadmap amendments the owner decides: the roadmap names no work for (1) the declared-law and plan-graph machinery as a whole beyond "composes with the others", (2) numerical verification of the predictive kernels (aggregate operator, minimum-trace projection, Gaussian conditioning, conformal quantile rank, mixture stack, Shapley additivity; the later release names "a few critical kernels" only), (3) the checkpoint and cancellation expansion for the long-running 3.2 operations, (4) statement-level standing and the measurement trail as assurance of a new kind, (5) budgets in place of fixed maxima, the prior-release fixes and the assessment scope accessor | (a) Amend the roadmap with each. (b) Leave them as release hygiene recorded here only. (c) Amend only 1 and 4, which are plan-level | (c) | F-5, L group, W group |
+None. O1 was never used; O10 was decided as D15; O3, O8 and O11 as D23, D24 and D25; O2, O4,
+O6 and O9 as D28, D29, D32 and D26.
 
 ## 5. The work
 
@@ -1289,8 +1288,8 @@ pairings remains (C-36, C-41); every operation has a specification and every imp
 accepts and emits declared laws (C-38, P group); the rule is proved, the kernel machine-checked and
 generated compositions replay (F-1 to F-5); a seeded fault in admission, standing or obligation
 propagation is caught and its counterexample kept (F-7); a composition reports each operation's
-record and design membership and no calibration of its own (C-54 to C-58); chain identities are
-unchanged and Python offers the same compositions (C-31, Y group).
+record and design membership and no calibration of its own (C-54 to C-58); chains run as plans in one format with every earlier chain check converted, and
+Python offers the same compositions (C-31, C-64, C-43 to C-50, Y group).
 
 ```
 C-1 -> C-3, C-4, C-8 -> C-19 -> C-20..C-29 -> C-42
@@ -1313,8 +1312,8 @@ Status: `[x]` · Depends on: none · Blocks: C-3, C-16, C-19
 
 ### C-2 Design review: the planner as a graph
 Status: `[x]` · Depends on: none · Blocks: C-31
-- What: a written design, reviewed before implementation, of generalizing the planner to a graph of operations with a declared law per node while every existing identity and artifact stays fixed.
-- Why: design risk (D17); roadmap "The plan as a graph of operations ... Existing chain identities and artifacts do not change."
+- What: a written design, reviewed before implementation, of generalizing the planner to a graph of operations with a declared law per node. Identity preservation for existing chains was part of this design until D30 retired the earlier formats.
+- Why: design risk (D17); roadmap "The plan as a graph of operations" (its identity-preservation sentence was replaced by D30).
 - Extends: the propagation chain (`crates/antecedent-contract/src/propagation_chain.rs`: `check_propagation_chain`, `legacy_operator_fits`, `LawMeaning` line 334, `MAX_CHAIN_ANCESTRY_CELLS` line 782), its record wire (`crates/antecedent-io-core/src/propagation_chain_record/{bounds,identity,wire}.rs`), the facade decision (`analysis/propagation_chain_decision.rs`: `prepare_chain_decision`, `compile_transported_law_chain_decision`, `ChainLawDemand`) and the recalculation planner (`antecedent-core/src/recalc.rs`: `Stage`, `RecalcPlan::plan`, `StageStatus`, `StageIdentity`; lowered by `analysis/lowering/chain.rs` as `RecalculationSelective`). One planner serves both (the roadmap says no second compiler).
 - Where: those files; the stored identity inputs.
 - Done when: the design states how an existing chain embeds in the graph with the same identity bytes; how node typing uses declared laws (vector valued, one stage kind per operation, `class_fits` removed); how admission consults the specifications; how selective recalculation walks plan nodes; and the golden identities and artifacts from existing chains that the implementation must reproduce.
@@ -1467,17 +1466,17 @@ Status: `[x]` · Depends on: C-4 · Blocks: F-6, P-14
 - Why: roadmap "its outcome guard is a predicate on the declaration"; gap 3 and 5.
 - Extends: `LawDemand`'s guard and `outcome_input_requirement` / `ReadingRequirement::outcome_input`.
 - Where: as listed.
-- Done when: one predicate; an observational law offered as an action's outcome is refused naming the assumption, or carries it; the chain's behavior for existing identities is unchanged (O4, B-4).
+- Done when: one predicate; an observational law offered as an action's outcome is refused naming the assumption, or carries it; converted chains follow D29 (B-4).
 - Notes: adversarial property in F-6.
 - Done: `answers_outcome_input` is the predicate. Declarations and facets go through `outcome_input_admission` and `ReadingRequirement::admits_facets`. A stored chain answers only as a predictive carrier (`stored_chain_answers_outcome`); the regime text on a coordinate is not read, so existing chain identities keep their answer. An observational law does not pass an interventional outcome input.
 
 ### C-18 Scope types and the accessor
-Status: `[?]` · Depends on: O2 · Blocks: none
-- What: `PredictiveScope` (`antecedent-model/src/statespace/forecast.rs:49`) and the assessment scope (`PredictorScope`, `ScopedAssessment`) overlap; and the assessment scope is a public field on `PredictiveAssessmentMeta`, a released struct that is not `non_exhaustive` (O2).
+Status: `[ ]` · Depends on: D28 · Blocks: none
+- What: `PredictiveScope` (`antecedent-model/src/statespace/forecast.rs:49`) and the assessment scope (`PredictorScope`, `ScopedAssessment`) overlap; and the assessment scope is a public field on `PredictiveAssessmentMeta`, a released struct that is not `non_exhaustive`; a newly produced assessment carries no scope unless one is bound afterwards (D28).
 - Why: D16 and the semver rule.
 - Extends: the assessment scope.
 - Where: as listed; whether the two scope types can be one is unverified.
-- Done when: O2 decided; the field is behind an accessor (if (a)); one scope type or a stated reason.
+- Done when: every newly produced assessment seals its scope at production; `None` only for decoded artifacts written without one; `PredictiveScope` folded into the declared-law coordinates; ADR 0002's format-version rule checked for the always-present scope; Python parity.
 - Notes: none.
 
 ### C-19 Evidence carried on stored distributions
@@ -1717,12 +1716,12 @@ Status: `[b][r]` · Depends on: C-31 · Blocks: C-35, BE-7
 - Notes: none.
 
 ### C-31 Propagation chain extended to the plan graph
-Status: `[x]` · Depends on: C-2, C-5, C-7 · Blocks: C-30, C-32, C-35, Y-14, Y-16a, Y-16, BE-7, BE-9
-- What: a declared law per node, a stage kind per operation, `class_fits` removed, existing chain identities unchanged.
+Status: `[x]` · Depends on: C-2, C-5, C-7 · Blocks: C-30, C-32, C-35, Y-14, Y-16a, Y-16, BE-7, BE-9, C-64
+- What: a declared law per node, a stage kind per operation, `class_fits` removed. The earlier chain formats are retired by D30 (C-64).
 - Why: roadmap "The plan as a graph of operations"; done 7.
 - Extends: the propagation chain and its record wire; the recalculation planner (one planner).
 - Where: as C-2.
-- Done when: golden identities of existing chains reproduce; a graph with two operations of different producers compiles, runs as one study and replays from one artifact; the same plan runs from Python.
+- Done when: (as reached before D30) golden identities of existing chains reproduce; a graph with two operations of different producers compiles, runs as one study and replays from one artifact; the same plan runs from Python.
 - Notes: use the fixed baseline fixtures from D.4 for any change to lowering, sealing or replay.
 - Progress: the independent-product chain now runs a retained, slot-indexed graph through
   the normal compile, execute and replay routes. The same lowering serves the existing
@@ -1787,7 +1786,7 @@ Status: `[x]` · Depends on: C-30, C-31 · Blocks: C-36, Y-16a, Y-16
 Status: `[x]` · Depends on: C-35, C-41 · Blocks: none
 - What: `contract/producer_consumer.toml` (35 producers by 8 consumers, 280 cells, 47 refusals) and the Rust matrix (33 by 31, 86 `rust_cell` entries) are generated from the specifications and the acceptance matrix or retired with `docs/producer-consumer-matrix.md`, `scripts/generate_dictionary_tables.py` and `python/tests/test_producer_consumer_matrix.py`; no hand list of supported pairings remains.
 - Why: roadmap done 2; a list of supported pairings is what the closure rule forbids.
-- Extends: the acceptance matrix (C-41).
+- Extends: the generated compositions (C-41, D32).
 - Where: as listed. Traps: `scripts/producer_closure.py` is about evidence producers, not this pairing; `python/tests/test_producer_consumer_matrix.py` is cited as a test source by the 17 `*_bundle_recomputation` provenance records, so retiring it moves evidence (C-44); whether a Rust test executes the 86 `rust_cell` entries is unverified (only `scripts/generate_dictionary_tables.py` was found reading them).
 - Done when: no hand pairing list remains; a new producer whose declaration meets an operation's requirements composes with it without changes to the consumer (a test adds a synthetic producer).
 - Done: the handwritten Python and Rust pairing tables and their documentation generator are retired. Concrete numerical, replay, and typed-refusal tests stay at their existing evidence source path. A synthetic provider feeds a compiled decision through a declared sample capability and aligned draws, independently of any producer registration. The specification matrix supplies the declaration cases.
@@ -1832,8 +1831,8 @@ Status: `[ ]` · Depends on: C-39 · Blocks: C-42, BE-13
 - Notes: sized by 533 details.
 
 ### C-41 Acceptance matrix generated from the specifications
-Status: `[b]` · Depends on: C-38, O6 · Blocks: C-36, F-4
-- What: the acceptance matrix over pairs of operations (and triples generated only from reachable specifications, O6) is generated from the specifications; an engineering check that earns no record.
+Status: `[b]` · Depends on: C-38, D32 · Blocks: C-36, F-4
+- What: the generated compositions (D32; formerly called the acceptance matrix) over pairs of operations (and triples generated only from reachable specifications) are generated from the specifications; an engineering check that earns no record.
 - Why: roadmap done 2; D5 (the declaration bookkeeping is checked for every pair).
 - Extends: the generator style of `scripts/render_matrix_admission.py`.
 - Where: new generator; output not hand edited.
@@ -1856,7 +1855,7 @@ Status: `[ ]` · Depends on: C-20, C-21, C-22, C-23, C-24, C-25, C-26, C-27, C-2
 - Notes: none.
 
 ### C-43 Units restated: the rule and the decision procedure
-Status: `[ ]` · Depends on: O9 · Blocks: C-44, C-45, C-46, C-47, C-48, C-49, C-50, C-51, C-63
+Status: `[ ]` · Depends on: D26, D31 · Blocks: C-44, C-45, C-46, C-47, C-48, C-49, C-50, C-51, C-63
 - What: apply D18 to every existing chain-shaped unit: for each of the 157 `propagation_chain.*` and 9 `composition.*` provenance records, decide which operation and which input shape its tests exercised, and restate the unit as that operation at that shape. Carry verification only where an independent comparison establishes the operation at the exercised shape. A record of a chain directly never makes the chain a unit. A method the literature defines as one method is one unit however many steps it runs. A composed interval is a unit at its own coordinate.
 - Why: roadmap "Units"; D18.
 - Extends: `assurance/support/compiled_units.toml`, `scripts/generate_compiled_units.py`, `unit_identity.toml`, `assurance/support/generated/capability_units.toml`; ADR 0032; carry mechanics (ADR 0031: one span, judgment carry). Not new.
@@ -1865,7 +1864,7 @@ Status: `[ ]` · Depends on: O9 · Blocks: C-44, C-45, C-46, C-47, C-48, C-49, C
 - Notes: the `propagation_chain` prefix is a route-family name, not proof of chain shape, so each record needs a decision. Family counts are in appendix C.3.
 
 ### C-44 Restate: `*_bundle_recomputation` units
-Status: `[ ]` · Depends on: C-43 · Blocks: C-52, C-63
+Status: `[ ]` · Depends on: C-43, C-64 · Blocks: C-52, C-63
 - What: the 17 per-producer `*_bundle_recomputation` records restate as the operations their bundles recompute at the shape their tests exercised.
 - Why: D18 work (a).
 - Extends: C-43.
@@ -1874,7 +1873,7 @@ Status: `[ ]` · Depends on: C-43 · Blocks: C-52, C-63
 - Notes: 17 records.
 
 ### C-45 Restate: adaptive, decision and tradeoff families
-Status: `[ ]` · Depends on: C-43 · Blocks: C-52, C-63
+Status: `[ ]` · Depends on: C-43, C-64 · Blocks: C-52, C-63
 - What: adaptive (14) and decision-named records (33, including the tradeoff, attached and contract decisions).
 - Why: D18 work (a).
 - Extends: C-43.
@@ -1883,7 +1882,7 @@ Status: `[ ]` · Depends on: C-43 · Blocks: C-52, C-63
 - Notes: 47 records (first-match family count, appendix C.3).
 
 ### C-46 Restate: joint-law and inverse or forward-source families
-Status: `[ ]` · Depends on: C-43 · Blocks: C-52, C-63
+Status: `[ ]` · Depends on: C-43, C-64 · Blocks: C-52, C-63
 - What: joint_law (12) and inverse (7) records.
 - Why: D18 work (a).
 - Extends: C-43.
@@ -1892,7 +1891,7 @@ Status: `[ ]` · Depends on: C-43 · Blocks: C-52, C-63
 - Notes: 19 records.
 
 ### C-47 Restate: recalculation, evidence-ledger and retained-range families
-Status: `[ ]` · Depends on: C-43 · Blocks: C-52, C-63
+Status: `[ ]` · Depends on: C-43, C-64 · Blocks: C-52, C-63
 - What: recalculation (12), evidence_ledger (6) and retained sensitivity range (6) records.
 - Why: D18 work (a).
 - Extends: C-43.
@@ -1901,7 +1900,7 @@ Status: `[ ]` · Depends on: C-43 · Blocks: C-52, C-63
 - Notes: 24 records.
 
 ### C-48 Restate: the remaining `propagation_chain.*` records
-Status: `[ ]` · Depends on: C-43 · Blocks: C-52, C-63
+Status: `[ ]` · Depends on: C-43, C-64 · Blocks: C-52, C-63
 - What: sampling_assumption_union (4), provider_callback (4), flagship (4) and the 38 records that form single-record families (appendix C.3 lists the 157 by family).
 - Why: D18 work (a).
 - Extends: C-43.
@@ -1910,7 +1909,7 @@ Status: `[ ]` · Depends on: C-43 · Blocks: C-52, C-63
 - Notes: 50 records.
 
 ### C-49 Restate: the nine `composition.*` records
-Status: `[ ]` · Depends on: C-43 · Blocks: C-52, C-63
+Status: `[ ]` · Depends on: C-43, C-64 · Blocks: C-52, C-63
 - What: native_authority, panel_experiment_update, program_binding, provenance, release_boundary_fixture, source_lineage, source_projection, structured_refusals, temporal_history_binding.
 - Why: D18 work (a).
 - Extends: C-43.
@@ -1919,7 +1918,7 @@ Status: `[ ]` · Depends on: C-43 · Blocks: C-52, C-63
 - Notes: several name a bundle rule rather than an operation; those are checks of the declaration bookkeeping and may leave the unit set.
 
 ### C-50 Restate: transport units
-Status: `[ ]` · Depends on: C-43 · Blocks: C-52, C-63
+Status: `[ ]` · Depends on: C-43, C-64 · Blocks: C-52, C-63
 - What: the transport units (`compiled_*transport*`, `bridge_transport_*`, discovered transport) restate by operation and input shape.
 - Why: D18; "which existing units merge, split or stay" includes the transport units.
 - Extends: C-43.
@@ -1937,22 +1936,23 @@ Status: `[ ]` · Depends on: C-43, BR-6 · Blocks: C-52, C-63
 - Notes: confirm against the committed tree before starting what a nowcast plan with a declared reconciliation stamps. Found at the tip: the nowcast route still reconciles inside its own plan: `compile_reconciliation` in `crates/antecedent-io-core/src/nowcast_artifact/compile.rs` lowers the declared reconciliation as part of the nowcast program, and `reconcile_nowcast` (`crates/antecedent/src/analysis/nowcast.rs`) reconciles a nowcast result through the nowcast artifact path. Reconciliation must run as its own unit (`propagation_chain.law_reconciliation`) whichever way it is declared; the verification test of that unit (`law_reconciliation_reference.rs`, W-21) exercises `reconcile_law` only, so the in-plan path has no verification of its own until this item lands.
 
 ### C-52 Cross-shape agreement tests
-Status: `[?]` · Depends on: C-44, C-45, C-46, C-47, C-48, C-49, C-50, C-51, O9 · Blocks: C-63
+Status: `[ ]` · Depends on: C-44, C-45, C-46, C-47, C-48, C-49, C-50, C-51, D26 · Blocks: C-63
 - What: for each unit with more than one input shape, a verification-lane test shows the result at each shape tied to the unit's verified shape by an exact, checkable relation (the exact-form result equals the limit of the draws-form result; a mixture conditions component by component), bound to the unit.
-- Why: O9.
+- Why: D26.
 - Extends: the verification lane (`evidence_unit!`, `#[ignore]` with its reason).
 - Where: verification tests beside each unit's test file.
 - Done when: each such unit has the test; where no exact relation exists the shape is a different method and its own unit.
-- Notes: blocked on O9.
+- Notes: the test form is in ADR 0042; it is handling evidence beside a current verification test at the verified shape, never a verification of the method.
 
 ### C-53 Owner's read of the measurement rule before wiring
-Status: `[ ]` · Depends on: none · Blocks: C-54
+Status: `[x]` · Depends on: none · Blocks: C-54
 - What: the owner reads the ADR text and its sources before any wiring.
 - Why: five steps combine cited facts and no source states them as such (the recursion, the sum over independent inputs, the stack bound, the regret application, the rescaled conditioning factor).
 - Extends: `adr/0031-unified-evidence-records.md`, "Measurement of composed statements"; the provenance draft.
 - Where: as listed.
 - Done when: the owner accepts or amends the section.
 - Notes: the composed-error steps are an addition (C-59); the trail items do not need them.
+- Done: accepted with the corrections recorded as D27; ADR 0031 and the provenance draft amended.
 
 ### C-54 One measurement-trail type
 Status: `[ ]` · Depends on: C-53 · Blocks: C-55, C-56, C-58, C-62, BE-10
@@ -2037,13 +2037,22 @@ Status: `[ ]` · Depends on: C-54, AL-3, C-63 · Required before assurance: BE-1
 - Notes: never run casually; sequence it after the freeze; no earn is planned from this file.
 
 ### C-63 Reconcile all existing verification and measurement records
-Status: `[ ]` · Depends on: C-43 to C-52, O9 · Blocks: C-62
+Status: `[ ]` · Depends on: C-43 to C-52, D26 · Blocks: C-62
 - What: join every historical and current verification and measurement record, including carries, retired identifiers and unmatched records, to compiler-derived methods and exercised shapes. Cover all families beyond the original 166 provenance rows.
 - Why: D15, D18 and D19. Executing a path does not independently verify every step or transfer a chain score to its parts.
 - Extends: compiled units, assurance/verification, assurance/measurement, evidence trace and pass indexes.
 - Where: generate a discrepancy report in both directions. Preserve earn identities and designs. Record reviewed splits, merges, retirements, comparison-only observations and owed checks separately for each lane.
 - Done when: source counts reconcile without silent drops or duplicate credit. Every reachable unit reports verified shapes and applicable designs or explicit gaps. Reject orphan credit, stale carries, wrong coordinates and chain-derived support in mutation tests. Require fresh measurement for changed computation or design after freeze under C-62.
 - Notes: audit compiled_units.toml, capability records, generated recipes and support keys for residual hand-authored route membership. The report cannot define admission or reachable units. Missing verification affects support. Measurement values never gate execution.
+
+### C-64 Retire the earlier chain formats
+Status: `[ ]` · Depends on: C-31, D30 · Blocks: B-4, BR-12, C-44, C-45, C-46, C-47, C-48, C-49, C-50
+- What: make the plan's version-5 declared-law payload the only chain format. Remove the earlier retained-record, deferred-draft and lowered-program encoders and decoders and the projection back to them; a reader refuses an earlier chain format with a typed reason that names the conversion. Write the one-way conversion of an earlier record to a plan of declared laws (kept as a pure function the prior-release patch line can carry, BR-12), and convert the recorded chain fixtures with it.
+- Why: D30; ADR 0049 "Earlier chain formats"; ADR 0002 format version; D16 (two encodings of one chain are a parallel structure).
+- Extends: the plan graph of C-31 and its version-5 payload; `crates/antecedent-contract/src/propagation_chain.rs`, the chain record wire in `antecedent-io-core`, the facade chain entry points. Not new.
+- Where: the format boundary of C-31, the chain record and program encoders, `contract/reason_details.toml` (the refusal of an earlier format, class standing or scientific as the registry rule requires), the golden fixtures of appendix D.4 (become conversion fixtures).
+- Done when: no encoder or decoder of an earlier chain format remains; an earlier record is refused with the registered reason; every recorded chain fixture converts and recomputes the same values under the plan; the converted fixtures run as diagnostic cases of the generated compositions (ADR 0049 Acceptance 3); public API snapshots, release notes (the wire break and its migration path) and Python parity updated; records bound to changed identities flagged and carried forward under the format-change rule, not re-earned.
+- Notes: a semver and wire break inside 3.x, accepted by the owner (D30). The deprecation list names the removed chain entry points. Conversion keeps kernels, arithmetic and RNG order, so a converted plan reproduces the old values but not the old identity bytes.
 
 ### 5.5 Formal work for composition (F)
 
@@ -2079,7 +2088,7 @@ Status: `[x]` · Depends on: S-15, C-38 · Blocks: F-2, F-4, F-5, F-8, S-12, FC-
 - Extends: `assurance/proofs/Antecedent/Contract.lean` (obligations), `Standing.lean` (claim standing), `Framing.lean`, `Support.lean` analogues; the Lean statement mirrors `DeclaredLaw::requires`, `same_coordinates`, `reading_admits` and `LawDeclaration::derived`.
 - Where: new module under `assurance/proofs/Antecedent/`; proof record in `assurance/proof_records.toml`.
 - Done when: `lake build` passes; the theorems exist; a proof record is earned.
-- Notes: if the owner decides 3.2 states the rule only through the generated matrix, the roadmap says so (O11); the roadmap currently requires Lean.
+- Notes: if the owner decides 3.2 states the rule only through the generated matrix, the roadmap says so (D25); the roadmap currently requires Lean.
 - Done: `Antecedent/Composition.lean` states admission, the yielded law, and that every sequence keeps standing and obligations. `lake build` passes. `composition.admission_rule` is earned at `88355ccbe212`.
 
 ### F-2 The admission kernel, machine-checked
@@ -2094,7 +2103,7 @@ Status: `[x]` · Depends on: F-1, C-38, D21 · Blocks: F-4, FC-8, FA-4
 
 ### F-3 Specification data read by the kernel and the matrix
 Status: `[x]` · Depends on: C-38 · Blocks: F-4, FC-8, FA-4
-- What: the data form of the specifications is generated into one table that the admission kernel, the acceptance matrix and the replay all read.
+- What: the data form of the specifications is generated into one table that the admission kernel, the generated compositions and the replay all read.
 - Why: one source of truth; the replay must use the same names as the Lean module.
 - Extends: the generator pipeline (`scripts/generate_compiled_units.py` style); `check_generated.py`.
 - Where: new generator.
@@ -2104,9 +2113,9 @@ Status: `[x]` · Depends on: C-38 · Blocks: F-4, FC-8, FA-4
 
 ### F-4 Generated pair and triple replay on production code
 Status: `[x]` · Depends on: F-1, F-2, F-3, C-41 · Blocks: F-6, F-7, S-12, FC-8, FA-4
-- What: every pair of operations, and longer compositions generated only from reachable specifications (O6), replay on production code with the admissions, refusals and standing the Lean rule gives.
+- What: every pair of operations, and longer compositions generated only from reachable specifications (D32), replay on production code with the admissions, refusals and standing the Lean rule gives.
 - Why: roadmap proof target 3.
-- Extends: the trace enumerator of S-7 and the acceptance matrix.
+- Extends: the trace enumerator of S-7 and the generated compositions.
 - Where: `LedgerTraces.lean` style scope; a replay test under `assurance/adversarial/tests/`.
 - Done when: every generated sequence replays with equal results.
 - Notes: composition is the sixth area of S-7.
@@ -2115,7 +2124,7 @@ Status: `[x]` · Depends on: F-1, F-2, F-3, C-41 · Blocks: F-6, F-7, S-12, FC-8
 ### F-5 Structural properties
 Status: `[ ]` · Depends on: F-1 · Blocks: none
 - What: proved for the operations that have them: aggregation is an exact linear map; reconciliation is a projection onto the coherent laws that fixes every coherent law; a conformal interval's guarantee depends only on ranks under its premise; conditioning and reweighting are the only operations that can amplify incoming error.
-- Why: roadmap proof target 4; D20 (iv). Numerical correctness of kernels is a later release (O11 lists the kernels).
+- Why: roadmap proof target 4; D20 (iv). Numerical correctness of kernels is a later release (D25 lists the kernels).
 - Extends: Lean modules and `antecedent-model/src/{aggregate,reconcile}.rs`, `antecedent-stats/src/conformal.rs`.
 - Where: new Lean modules; proof records.
 - Done when: four theorems proved and recorded.
@@ -2823,8 +2832,8 @@ Completing step 1 alone does not close Y-16.
 ### 5.8 Documentation (DOC)
 
 ### DOC-1 Pages that describe only the earlier shape
-Status: `[ ]` · Depends on: O3 · Blocks: none
-- What: rewrite for prediction and decision beside causal questions, saying no composition is calibrated because its operations are: `docs/joint-law-propagation.md`, `docs/predictive-assessment.md`, `docs/composition-verification.md`, `docs/architecture/decision-layer.md`, `docs/api/composition.md`, `docs/decisions.md`, `docs/guides/external-learners-and-forecasts.md` and the paragraphs under the project description (O3); also `docs/producer-consumer-matrix.md` (C-36) and `docs/provider-laws.md` (DOC-2).
+Status: `[ ]` · Depends on: D23 · Blocks: none
+- What: rewrite for prediction and decision beside causal questions, saying no composition is calibrated because its operations are: `docs/joint-law-propagation.md`, `docs/predictive-assessment.md`, `docs/composition-verification.md`, `docs/architecture/decision-layer.md`, `docs/api/composition.md`, `docs/decisions.md`, `docs/guides/external-learners-and-forecasts.md` and the paragraphs under the project description (D23: at the end of the branch); also `docs/producer-consumer-matrix.md` (C-36) and `docs/provider-laws.md` (DOC-2).
 - Why: the pages describe the earlier shape.
 - Extends: those pages.
 - Where: as listed; generated blocks only by generators.
@@ -2912,7 +2921,7 @@ Status: `[ ]` · Depends on: none · Blocks: none
 
 ### L-6 Event paths and chain ancestry maxima
 Status: `[ ]` · Depends on: none · Blocks: none
-- What: `MAX_EVENTS` (`events/mod.rs:86`, 100,000) and `MAX_PATHS` (4096), `MAX_CHAIN_ANCESTRY_CELLS` (`propagation_chain.rs:782`) and `MAX_CHAIN_ANCESTRY_BYTES` are fixed maxima; also remove obsolete bound keys in `assurance/support/capability_records.toml` (O8).
+- What: `MAX_EVENTS` (`events/mod.rs:86`, 100,000) and `MAX_PATHS` (4096), `MAX_CHAIN_ANCESTRY_CELLS` (`propagation_chain.rs:782`) and `MAX_CHAIN_ANCESTRY_BYTES` are fixed maxima; also remove obsolete bound keys in `assurance/support/capability_records.toml` (D24).
 - Why: no hard limits.
 - Extends: `ExecutionContext`.
 - Where: as listed.
@@ -2961,13 +2970,13 @@ Status: `[x]` · Depends on: none · Blocks: none
 - Notes: none.
 
 ### B-4 A chain declared by the caller as an outcome with no record that it is interventional
-Status: `[?]` · Depends on: O4 · Blocks: none
+Status: `[ ]` · Depends on: D29, C-64 · Blocks: none
 - What: a chain declared directly by the caller, or built by `compile_chain_stage` on a bridged distribution, with a predictive source and the action's regime label is accepted as an outcome with no record that it is interventional. The chain vocabulary cannot express the distinction. Reported to the release session as by-declaration; still open.
 - Why: the guard compares a reading label, not the declaration.
 - Extends: the chain outcome guard.
 - Where: `propagation_chain.rs`.
-- Done when: O4 decided and the guard fixed or the assumption surfaced as an obligation.
-- Notes: affects the prior release only if judged a defect.
+- Done when: converted action-world chains carry the interventional reading with the caller's declaration as an obligation; a converted chain with no declaration has reading unstated and an interventional outcome input refuses it with supply assume (D29); engineering tests for both.
+- Notes: not a defect of the prior release (D29); no cherry-pick.
 
 ### FX-1 Bayesian regime label states the published interval
 Status: `[x]` · Depends on: none · Blocks: none
@@ -3094,6 +3103,15 @@ Status: `[ ]` · Depends on: none · Blocks: none
 - Where: sibling directories.
 - Done when: removed.
 - Notes: never discard uncommitted changes.
+
+### BR-12 Conversion bridge on the prior release line
+Status: `[ ]` · Depends on: C-64 · Blocks: none
+- What: a patch release of the prior line that reads records in the earlier chain formats and writes them in the frozen plan format, using the one-way conversion of C-64.
+- Why: D30. The prior line still has the earlier decoders, so the bridge lives there and this branch carries no earlier decoder.
+- Extends: the conversion function of C-64, cherry-picked as an isolated commit (D14 style); the prior line's chain decoders.
+- Where: a branch cut from the prior release line.
+- Done when: the plan wire format on this branch is frozen; every recorded earlier chain fixture converts on the prior line and the output is accepted by this branch's reader with the same recomputed values.
+- Notes: outside this branch's exit conditions; starts only once the new format is frozen.
 
 ### 5.12 Builds and checks in order (V)
 
@@ -4488,7 +4506,7 @@ Named by a later release:
 - 3.5: "Code or contract changes invalidate or rerun the affected checks" covers the binding of
   these records; no new work.
 
-Needed for the release to be sound and named by no release (O11):
+Needed for the release to be sound and named by no release (D25):
 
 - The composition rule had no formal statement; F-1 to F-5 state it. The roadmap's 3.2 formal list
   names the ledger, reuse, artifacts and obligations, and the composition part names the rule;
@@ -4504,14 +4522,14 @@ Needed for the release to be sound and named by no release (O11):
 - Statement-level standing and the measurement trail are assurance of a new kind (D6, D15); 3.5
   "Assurance evidence ... next to the existing support status" does not name them.
 
-In the worklist and in no roadmap text (roadmap to amend; the owner decides, O11):
+In the worklist and in no roadmap text (D25: the plan-level items are amended into the roadmap, the rest stays here):
 
-- The declared law and closure, refusal classes, acceptance matrix, plan graph, units as operation
+- The declared law and closure, refusal classes, generated compositions, plan graph, units as operation
   by input shape, the standing trail and the measurement trail as a whole. The roadmap's
   predictive-law part says only "composes with the others" and "one compiled study" (the
   composition part of this release now names them).
 - Budgets in place of fixed maxima (group L), the prior-release defect fixes (group B) and the
-  predictive-assessment scope accessor (O2) are release hygiene with no roadmap sentence.
+  predictive-assessment scope sealing (D28) are release hygiene with no roadmap sentence.
 
 #### A.3 Retroactive reach: what the new concepts require of existing capabilities
 
@@ -4532,7 +4550,7 @@ Counts are from the committed tip.
 
 | Existing capability | Needs | Items |
 |---------------------|-------|-------|
-| `class_fits`, `LawMeaning`, one-column draws in the chain | declared law per node, vector valued, one stage kind per operation, identities unchanged | C-2, C-31 |
+| `class_fits`, `LawMeaning`, one-column draws in the chain | declared law per node, vector valued, one stage kind per operation, one chain format (D30) | C-2, C-31, C-64 |
 | Four `DemandSource` implementations with their own outcome guard | one predicate on the declaration | C-17, B-4 |
 | Per-pair entry points, 49 composition-bundle node kinds, `compiled_*transport*` and `bridge_transport_*` modules | deprecated toward the plan with replacements, or derived | C-35 |
 | `contract/producer_consumer.toml` (35 by 8; 280 cells, 47 refusals) and a Rust matrix (33 by 31; 86 cells) | generate or retire | C-36 |
@@ -4562,7 +4580,7 @@ Counts are from the committed tip.
 
 **C9. Python**: declared law, trail, per-origin sources, typed coordinate and set forms: Y-8, Y-9, Y-10.
 
-**C10. Documents**: pages that describe the earlier shape: DOC-1 (and C-36 for the pairing page); O3 open.
+**C10. Documents**: pages that describe the earlier shape: DOC-1 (and C-36 for the pairing page); rewritten at the end (D23).
 
 #### A.4 The 37 scope-check items and where they are now
 
@@ -4635,7 +4653,7 @@ Every "done when" of the 3.2 roadmap, and the exit of each step of the order of 
 | Composition 4: rule proved, kernel checked, generated compositions replay | F-1 to F-4, S-12 |
 | Composition 5: a seeded fault in admission, standing or obligation propagation is caught; counterexample kept | F-7, S-13 |
 | Composition 6: a composition reports each operation's record and design membership and no calibration of its own | C-54 to C-58 |
-| Composition 7: chain identities unchanged; same compositions from Python | C-31, Y-14 |
+| Composition 7: chains as plans in one format, earlier chain checks converted; same compositions from Python | C-31, C-64, C-43 to C-50, Y-14 |
 | Step 1 exit: decisions written into the owning record; open questions closed or restated | S-4, P-26, DOC-4 |
 | Step 2 exit: ledger invariant proved and traces replay; provider law runs in a composed model; every producer declares or is listed | S-1, S-2, X-3, C-19 to C-29 |
 | Step 3 exit: every named route returns an interval; the budget reproduces the total | P-16, P-15 |
@@ -5007,8 +5025,8 @@ old record's meaning or decoding rules.
 An unambiguous legacy record can expose its typed node outputs to new consumers. Where
 the legacy vocabulary only says predictive or lacks a coordinate, keep the historical
 record replayable under its original contract and use D.3's typed admission for a new
-downstream use. O4/B-4 remains open for current decision authority. Any policy change there needs its own
-review and must preserve historical identity and bytes.
+downstream use. D29 and D30 settle B-4 and retire the earlier formats; the identity and byte
+preservation in this appendix is superseded by them.
 
 **Changes to existing behavior.** Preserve accepted artifact bytes and identity encodings.
 Keep old entry points where a thin adapter is sufficient. If keeping an entry point
@@ -5018,8 +5036,8 @@ changes an existing Rust or Python call, accepted input, refusal, numerical resu
 published claim, record the affected route, before and after behavior, reason and
 migration path in the change and the 3.2 release notes. Bind a regression test to the old
 and new expectations where applicable. Review any intended compatibility exception
-before landing it. In particular, if O4/B-4 changes the outcome guard on a legacy
-entry point, document which formerly accepted decisions now refuse and what evidence
+before landing it. In particular, where D29 changes the outcome guard for a converted
+chain, document which formerly accepted decisions now refuse and what evidence
 or declaration can restore an eligible decision, if any. A mismatch in a required
 byte or identity fixture is an implementation failure to resolve before merging.
 
@@ -5098,9 +5116,9 @@ Every item of the earlier worklist, by its section and short name.
 
 - Merge of the prior release line: outcome-guard and regime-label fixes once: BR-2; generated tables regenerated: BR-3; combined lists type-check: BR-4; v3.1.0 notes keep the frozen block: AL-1; `release-claims` fails: AL-2.
 - Section 1 (state of the branch): section 3 here. Items-per-mark table: section 3.
-- Section 2 decisions D1 to D15 and open decisions O2 to O10: section 4 (O10 is D15; O11 is new).
+- Section 2 decisions D1 to D15 and open decisions O2 to O10: section 4 (O10 is D15; O11 is new; all open decisions are now D23 to D32).
 - Section 3: B1 to B4: B-1 to B-4; label fix: FX-1; stale comments: FX-2.
-- Section 4 (composition rule): ADR rule recorded: D4 and DOC-4; operation specifications: C-38; refusal classes: C-39; acceptance matrix: C-41; zero engineering refusals: C-40; closure of carriage: C-42; evidence on stored distributions: C-19 to C-27; law-bearing types: C-28 (estimate modules C-29); per-pair surfaces: C-35; producer and consumer tables: C-36; per-origin sources: C-33, C-34; units as operation by shape: C-43 to C-52; specification and replay of the rule: F-1, F-4.
+- Section 4 (composition rule): ADR rule recorded: D4 and DOC-4; operation specifications: C-38; refusal classes: C-39; generated compositions (formerly the acceptance matrix): C-41; zero engineering refusals: C-40; closure of carriage: C-42; evidence on stored distributions: C-19 to C-27; law-bearing types: C-28 (estimate modules C-29); per-pair surfaces: C-35; producer and consumer tables: C-36; per-origin sources: C-33, C-34; units as operation by shape: C-43 to C-52; specification and replay of the rule: F-1, F-4.
 - Section 4.1: forms: C-5; identity: C-6; attributes: C-7; one vocabulary: C-3, C-4; conversions: C-8; plan node to law: C-30; set form and state-indexed: C-9; location-scale: C-10; operation vocabulary: C-13; obligations on declaration: C-11, C-37; standing trail: C-12.
 - Section 4.2: plan graph: C-31; demand source over a declared law: C-17, P-14; decision over declared laws and its test file: P-14; per-origin source: C-33; selective recalculation: C-32.
 - Section 4.5: owner's read: C-53; trail in results, studies and plans: C-54 to C-56; wording: C-58; composed error: C-59; provenance draft: C-60.

@@ -378,7 +378,13 @@ An assay scores the distance between the output of an operation and the exactly 
 output. Where the forms allow, the distance is computed from its definition: the sum
 `1/2 * sum_x abs(p(x) - q(x))` for finite laws [Levin, Peres and Wilmer, Proposition 4.2], and
 the quadrature of `1/2 * integral abs(p - q)` for densities [Polyanskiy and Wu, equation 7.3].
-Each record is certified over every law of its form, never over a finite set of levels.
+A record covers every law of its form only where the distribution of the distance is the
+same for every law of the form inside the design, by an invariance the operation's
+specification states: the distance of a Gaussian fitted by maximum likelihood to the truth,
+for example, does not move under an affine change of coordinates. Otherwise the parameters
+of the input law that move the distance are observables of the design, and a run is inside
+the design only where its input law's values of them are in range. A record is never stated
+over a finite set of levels.
 
 **Which laws have a total-variation record.**
 
@@ -450,10 +456,13 @@ the ideal law, which is the record's `eps_j`. For a map and for every Markov ker
 distance is at most `E_(j-1)` by non-expansion (The distance), so `kappa_j = 1`: it needs
 neither the ideal law nor the law the run computed. For conditioning the factor is below.
 
-An operation with several inputs on independent evidence sums the bounds of its inputs:
+An operation that forms the product of several input laws sums the bounds of its inputs:
 `TV(P_1 x P_2, Q_1 x Q_2) <= TV(P_1 x P_2, Q_1 x P_2) + TV(Q_1 x P_2, Q_1 x Q_2)`, and each term
 is at most the distance of its differing factor by non-expansion for the kernel that appends an
-independent law. A joint law read as a joint is one input with its own bound.
+independent law. The inequality needs the product form of the computed and of the ideal law,
+not independence of the inputs' evidence: inputs fitted on shared data keep the bound, and
+their confidences combine by Boole's inequality. A joint law read as a joint is one input with
+its own bound.
 
 | Operation | Own error `eps` | Factor `kappa` | Treatment in the trail |
 |-----------|-----------------|----------------|------------------------|
@@ -461,7 +470,7 @@ independent law. A joint law read as a joint is one input with its own bound.
 | **Aggregate**; **intervene** by a map; **counterfactual** abduction with identified additive disturbances and an overlay | `0` for an exact map | `1` | exact |
 | **Roll forward**; **intervene** by a kernel; **counterfactual** prediction | `0` where the realised kernel is the ideal kernel; otherwise the record | `1` | exact, or non-expansive |
 | **Transport** by the selection-diagram formula | the record of the formula | the product of the factors of the conditionings it contains, `1` if it contains none | non-expansive, or amplifying |
-| **Condition** (value with a declared noise, aggregate, interval) and **transport** by reweighting, with a strictly positive bounded weight | `0` for an exact form; otherwise the record | `2 Lmax / Zc` below | amplifying where the factor exceeds `1` |
+| **Condition** (value with a declared noise, aggregate, interval) and **transport** by reweighting, with a bounded nonnegative weight that the computed law gives a positive integral (the indicator of an event among them) | `0` for an exact form; otherwise the record | `2 Lmax / Zc` below | amplifying where the factor exceeds `1` |
 | **Reconcile** | the distance between the projection with the estimated covariance and the projection with the population covariance, on the ideal base law, measured at the designed covariance-estimation sample sizes. Not zero | `1`: both outputs are images of the two laws under the same map, and they lie in the same subspace | non-expansive |
 | **Stack, combine** | the weight error: the distance between the stack with fitted weights and with population weights, on the true components | `sum_k w_hat_k * E_k` below | non-expansive |
 | **Interval** (conformal) | resets: the bound is the variant's own coverage record at its design, and the upstream bound is shown and not added | none | reset |
@@ -472,21 +481,30 @@ independent law. A joint law read as a joint is one input with its own bound.
 The rows apply to the laws that have a total-variation record (The distance). A row whose
 step computes draws of a continuous law has no `eps` and no composed error.
 
-**Conditioning.** Let the weight `L` (the likelihood of the evidence, or a transport weight) be
-strictly positive and bounded by `Lmax`, and let `Zc` be its integral against the computed
-law. Write `L / Lmax = exp(-Phi)` with `Phi` finite and nonnegative. Sprungk's Theorem 8
-states that for two priors and the posteriors that the same `exp(-Phi)` gives them, the total
-variation distance of the posteriors is at most `2 / Z` times that of the priors, with `Z` the
-integral of `exp(-Phi)` against the first prior. Taking the computed law as the first prior and
-the ideal law as the second, `Z = Zc / Lmax`, and rescaling a weight does not change the
-posterior, so
+**Conditioning.** Let the weight `L` (the likelihood of the evidence, the indicator of an
+event, or a transport weight) be nonnegative and bounded by `Lmax`. Let `Zc` be its integral
+against the computed law `P_hat`, which must be positive, and `Z` its integral against the ideal
+law `P`. The conditional laws are `L P_hat / Zc` and `L P / Z`, and by the triangle inequality
+
+    TV(L P_hat / Zc, L P / Z) <= (1/2) * integral L * abs(dP_hat - dP) / Zc + (1/2) * abs(Zc - Z) / Zc.
+
+Because `0 <= L <= Lmax`, the first term is at most `Lmax * TV(P_hat, P) / Zc`, and
+`abs(Zc - Z) = abs(integral L (dP_hat - dP)) <= Lmax * TV(P_hat, P)` by the bound for bounded
+functions (The distance), so the distance is at most `(3/2) * Lmax / Zc` times
+`TV(P_hat, P)`. The rule states the factor
 
     kappa_c = 2 * Lmax / Zc,
 
-which reads only the computed law and the weight. It needs no floor on `E_(j-1)`. A step with a
-factor above `1` amplifies the earlier error, and is informative only where `kappa_c * E_(j-1)`
-is below the largest error the statement can have. Evidence that is an event, an exact value,
-or a weight that is zero somewhere or unbounded lies outside the theorem and has no factor
+which bounds it and is the factor Sprungk's Theorem 8 gives for a strictly positive weight
+(with `L / Lmax = exp(-Phi)`, `Z = Zc / Lmax`, and rescaling a weight leaves the conditional
+law unchanged). It reads only the computed law and the weight, and needs no floor on
+`E_(j-1)`. Conditioning on an event `A` has `L` the indicator of `A`, `Lmax = 1` and
+`kappa_c = 2 / P_hat(A)`. The ideal conditional law exists when `Z > 0`, which holds whenever
+`Zc > Lmax * E_(j-1)`; where it does not, `kappa_c * E_(j-1)` is at least `2` and the bound
+carries no information. A step with a factor above `1` amplifies the earlier error, and is
+informative only where `kappa_c * E_(j-1)` is below the largest error the statement can have.
+Evidence that is an exact value of a coordinate with a density (an event of probability zero
+under both laws), and a weight that is unbounded, lie outside the derivation and have no factor
 (When a composed error is not returned).
 
 **Stack, combine.** With components `P_k` and their computed counterparts `P_hat_k` with bounds
@@ -500,7 +518,7 @@ by the triangle inequality, by joint convexity for the first term, and by the re
 second: `eps_stack` is the weight error of the table, scored by the assay. By non-expansion for
 the kernel from the index `k` to the component `P_k`, the second term is also at most
 `1/2 * sum_k abs(w_hat_k - w_k)`. The sum needs no independence among the components. A stack
-returns a bound only if every component has one.
+returns a bound only if every component with a positive fitted weight has one.
 
 Conditions and consequences:
 
@@ -527,7 +545,7 @@ statement is:
 | The probability of an event: `g(X) <= t` or `g(X) > t` for a real functional `g` (a one-sided statement), or `a < g(X) <= b` (an interval) | `E` |
 | A central interval `[a, b]` as published: the probability of each tail event, and of the interval, under the ideal law | `E` for each |
 | The expectation of a bounded function `u` with range `osc(u)` (a utility) | `osc(u) * E` |
-| The regret of the action the computed law ranks first, over a finite set of actions | `2 * osc(u) * E` |
+| The regret of the action the computed law ranks first, over a finite set of actions | `2 * max_a osc(u_a) * E_a`, which is `2 * osc(u) * E` when every action reads one law |
 
 - The statement is the probability the ideal law gives the event the published statement names,
   or the expectation it gives the utility. The bound is on that value. It does not bound where
@@ -539,7 +557,10 @@ statement is:
   expected-utility error over the actions. The ranking by computed values is the choice of the
   action that minimises a perturbed objective whose values lie within that error of the true
   ones, so it loses at most twice the error [Shalev-Shwartz and Ben-David, Lemma 4.2]. Each
-  expected-utility error is bounded by the third row.
+  expected-utility error is bounded by the third row, with the composed error `E_a` of the law
+  that action reads and the range `osc(u_a)` of its utility. Where actions read different laws
+  (each its own interventional law), every `E_a` comes from that action's own steps, and the
+  confidences of the actions' bounds combine by Boole's inequality.
 - A statement outside the rows has no bound (`statement_not_covered`): the expectation of an
   unbounded function, a mean among them, a product of two uncertain coordinates, and the
   location of a quantile.
@@ -553,7 +574,7 @@ The trail is returned in every case.
 |--------|---------|
 | `no_record` | an operation of the plan has no current total-variation record at its input shape. The operation and its form are named: draws of a continuous law (the total variation distance to a continuous truth is 1, so none is scored), a provider or external law whose provider holds no record, an operation never assayed, an operation whose only record is at fixed levels, a stack with a component that has none |
 | `outside_design` | an observable of the run (sample size, dimension, horizon, draw count, size of the finite set, evidence probability, weights) is outside the record's range, or a premise a record names is not declared. The observable is named. A weighted conformal variant whose weights are estimated without declared distances is here |
-| `no_conditioning_factor` | a conditioning or reweighting step has no factor: evidence that is an event or an exact value, a weight that is zero somewhere, or a weight that is unbounded (a density ratio of Gaussians with different scales). The step and its weight are named |
+| `no_conditioning_factor` | a conditioning or reweighting step has no factor: evidence that is an exact value of a coordinate with a density, a weight that is unbounded (a density ratio of Gaussians with different scales), or evidence to which the computed law gives probability zero. The step and its weight are named |
 | `statement_not_covered` | the statement is not one of the rows of From a carried bound to a statement, or the output is a set form or a family indexed by an unspecified state, which has no law to bound, or the statement reads a law that is not the final step's. The statement and the quantity are named |
 
 Records are never relaxed to avoid a reason, and a reason is not a refusal of the study: the
@@ -632,7 +653,7 @@ cited facts and has no source that states the combination is listed after the so
 | Joint convexity (the stack) | Polyanskiy and Wu, Theorem 7.5(b) | book |
 | Regret of the ranked-first action | Shalev-Shwartz and Ben-David, Lemma 4.2 (Section 4.1) | book |
 | Boole's inequality for joint confidence | Durrett, Theorem 1.1.1(ii); Dunn (record) | book; journal |
-| Conditioning factor `2 Lmax / Zc` | Sprungk, Theorem 8, second statement | journal |
+| Conditioning factor `2 Lmax / Zc` | Sprungk, Theorem 8, second statement (a strictly positive weight); the derivation under Conditioning from the triangle inequality and the bound for bounded functions (a bounded nonnegative weight) | journal; book |
 | Exact binomial bound under the order statistic of the own error | Clopper and Pearson | journal |
 | Conformal records | the conformal papers below | journal; refereed proceedings |
 | Fixed-level calibration records in the trail | the calibration papers below | journal |
@@ -663,8 +684,10 @@ cited facts and has no source that states the combination is listed after the so
   the arXiv text, second statement: for probability measures `mu` and `mu~` on a space `E` and
   a measurable `Phi: E -> [0, infinity)`, the posteriors with density proportional to
   `exp(-Phi)` satisfy `TV(mu_Phi, mu~_Phi) <= (2 / Z) TV(mu, mu~)`, `Z` the integral of
-  `exp(-Phi)` against `mu`. The rule states the factor in this form only: a weight that is
-  strictly positive and bounded, and the evidence of the computed law.
+  `exp(-Phi)` against `mu`. The theorem needs a strictly positive weight. The rule's
+  derivation under Conditioning gives the same factor for a bounded nonnegative weight, the
+  indicator of an event among them, from the triangle inequality and the bound for bounded
+  functions alone.
 - Shalev-Shwartz, S. and Ben-David, S. (2014). *Understanding Machine Learning: From Theory to
   Algorithms*. Cambridge University Press. ISBN 978-1-107-05713-5. **Book.** Read in the
   authors' hosted copy. Lemma 4.2 (Section 4.1): if every candidate's empirical risk is within
@@ -741,15 +764,19 @@ states it as such. A reader checks each against the two facts it combines.
 
 - The recursion `E_j <= kappa_j * E_(j-1) + eps_j` with a different kernel at each step: the
   triangle inequality and non-expansion.
-- The sum of the bounds of independent inputs: the triangle inequality and non-expansion for
-  the kernel that appends an independent law.
+- The sum of the bounds of the inputs of a product: the triangle inequality and non-expansion
+  for the kernel that appends an independent law.
 - The stack bound `sum_k w_hat_k * E_k + eps_stack`: the triangle inequality, joint
   convexity, and non-expansion for the kernel from the index to the component.
 - The regret bound for a ranking by computed expected utilities: the argument of Lemma 4.2 of
   Shalev-Shwartz and Ben-David with the largest expected-utility error in place of the
   uniform deviation of an empirical risk.
-- The factor `2 Lmax / Zc`: Theorem 8 of Sprungk with the weight divided by its supremum, which
-  leaves the conditional law unchanged.
+- The factor `2 Lmax / Zc` for a bounded nonnegative weight: the triangle inequality and the
+  bound for bounded functions, as written under Conditioning. For a strictly positive weight it
+  is also Theorem 8 of Sprungk with the weight divided by its supremum, which leaves the
+  conditional law unchanged.
+- The regret bound over actions that read different laws: the regret bound with each action's
+  own composed error, and Boole's inequality for the confidences.
 
 Without these steps the rule returns the trail, the own error of a single step, and the
 statement bounds that follow from it. A chain of several steps, a product of independent

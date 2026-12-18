@@ -33,6 +33,13 @@ a value that does not go through the route.
 - Where a measurement assay of the same unit already holds the fixture, the verification
   test repeats the fixture instead of sharing a helper with the assay. The assay's source,
   and so its record, does not change when the verification test does.
+- A cross-shape agreement test is handling evidence for a shape (ADR 0032), not a
+  verification of the method, so the rule against comparing two forms of one computation does
+  not apply to it. It runs the unit's compiled route at the verified shape and at the other
+  shape on fixtures related by the exact relation the specification states, compares the two
+  under the relation's tolerance class, declares the unit with `evidence_unit!` and runs in the
+  verification lane. It is valid only beside a current verification test of the unit at the
+  verified shape.
 
 ## Measurement producers
 

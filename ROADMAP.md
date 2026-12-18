@@ -406,9 +406,10 @@ What it delivers:
 - **Admission by declaration.** An operation admits a law when its declaration meets what the operation requires, and then yields a declared law. Hand-maintained tables of which producer may feed which consumer are replaced by this rule.
 - **Premises and refusals.** A missing premise is supplied by derivation, by a test, by an assumption carried as a named obligation, by evidence, or not at all. Refusals fall into scientific, engineering defect, resource and standing classes, and the existing refusals are classified the same way.
 - **One table of operations.** Transport, condition, roll forward, nowcast, aggregate, reconcile, stack or combine, intervene, counterfactual, interval, assess, decide and attribute are each specified once: what the operation requires of its inputs and what it does to the reading, regime, obligations and standing of its output. The existing implementations of each accept and emit declared laws. Decision is the terminal operation, and its outcome guard is a predicate on the declaration.
-- **The plan as a graph of operations.** A composition is compiled as a graph, run as one study and replayed from one artifact. Existing chain identities and artifacts do not change.
-- **Units.** An operation is a unit at each input shape its specification admits. A chain is not a unit. A unit from an earlier release that named a chain is restated as the operations it chains. Carry verification only for the operation outputs independently checked at the exercised shapes.
-- **Standing and the measurement trail.** Each statement has its own standing, and no operation raises it. A result, a prepared study or a plan returns each contributing operation's existing measurement record and whether the computation lies inside that record's design. Nothing states or implies that individually calibrated operations make a composition calibrated. Where existing records support them, further error diagnostics for a composition, such as composed error and a conformal reset, are added and never required. A measurement record is a method's calibration record, not a measurement of the user's quantity.
+- **One law representation and one planner.** Every law-carrying result is a declared law in one representation, read the same way by every producer and consumer, and the propagation chain is extended to become the plan graph. No parallel law type, meaning vocabulary or second planner is kept.
+- **The plan as a graph of operations.** A composition is compiled as a graph, run as one study and replayed from one artifact. A chain is a plan with the plan's identity and wire format. The earlier chain formats are retired and refused with a reason that names the conversion; a 3.1 patch release converts records written in them once the new format is fixed.
+- **Units.** An operation is a unit at each input shape its specification admits, where a shape is a compatible shape of the declared law: the attributes that change what the operation computes. A chain is not a unit. A unit from an earlier release that named a chain is restated as the operations it chains. Carry verification only for the operation outputs independently checked at the exercised shapes; an earlier chain check kept for nothing else runs as a diagnostic case of the shapes it exercises.
+- **Standing and the measurement trail.** Each statement has its own standing, and no operation raises it. A result, a prepared study or a plan returns each contributing operation's existing measurement record and whether the computation lies inside that record's design. Nothing states or implies that individually calibrated operations make a composition calibrated. Where existing records support them, further error diagnostics for a composition, such as composed error and a conformal reset, are added and never required. A measurement record is a method's calibration record, not a measurement of the user's quantity. Standing per statement and the trail are assurance of their own kind: they are read from the records units already hold, and create none.
 - **Python.** The same capabilities, in Python idiom.
 
 The proof targets:
@@ -436,7 +437,7 @@ This part is done when:
 4. The rule is proved in Lean, the admission kernel is machine-checked against it, and generated compositions replay on production code with the same admissions, refusals and standing.
 5. A deliberately introduced fault in admission, standing or obligation propagation is caught, and its minimized counterexample is kept.
 6. A composition reports each contributing operation's measurement record and whether it lies inside its design, and reports no calibration of its own from them.
-7. Existing chain identities and artifacts are unchanged, and the same compositions are available from Python.
+7. Chains run as plans in one format, every earlier chain check is converted to declared laws, and the same compositions are available from Python.
 
 ### Order of work
 
@@ -472,7 +473,7 @@ Specifications are edited in place. Before a new decision record is written, the
 
    Exit: the relational done-when conditions under [External models](#external-models) hold, and a surrogate index takes its standing from validation evidence that shares no observation with the fit.
 7. **Composition.**
-   - The plan as a graph of operations, with existing chain identities and artifacts unchanged.
+   - The plan as a graph of operations, with chains in the plan's format and the earlier chain formats retired.
    - Units restated as operations at each input shape their specification admits.
    - Standing per statement and the measurement trail on results, prepared studies and plans.
    - Removal of the hand-maintained producer and consumer pairing tables.

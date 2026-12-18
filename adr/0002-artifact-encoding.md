@@ -31,6 +31,11 @@ statistical uncertainty are never conflated on disk.
 - The stable format advances only together with a migration from every supported source
   format. A change that needs no new wire shape does not advance it. Adding a public
   companion record is additive and does not by itself advance the format.
+- A source format is dropped without a migration only where the specification of its area
+  retires the earlier shape because keeping it would leave two encodings of one object. A
+  reader then refuses the earlier shape with a typed reason that names the conversion, and
+  the conversion is a separate one-way step, never a fallback inside the reader. The earlier
+  propagation-chain formats are retired this way (ADR 0049).
 - Package version and artifact format are independent. A package release does not set
   the format, and a format advance does not set the package version. Package releases are
   recorded in `CHANGELOG.md` and the release notes.

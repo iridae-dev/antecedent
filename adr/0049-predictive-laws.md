@@ -120,9 +120,14 @@ preserves path weights and names the path functional it evaluates.
 | Set (an envelope) to artifact | Refused: a set of laws is not a law. Supplied by assume: select one member, or declare a prior over members; the result is then a mixture under a declared prior and is labelled so |
 | Per-case forecast law to declared law | Every family with an order or a finite support has a form. An unordered categorical declares a mass and a sample and no CDF; a finite joint law is a joint table. A law known only by its density, mass and CDF at the realised outcome has no form and is refused as a law; it remains scorable on its own path |
 
-Legacy meaning labels are translated at intake using typed provenance for facets the label
-omits. A predictive tag paired with an action's regime label cannot establish the
-interventional reading. A parameter posterior may have an unstated reading. An unknown
+Legacy meaning labels are translated at intake, and in the conversion of earlier chain
+formats (The plan), using typed provenance for facets the label omits. A predictive tag
+paired with an action's regime label cannot by itself establish the interventional reading.
+Where the caller declared that each action reads a quantity from its own intervention regime
+(the contract of an action-world chain), that declaration is the affirmative provenance: the
+reading is interventional and the declaration is carried as an obligation on every result
+that reads it. With no such declaration the reading is unstated, and an interventional
+outcome input refuses it with the supply assume. A parameter posterior may have an unstated reading. An unknown
 evidence set remains distinct from a declared empty set.
 
 ### Set form: an envelope is not a law
@@ -668,8 +673,8 @@ plan exports as one node of it, and no node kind is added per operation pair.
 - **One identity.** The plan identity is the digest of its nodes' law identities, operation
   specifications and parameters, ordered input references, and declared obligations. New
   plan identities read no draw values. Support decisions never enter them (ADR 0032).
-  Existing chains keep their retained-record, deferred-draft and lowered-program identity
-  encodings, including source values where the old encoding binds them.
+  A chain is a plan: it has the plan's identity and wire format, and no earlier chain
+  identity encoding is kept beside it.
 - **One artifact.** A composed study replays from one artifact, with every law identity,
   record binding and lineage step in it. A consumer retains the expected identity
   independently and recomputes; a changed obligation, coordinate or evidence set is a changed
@@ -685,14 +690,16 @@ plan exports as one node of it, and no node kind is added per operation pair.
   stable. A historical replay can use stored values after their current authority is lost.
 - **Units.** The units of a plan are derived by the rule of ADR 0032.
 
-**Existing records.** Translate a legacy chain into the shared planner at the format
-boundary. Preserve source, stage and input-slot order, the joint row construction, factor
-disclosures, changes and deferred bindings. Use the same kernels and arithmetic and RNG
-order. Project back only for the existing record and program encoders, where the legacy
-format requires its original fields and bytes. For a graph that needs new fields, use a
-versioned payload in the same record family. Historical replay retains the source
-record's contract. A new downstream use has to satisfy the typed requirements on the
-law it reads.
+**Earlier chain formats.** The plan's wire format is the only chain format. Two encodings of
+one chain are the parallel structure this specification forbids, so the earlier
+retained-record, deferred-draft and lowered-program formats are retired (ADR 0002). A reader
+refuses a record in an earlier chain format with a typed reason that names the conversion; it
+does not translate it at the format boundary, and no encoder projects back to it. Conversion
+is a separate, one-way step outside the reader. It maps the record's sources, stages and input
+slots to nodes and operations in order, keeps the joint row construction, factor disclosures,
+deferred bindings, kernels, arithmetic and RNG order, so the converted plan recomputes the same
+values, and the plan takes its own identity. The converted plan has to satisfy the typed
+requirements of every operation that reads it.
 
 ### Decision as the terminal operation
 
@@ -881,13 +888,16 @@ prose and makes no verification or measurement claim; it is an engineering check
    engineering detail has a reviewed use count of zero on any composition path; the count
    gate that already holds exemptions reads the raise sites of the code. A refusal with no
    class fails the registry check.
-2. **Specification and execution agree.** The matrix covers all ordered pairs of operations,
-   and the triples the specifications make reachable: a triple is generated only from pairs
-   whose output the specifications admit as the next input. Over the generated fixtures (every
+2. **Generated compositions agree with execution.** The generated compositions are every
+   ordered pair of operations and the triples the specifications make reachable: a triple is
+   generated only from pairs whose output the specifications admit as the next input. Each
+   carries the outcome the specifications predict. The same set is the input of the formal
+   replay of compositions against the Lean rule (ADR 0029); it decides no support. Over the generated fixtures (every
    form crossed with each reading, population relation and evidence relation the
    specifications mention), the compiled plan is built and run under a development build with
-   a budget that admits the fixtures. The outcome is recorded in a generated, committed matrix
-   and compared with it on every run. A cell passes when:
+   a budget that admits the fixtures. The outcome is recorded in the committed generated
+   compositions (`contract/composition_acceptance.json`) and compared with it on every run. A
+   composition passes when:
    - it is a result, or an incomplete result naming assumptions, or a scientific refusal whose
      premise the specification predicted;
    - the specification's prediction equals the executed outcome (this catches an engineering
@@ -897,8 +907,10 @@ prose and makes no verification or measurement claim; it is an engineering check
    - every refusal whose supply is derive is a result;
    - across each link, the coordinates, reading, obligations and standing of the output are
      those the specification declares.
-3. **Existing chains do not move.** The recorded chain fixtures reproduce their identities and
-   artifacts under the plan graph.
+3. **Converted chains run as diagnostic cases.** Each earlier check of a chain, converted to a
+   composition of declared laws (ADR 0032), runs through the compiled plan and agrees with the
+   outcome the specifications predict. It shows that the admitted shapes it exercises run, and
+   earns no record.
 4. **Closure of carriage.** Every public facade function whose return or parameter type bears a
    law is a declared law or converts to one by the conversions of One law, three carriages.
    The compiled-path classification already walks public signatures by type; a law-bearing type

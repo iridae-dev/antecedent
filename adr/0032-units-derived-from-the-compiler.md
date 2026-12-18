@@ -112,17 +112,40 @@ through that operation. An internal helper has no separate support key. A change
 affects every unit whose evidence binds it. Running an end-to-end example alone cannot
 verify each constituent method.
 
-Derive the finite input shapes from each operation specification over declared laws.
-Only distinctions affecting computation matter, including form, reading, basis, multiplicity
-and alignment. Verify the method independently and demonstrate handling at the admitted
-shapes. A producer with the same declaration needs no additional pairing or verification
-entry. The precise cross-shape evidence criterion remains open (WORKLIST O9).
+An input shape is a compatible shape of the declared law: among the declared laws an
+operation's specification admits, the class whose declarations agree on every attribute that
+changes what the operation computes. Those attributes are form, reading, basis, set or single,
+and alignment. Coordinates (population, regime, horizon, units), evidence identities and
+obligations are checked or carried by admission and never make a shape. Derive the finite
+shapes from each operation specification. A producer with the same declaration has the same
+shape and needs no additional pairing or verification entry.
+
+Verification belongs to the method: the operation is verified independently once (ADR 0042),
+at a verified shape. Every other admitted shape owes handling evidence, and handling evidence
+is one of two things:
+
+- an exact, checkable relation that ties the result at the shape to the result at the
+  verified shape, shown by a cross-shape agreement test bound to the unit (ADR 0042). The
+  exact-form result equals the limit of the draws-form result, compared at a finite draw
+  count under the `MonteCarlo` tolerance class; a mixture conditions component by component;
+- where no such relation exists, the operation computes something different at that shape.
+  It is a different method, and it is verified as its own unit.
+
+Handling evidence is verification evidence only. A measurement record is per operation at
+each shape and never transfers across shapes by such a relation: a limit says nothing about
+the error at a finite draw count, which is what measurement scores (ADR 0031).
 
 A link identifies an operation at a shape. A chain is never a unit. One scientific method
 can run several steps, including reconciliation or an interval method at its own coordinate.
 A chain that ends in an interval does not thereby become such a method. Retain credit only
 for what legacy checks actually exercised and established. Generated acceptance comparisons
 check declaration bookkeeping and earn no unit record.
+
+A legacy check of a chain is converted to a composition of declared laws. It keeps
+verification credit only for an operation output it compares independently at that
+operation's shape. Otherwise it stays as an executed diagnostic case: evidence that the
+admitted shapes it exercises run, compared with the outcome the operation specifications
+predict, which confers no support and earns no record.
 
 ## Unit identity is derived
 
