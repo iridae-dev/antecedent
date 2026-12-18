@@ -56,6 +56,28 @@ class LedgerItemTests(unittest.TestCase):
             self.assertEqual((item["groups"], item["unwired"]), ([], True))
 
 
+class LedgerGroupProblemTests(unittest.TestCase):
+    TABLE = [{"label": "suite: one", "package": "pkg", "target": "suite", "tests": ["m::one_test"]}]
+
+    def problems(self, groups, source=None):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            if source is not None:
+                path = root / "crates/pkg/tests/suite.rs"
+                path.parent.mkdir(parents=True)
+                path.write_text(source, encoding="utf-8")
+            return status.ledger_group_problems([{"id": "pending:A", "groups": groups}], self.TABLE, root)
+
+    def test_a_named_group_must_be_in_the_table_and_run_a_test_that_exists(self):
+        self.assertEqual(self.problems(["suite: one"], "fn one_test() {}"), [])
+        self.assertEqual(self.problems([]), [])
+        self.assertEqual(len(self.problems(["suite: other"], "fn one_test() {}")), 1)
+        self.assertIn("does not exist", self.problems(["suite: one"])[0])
+        self.assertIn("no test one_test", self.problems(["suite: one"], "fn other() {}")[0])
+
+
 class CandidateGroupTests(unittest.TestCase):
     GROUPS = [
         ("grid", "mediation_effect_pag_given_bayesian_coverage"),
@@ -99,39 +121,6 @@ class ShippedLedgerTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.rows = status.ledger_rows(REPO_ROOT)
-        cls.table = load_toml(REPO_ROOT / "assurance/measurement/measurement_groups.toml")["group"]
-
-    def test_a_row_no_group_is_named_for_is_surfaced_as_an_unwired_owed_item(self):
-        unwired = {row["id"] for row in self.rows if not row["groups"]}
-        surfaced = {
-            item["id"] for item in status.ledger_items(self.rows, []) if item["unwired"]
-        }
-        self.assertEqual(unwired, surfaced)
-
-    def test_every_named_group_is_in_the_group_table(self):
-        labels = {group["label"] for group in self.table}
-        missing = [(row["id"], g) for row in self.rows for g in row["groups"] if g not in labels]
-        self.assertEqual(missing, [])
-
-    def test_every_named_group_runs_a_test_that_exists(self):
-        by_label = {group["label"]: group for group in self.table}
-        problems = []
-        for row in self.rows:
-            for label in row["groups"]:
-                group = by_label.get(label)
-                if group is None:
-                    continue
-                source = REPO_ROOT / "crates" / group["package"] / "tests" / f"{group['target']}.rs"
-                if not source.is_file():
-                    problems.append(f"{row['id']}: {label}: {source} does not exist")
-                    continue
-                text = source.read_text(encoding="utf-8")
-                for name in group.get("tests", []):
-                    function = str(name).rpartition("::")[2]
-                    # A test is a `fn`, or a name a test macro of the file expands into one.
-                    if not re.search(rf"\b{re.escape(function)}\b", text):
-                        problems.append(f"{row['id']}: {label}: no test {function}")
-        self.assertEqual(problems, [])
 
     def test_the_posterior_coordinates_the_readiness_report_lists_have_a_graph_posterior_group(self):
         groups_ = status.measurement_groups()

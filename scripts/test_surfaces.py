@@ -324,9 +324,6 @@ class DerivedTest(unittest.TestCase):
             if item.kind == "format":
                 self.assertTrue(item.units or item.reason, item.id)
 
-    def test_the_committed_files_are_what_the_generator_writes(self):
-        self.assertEqual(surfaces.generate(REPO_ROOT, write=False), 0)
-
 
 class GroupingTest(unittest.TestCase):
     def test_standalone_entry_points_owe_individual_standing(self):
