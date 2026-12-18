@@ -5616,7 +5616,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("mnar_fixed_shift.source_admission_cancelled", &["execution_cancelled"]),
     ("mnar_fixed_shift.source_admission_resource_limit", &["execution_resource_limit"]),
     ("mnar_sensitivity.adjustment_not_valid", &["invalid_argument"]),
-    ("mnar_sensitivity.bounds_exceeded", &["route_not_supported"]),
+    ("mnar_sensitivity.bounds_exceeded", &["execution_resource_limit"]),
     ("mnar_sensitivity.composition_not_supported", &["route_not_supported"]),
     ("mnar_sensitivity.covariates_not_used", &["invalid_argument"]),
     ("mnar_sensitivity.covariates_required", &["invalid_argument"]),

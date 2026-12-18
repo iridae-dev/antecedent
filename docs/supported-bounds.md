@@ -57,17 +57,9 @@ The table between the markers below is generated from the records. Prose outside
 | propagation_chain.aligned_draw_moments | max_coordinates | 1024 | `crates/antecedent-io-core/src/distribution_artifact.rs` |
 | propagation_chain.posterior_interval_aligned_draws | max_coordinates | 1024 | `crates/antecedent-io-core/src/distribution_artifact.rs` |
 | propagation_chain.mapped_posterior_transfer | max_coordinates | 1024 | `crates/antecedent-io-core/src/distribution_artifact.rs` |
-| temporal.effect_constancy_test | max_partitions | 1024 | `crates/antecedent-estimate/src/effect_constancy.rs` |
 | propagation_chain.contract_law_decision | max_utility_depth | 64 | `crates/antecedent-design/src/decision_contract.rs` |
 | propagation_chain.contract_attached_decision | max_utility_depth | 64 | `crates/antecedent-design/src/decision_contract.rs` |
 | propagation_chain.decision_functional_value | max_utility_depth | 64 | `crates/antecedent-design/src/decision_contract.rs` |
-| planning.evidence_obligations | max_coordinates | 1024 | `crates/antecedent-contract/src/evidence_obligation.rs` |
-| planning.identification_repair | max_operations | 100000 | `crates/antecedent-design/src/repair.rs` |
-| planning.z_transport_evidence_planning | max_operations | 100000 | `crates/antecedent-design/src/repair.rs` |
-| planning.identification_repair | max_memory_bytes | 268435456 | `crates/antecedent-design/src/repair.rs` |
-| planning.z_transport_evidence_planning | max_memory_bytes | 268435456 | `crates/antecedent-design/src/repair.rs` |
-| design_based.vector_treatment_fit | max_treatments | 64 | `crates/antecedent-estimate/src/vector_treatment.rs` |
-| design_based.categorical_treatment_declared | hc_replay_row_cap | 4096 | `crates/antecedent-io/src/categorical_treatment_artifact.rs` |
 | propagation_chain.bundle_recomputation | max_nodes | 1024 | `crates/antecedent-design/src/composition_bundle/vocabulary.rs` |
 | propagation_chain.bridge_bundle_recomputation | max_nodes | 1024 | `crates/antecedent-design/src/composition_bundle/vocabulary.rs` |
 | propagation_chain.cyclic_posterior_bundle_recomputation | max_nodes | 1024 | `crates/antecedent-design/src/composition_bundle/vocabulary.rs` |
@@ -85,7 +77,6 @@ The table between the markers below is generated from the records. Prose outside
 | propagation_chain.cohort_decision_bundle_recomputation | max_nodes | 1024 | `crates/antecedent-design/src/composition_bundle/vocabulary.rs` |
 | propagation_chain.counterfactual_transport_decision_bundle_recomputation | max_nodes | 1024 | `crates/antecedent-design/src/composition_bundle/vocabulary.rs` |
 | propagation_chain.ledger_pooled_decision_bundle_recomputation | max_nodes | 1024 | `crates/antecedent-design/src/composition_bundle/vocabulary.rs` |
-| structural.compact_model_refit | max_nodes | 1024 | `crates/antecedent-design/src/composition_bundle/vocabulary.rs` |
 | propagation_chain.bundle_recomputation | max_edges | 8192 | `crates/antecedent-design/src/composition_bundle/vocabulary.rs` |
 | propagation_chain.bridge_bundle_recomputation | max_edges | 8192 | `crates/antecedent-design/src/composition_bundle/vocabulary.rs` |
 | propagation_chain.cyclic_posterior_bundle_recomputation | max_edges | 8192 | `crates/antecedent-design/src/composition_bundle/vocabulary.rs` |
@@ -103,11 +94,6 @@ The table between the markers below is generated from the records. Prose outside
 | propagation_chain.cohort_decision_bundle_recomputation | max_edges | 8192 | `crates/antecedent-design/src/composition_bundle/vocabulary.rs` |
 | propagation_chain.counterfactual_transport_decision_bundle_recomputation | max_edges | 8192 | `crates/antecedent-design/src/composition_bundle/vocabulary.rs` |
 | propagation_chain.ledger_pooled_decision_bundle_recomputation | max_edges | 8192 | `crates/antecedent-design/src/composition_bundle/vocabulary.rs` |
-| structural.compact_model_refit | max_edges | 8192 | `crates/antecedent-design/src/composition_bundle/vocabulary.rs` |
-| structural.scenario_invariance_report | max_scenarios | 64 | `crates/antecedent-estimate/src/scenario_covariance.rs` |
-| structural.transported_path_specific | max_mechanisms | 256 | `crates/antecedent-io-core/src/transported_counterfactual_artifact.rs` |
-| structural.transported_path_specific | max_support_points | 65536 | `crates/antecedent-io-core/src/transported_counterfactual_artifact.rs` |
-| structural.transported_path_specific | max_declarations | 256 | `crates/antecedent-io-core/src/transported_counterfactual_artifact.rs` |
 | structural.learned_joint_transport | max_basis_degree | 6 | `crates/antecedent-learn/src/bayesian_basis_regression.rs` |
 | propagation_chain.recalculation_frozen_scores_artifact | max_rows | 2097152 | `crates/antecedent-io-core/src/frozen_scores_artifact.rs` |
 | propagation_chain.recalculation_adjusted | input_bytes_per_value | 8 | `python/src/recalc_bounds.rs` |
@@ -118,12 +104,8 @@ The table between the markers below is generated from the records. Prose outside
 | propagation_chain.recalculation_design_specific | input_bytes_per_value | 8 | `python/src/recalc_bounds.rs` |
 | propagation_chain.recalculation_bayesian | min_draws | 2 | `crates/antecedent/src/analysis/recalc_bayesian.rs` |
 | propagation_chain.recalculation_temporal | history_values_per_window | 6 | `python/src/recalc_temporal_api.rs` |
-| composition.native_authority | max_coordinates | 1024 | `crates/antecedent-io-core/src/distribution_artifact.rs` |
 | propagation_chain.rollout_state_consumption | max_artifact_bytes | 33554432 | `crates/antecedent-design/src/rollout_artifact.rs` |
-| recalculation.external_callback | input_bytes_per_value | 8 | `python/src/recalc_bounds.rs` |
 | recalculation.external_callback | max_attempts | 256 | `crates/antecedent/src/analysis/recalc_external.rs` |
-| recalculation.external_callback | max_artifact_bytes | 6291456 | `crates/antecedent-io-core/src/external_callback_artifact.rs` |
-| temporal.effect_constancy_consumers | max_partitions | 1024 | `crates/antecedent-estimate/src/effect_constancy.rs` |
 | temporal.effect_constancy_consumers | max_utility_depth | 64 | `crates/antecedent/src/analysis/effect_constancy_consumers.rs` |
 | design_based.proposal_arrival | default_evaluation_operations | 100000 | `python/antecedent/proposal_arrival.py` |
 | design_based.proposal_arrival | default_evaluation_depth | 128 | `python/antecedent/proposal_arrival.py` |
@@ -132,13 +114,7 @@ The table between the markers below is generated from the records. Prose outside
 | propagation_chain.recalculation_composite | utility_depth_exclusive | 64 | `crates/antecedent/src/analysis/recalc_composite.rs` |
 | propagation_chain.source_evidence_resolution | max_artifact_bytes | 16777216 | `crates/antecedent-design/src/source_evidence.rs` |
 | propagation_chain.source_evidence_resolution | max_logical_bytes | 16777216 | `crates/antecedent-design/src/source_evidence.rs` |
-| composition.source_projection | max_artifact_bytes | 18874368 | `crates/antecedent-design/src/source_projection_artifact.rs` |
-| composition.source_lineage | max_functional_artifact_bytes | 16777216 | `crates/antecedent-design/src/functional_source.rs` |
-| sensitivity.source_lineage | max_artifact_bytes | 16777216 | `crates/antecedent/src/analysis/sensitivity_source.rs` |
-| planning.conditional_study_ranking | max_name_bytes | 256 | `crates/antecedent/src/analysis/conditional_study_ranking.rs` |
 | planning.conditional_study_ranking | max_artifact_bytes | 4194304 | `crates/antecedent/src/analysis/conditional_study_ranking.rs` |
-| planning.conditional_study_ranking | max_policy_json_bytes | 262144 | `python/src/recalc_composite_api.rs` |
-| composition.source_projection | max_action_id_bytes | 256 | `crates/antecedent-design/src/source_projection_artifact.rs` |
 | propagation_chain.contract_law_decision | max_effect_unit_bytes | 256 | `crates/antecedent/src/analysis/decision_result/static_effect.rs` |
 | propagation_chain.contract_attached_decision | max_effect_unit_bytes | 256 | `crates/antecedent/src/analysis/decision_result/static_effect.rs` |
 | design_based.counterfactual_transport_identification | max_observed | 31 | `crates/antecedent-identify/src/sid/counterfactual_transport.rs` |
@@ -146,10 +122,6 @@ The table between the markers below is generated from the records. Prose outside
 | structural.sampled_counterfactual_transport | max_tables | 64 | `crates/antecedent-estimate/src/counterfactual_transport_sampled.rs` |
 | structural.sampled_counterfactual_transport | max_table_cells | 65536 | `crates/antecedent-estimate/src/counterfactual_transport_sampled.rs` |
 | structural.sampled_counterfactual_transport | max_envelope_evaluations | 65536 | `crates/antecedent-estimate/src/counterfactual_transport_sampled.rs` |
-| structural.mechanism_composition_acyclic_joint_model | max_parents_per_mechanism | 256 | `crates/antecedent-model/src/compose/descriptor.rs` |
-| structural.mechanism_composition_acyclic_joint_model | max_latents | 256 | `crates/antecedent-model/src/compose/descriptor.rs` |
-| structural.mechanism_composition_acyclic_joint_model | max_finite_states | 1048576 | `crates/antecedent-model/src/compose/descriptor.rs` |
-| structural.mechanism_composition_acyclic_joint_model | max_sample_cells | 67108864 | `crates/antecedent-model/src/compose.rs` |
 | propagation_chain.external_latent_posterior_measurement | max_imputations | 10000 | `crates/antecedent-io-core/src/measurement_model_wire.rs` |
 | propagation_chain.bridge_interval_threshold | max_assumptions | 64 | `crates/antecedent-contract/src/bridge/contract.rs` |
 | propagation_chain.trial_bridge_percentile_interval | max_assumptions | 64 | `crates/antecedent-contract/src/bridge/contract.rs` |
@@ -166,7 +138,6 @@ The table between the markers below is generated from the records. Prose outside
 | propagation_chain.posterior_affine_bridge | max_draws | 100000 | `crates/antecedent-io-core/src/distribution_artifact.rs` |
 | propagation_chain.joint_outcome_bridge | max_draws | 100000 | `crates/antecedent-io-core/src/distribution_artifact.rs` |
 | propagation_chain.sampling_distribution_bridge | max_draws | 100000 | `crates/antecedent-io-core/src/distribution_artifact.rs` |
-| composition_verification.claim_revalidation | max_nodes | 512 | `crates/antecedent-contract/src/composition_verification/graph.rs` |
 | propagation_chain.joint_law_dependence_envelope | max_marginal_atoms | 100000 | `crates/antecedent-stats/src/joint_law.rs` |
 | propagation_chain.joint_law_dependence_envelope | max_lattice_checks | 4000000 | `crates/antecedent-stats/src/joint_law.rs` |
 | propagation_chain.joint_law_aligned_functional | max_draws | 100000 | `crates/antecedent-io-core/src/distribution_artifact.rs` |
@@ -176,8 +147,6 @@ The table between the markers below is generated from the records. Prose outside
 | propagation_chain.provider_callback_law_posterior_protocol | max_inputs | 256 | `crates/antecedent-contract/src/callback_protocol/declaration.rs` |
 | propagation_chain.provider_callback_law_posterior_protocol | max_draws | 1000000 | `crates/antecedent-contract/src/callback_protocol/query.rs` |
 | propagation_chain.provider_callback_law_posterior_protocol | max_points | 65536 | `crates/antecedent-contract/src/callback_protocol/query.rs` |
-| discovery.selective_reuse | max_portable_receipts | 250000 | `crates/antecedent-discovery/src/selective/store.rs` |
-| discovery.selective_reuse | max_structure_items | 65536 | `crates/antecedent-io-core/src/selective_discovery_artifact.rs` |
 | propagation_chain.adaptive_procedure_law | max_units | 65535 | `crates/antecedent-stats/src/adaptive_inference/procedure_contract.rs` |
 | propagation_chain.adaptive_ordered_p_value | max_inversion_laws | 4096 | `crates/antecedent-stats/src/adaptive_inference/procedure_uncertainty.rs` |
 | propagation_chain.adaptive_weighting_simulation | max_replications | 1000000 | `crates/antecedent-stats/src/adaptive_inference/procedure_simulation.rs` |
@@ -198,16 +167,7 @@ The table between the markers below is generated from the records. Prose outside
 | propagation_chain.adaptive_participant_procedure | max_historical_sources | 16 | `crates/antecedent-stats/src/adaptive_inference/historical_prior.rs` |
 | propagation_chain.adaptive_participant_procedure | max_historical_trials | 100000 | `crates/antecedent-stats/src/adaptive_inference/historical_prior.rs` |
 | propagation_chain.adaptive_participant_procedure | max_replications | 1000000 | `crates/antecedent-stats/src/adaptive_inference/procedure_simulation.rs` |
-| design_based.discovered_class_transport | max_joint_cells | 33554432 | `crates/antecedent/src/analysis/discovered_transport_estimate.rs` |
-| structural.discovered_transport_envelope | max_joint_cells | 33554432 | `crates/antecedent/src/analysis/discovered_transport_estimate.rs` |
-| temporal.discovered_temporal_class_envelope | max_joint_cells | 33554432 | `crates/antecedent/src/analysis/discovered_transport_estimate.rs` |
-| design_based.missing_outcome_departure_sensitivity | max_rows | 67108864 | `crates/antecedent-validate/src/mnar_sensitivity.rs` |
-| design_based.missing_outcome_departure_sensitivity | max_covariates | 64 | `crates/antecedent-validate/src/mnar_sensitivity.rs` |
-| design_based.missing_outcome_departure_sensitivity | max_grid_points | 4096 | `crates/antecedent-validate/src/mnar_sensitivity.rs` |
-| design_based.missing_outcome_departure_sensitivity | max_decisions | 64 | `crates/antecedent-validate/src/mnar_sensitivity.rs` |
-| design_based.missing_outcome_departure_sensitivity | max_bootstrap_replicates | 5000 | `crates/antecedent-validate/src/mnar_sensitivity.rs` |
 | graph_imputation.graph_imputation | depth_limit | 1 | `crates/antecedent/src/analysis/graph_imputation.rs` |
-| graph_imputation.graph_imputation | memory_limit | 26214400 | `crates/antecedent/src/analysis/graph_imputation.rs` |
 | propagation_chain.sensitivity_decision | max_utility_nodes | 1024 | `crates/antecedent-io-core/src/sensitivity_artifact.rs` |
 | propagation_chain.identified_set_bridge | max_joint_event_variables | 64 | `crates/antecedent-contract/src/joint_event_quantity.rs` |
 | propagation_chain.scientific_bridge_claim | max_joint_event_variables | 64 | `crates/antecedent-contract/src/joint_event_quantity.rs` |
@@ -219,8 +179,6 @@ The table between the markers below is generated from the records. Prose outside
 | propagation_chain.joint_scenario_attached_decision | max_constraints | 256 | `crates/antecedent-design/src/decision_robust_artifact/scenario_carrier.rs` |
 | structural.latent_soft_intervention | depth_limit | 2 | `crates/antecedent/src/analysis/latent_soft_intervention/fit.rs` |
 | propagation_chain.integrated_schedule_decision | max_artifact_bytes | 33554432 | `crates/antecedent-design/src/intervention_schedule_decision/artifact.rs` |
-| design_based.patient_surrogate_identification | max_patients | 100000 | `crates/antecedent-io-core/src/patient_surrogate.rs` |
-| design_based.patient_surrogate_identification | max_artifact_bytes | 16777216 | `crates/antecedent-io-core/src/patient_surrogate.rs` |
 <!-- generated:supported-bounds:end -->
 
 The typed native plan/objective ranker preserves its original native scoring scope.
