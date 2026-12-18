@@ -132,6 +132,12 @@ fn prepare_nonlinear_mediation(
 ) -> PyResult<PreparedNonlinearMediation> {
     let premises: MediationPremisesWire = parse(premises_json, "premises")?;
     let config: MediationConfigWire = parse(config_json, "config")?;
+    let lease_ctx = crate::execution_api::context(0);
+    let _lease = crate::ingest::retain_copy_bytes(
+        &lease_ctx,
+        crate::ingest::f64_copy_bytes(&[treatment.len()?, mediator.len()?, outcome.len()?])
+            .saturating_add(covariates.iter().map(NumericColumn::copy_bytes).sum()),
+    )?;
     let request = NonlinearMediationRequestWire {
         premises,
         config,
@@ -195,6 +201,17 @@ fn consume_nonlinear_mediation_artifact(
         Some(text) => Some(parse(&text, "identity")?),
         None => None,
     };
+    let ctx = crate::measured_inference_api::context(0, memory_limit_bytes, None);
+    let _lease = match &data {
+        Some((treatment, mediator, outcome, _, covariates)) => {
+            Some(crate::ingest::retain_copy_bytes(
+                &ctx,
+                crate::ingest::f64_copy_bytes(&[treatment.len()?, mediator.len()?, outcome.len()?])
+                    .saturating_add(covariates.iter().map(NumericColumn::copy_bytes).sum()),
+            )?)
+        }
+        None => None,
+    };
     let data = data
         .map(
             |(treatment, mediator, outcome, covariate_names, covariates)| -> PyResult<MediationDataWire> {
@@ -211,7 +228,6 @@ fn consume_nonlinear_mediation_artifact(
             },
         )
         .transpose()?;
-    let ctx = crate::measured_inference_api::context(0, memory_limit_bytes, None);
     detach_catch(py, move || {
         consume_outcome(
             FAMILY,

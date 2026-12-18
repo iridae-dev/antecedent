@@ -135,13 +135,22 @@ fn typed_table(
     if names.len() != columns.len() || names.is_empty() {
         return Err(crate::value_err("diagnostics require named columns of equal length"));
     }
+    // Dtypes and lengths come from the array metadata; the copies below are funded first. A
+    // column is charged twice because an integer column is gathered and then shared.
+    let numeric =
+        columns.iter().map(crate::NumericColumn::from_object).collect::<PyResult<Vec<_>>>()?;
+    let ctx = crate::execution_api::context(0);
+    let _lease = crate::ingest::retain_copy_bytes(
+        &ctx,
+        numeric.iter().fold(0_u64, |sum, c| sum.saturating_add(c.copy_bytes().saturating_mul(2))),
+    )?;
     let mut schema = CausalSchemaBuilder::new();
     let mut owned = Vec::new();
-    for (index, (name, object)) in names.iter().zip(&columns).enumerate() {
+    for (index, (name, column)) in names.iter().zip(numeric).enumerate() {
         let id = VariableId::from_raw(
             u32::try_from(index).map_err(|_| crate::value_err("too many columns"))?,
         );
-        let (column, value_type) = match crate::NumericColumn::from_object(object)? {
+        let (column, value_type) = match column {
             crate::NumericColumn::I64(array) if column_types.contains_key(name) => {
                 let storage = &column_types[name];
                 let values = array.as_array().iter().copied().collect::<Vec<_>>();

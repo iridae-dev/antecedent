@@ -23185,6 +23185,13 @@ path = "python/tests/test_arrow_retained_ownership.py"
 gates = ["inventory"]
 
 [[test]]
+id = "inventory-python-tests-test-ingestion-bounds-py"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_ingestion_bounds.py"
+gates = ["inventory"]
+
+[[test]]
 id = "inventory-python-tests-test-checked-claim-composition-py"
 crate = "python"
 cargo_target = "script"

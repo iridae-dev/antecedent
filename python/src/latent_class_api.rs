@@ -87,6 +87,12 @@ fn prepare_latent_class_effects(
     digest_bound: bool,
 ) -> PyResult<PreparedLatentClassEffects> {
     let config: LatentClassConfigWire = parse(config_json, "config")?;
+    let lease_ctx = crate::execution_api::context(0);
+    let _lease = crate::ingest::retain_copy_bytes(
+        &lease_ctx,
+        crate::ingest::f64_copy_bytes(&[outcome.len()?, treatment.len()?])
+            .saturating_add(covariates.iter().map(NumericColumn::copy_bytes).sum()),
+    )?;
     let request = LatentClassRequestWire {
         config,
         data: LatentClassDataWire {
@@ -154,6 +160,15 @@ fn consume_latent_class_artifact(
         Some(text) => Some(parse(&text, "identity")?),
         None => None,
     };
+    let ctx = crate::measured_inference_api::context(0, memory_limit_bytes, cancel);
+    let _lease = match &data {
+        Some((outcome, treatment, _, covariates)) => Some(crate::ingest::retain_copy_bytes(
+            &ctx,
+            crate::ingest::f64_copy_bytes(&[outcome.len()?, treatment.len()?])
+                .saturating_add(covariates.iter().map(NumericColumn::copy_bytes).sum()),
+        )?),
+        None => None,
+    };
     let data = data
         .map(|(outcome, treatment, covariate_names, covariates)| -> PyResult<LatentClassDataWire> {
             Ok(LatentClassDataWire {
@@ -167,7 +182,6 @@ fn consume_latent_class_artifact(
             })
         })
         .transpose()?;
-    let ctx = crate::measured_inference_api::context(0, memory_limit_bytes, cancel);
     detach_catch(py, move || {
         consume_outcome(
             FAMILY,

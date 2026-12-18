@@ -192,13 +192,18 @@ impl TableSnapshot {
             // Arrow can alias writable NumPy arrays. Default snapshots therefore take
             // ownership too; only the explicit borrow constructor accepts that contract.
             let (mut data, borrowed, copied_bytes) = if let Some(numeric) = numeric {
-                let loaded = crate::numeric_columns_to_batch(&names, &numeric)?.loaded()?;
+                let loaded =
+                    crate::ingest::numeric_columns_to_batch_funded(&names, &numeric)?.loaded()?;
                 (loaded.data, None, loaded.receipt.bytes_copied)
             } else if borrow {
                 let (data, borrowed) = crate::borrowing_tabular_from_py_columns(names, columns)?;
                 (data, borrowed, bytes_to_retain.saturating_sub(borrowed.unwrap_or(0)))
             } else {
-                (crate::funded_tabular_from_py_columns(names, columns)?, None, bytes_to_retain)
+                (
+                    crate::funded_tabular_from_py_columns(names, columns, bytes_to_retain)?,
+                    None,
+                    bytes_to_retain,
+                )
             };
             let storage = data.storage();
             let columns = storage

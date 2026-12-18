@@ -640,6 +640,23 @@ impl FittedEffectModel {
                 .iter()
                 .map(|v| antecedent::prelude::VariableId::from_raw(*v))
                 .collect();
+            // Shapes come from the array metadata; nothing is copied before they agree and
+            // the context has funded the copies.
+            if columns.len() != ids.len() {
+                return Err(crate::value_err(format!(
+                    "prediction takes {} feature columns, got {}",
+                    ids.len(),
+                    columns.len()
+                )));
+            }
+            if let Some(index) = columns.iter().position(|c| c.len() != nrows) {
+                return Err(crate::value_err(format!(
+                    "prediction column {index} has {} rows, not {nrows}",
+                    columns[index].len()
+                )));
+            }
+            let ctx = crate::execution_api::context(0);
+            let _lease = crate::ingest::retain_column_copies(&ctx, &columns)?;
             // Snapshot every column while attached: Python arrays may be mutated by another
             // thread once prediction releases the interpreter.
             let owned = columns
@@ -650,7 +667,6 @@ impl FittedEffectModel {
                 })
                 .collect::<PyResult<Vec<_>>>()?;
             let slices: Vec<&[f64]> = owned.iter().map(|column| &column[..]).collect();
-            let ctx = crate::execution_api::context(0);
             let values = py.detach(|| {
                 self.model.predict(&ids, &slices, nrows, &ctx).map_err(serialization_error)
             })?;
