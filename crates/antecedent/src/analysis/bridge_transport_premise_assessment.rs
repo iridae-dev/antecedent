@@ -23,6 +23,7 @@ use antecedent_io_core::unit_calibration::LEGACY_WIRE_STATUS;
 use antecedent_kernels::norm_inv;
 use serde::{Deserialize, Serialize};
 
+use super::family_container;
 use super::program_handle::{CompiledProgramHandle, gate_program};
 
 use crate::planner::PlanView;
@@ -664,7 +665,8 @@ impl CompiledBridgeTransportPremiseAssessment {
         if result.calibration != calibration {
             return Err(invalid("bridge premise assessment changed on replay"));
         }
-        self.seal_replayed_assessment(result, calibration, ctx)
+        let family = self.seal_replayed_assessment(result, calibration, ctx)?;
+        Ok(family_container::seal_io(FEATURE, &family)?)
     }
 
     /// Encode the verified child without attributing live standalone calibration.
@@ -714,7 +716,8 @@ pub fn consume_bridge_transport_premise_assessment(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<BridgeTransportPremiseAssessmentResult, BridgeTransportPremiseAssessmentError> {
-    Ok(recompile_bridge_transport_premise_assessment(bytes, expected_program, ctx)?.1)
+    let family = family_container::unseal_io(bytes, FEATURE)?;
+    Ok(recompile_bridge_transport_premise_assessment(&family, expected_program, ctx)?.1)
 }
 
 pub(crate) fn recompile_bridge_transport_premise_assessment(
@@ -835,11 +838,12 @@ mod tests {
         let mut result = plan.evaluate_within_program(&ctx).unwrap();
         let identity = plan.lowered().identity();
         result.calibration = "calibrated";
-        let bytes = plan.export_within_program(&result, &ctx).unwrap();
-        let mut legacy: AssessmentArtifactWire = antecedent_io::from_cbor(&bytes).unwrap();
+        let family = plan.export_within_program(&result, &ctx).unwrap();
+        let mut legacy: AssessmentArtifactWire = antecedent_io::from_cbor(&family).unwrap();
         assert_eq!(legacy.result_fingerprint, fingerprint(&result, LEGACY_WIRE_STATUS));
         legacy.result_fingerprint = fingerprint(&result, "calibrated");
-        let bytes = antecedent_io::to_cbor(&legacy).unwrap();
+        let bytes =
+            family_container::seal_io(FEATURE, &antecedent_io::to_cbor(&legacy).unwrap()).unwrap();
         let replay = consume_bridge_transport_premise_assessment(&bytes, identity, &ctx).unwrap();
         assert_eq!(replay.calibration, LEGACY_WIRE_STATUS);
         result.calibration = LEGACY_WIRE_STATUS;
@@ -847,7 +851,8 @@ mod tests {
 
         result.grid[0].upper += 1.0;
         legacy.result_fingerprint = fingerprint(&result, "calibrated");
-        let bytes = antecedent_io::to_cbor(&legacy).unwrap();
+        let bytes =
+            family_container::seal_io(FEATURE, &antecedent_io::to_cbor(&legacy).unwrap()).unwrap();
         assert!(consume_bridge_transport_premise_assessment(&bytes, identity, &ctx).is_err());
     }
 

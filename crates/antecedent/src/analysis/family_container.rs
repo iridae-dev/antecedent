@@ -35,3 +35,19 @@ pub(crate) fn unseal<E>(
 ) -> Result<Vec<u8>, E> {
     open_family_artifact(bytes, kind).map(|family| family.bytes).map_err(refuse)
 }
+
+/// [`seal`] for a caller whose error type converts from [`IoError`].
+///
+/// # Errors
+/// As [`seal`].
+pub(crate) fn seal_io(kind: &str, artifact: &[u8]) -> Result<Vec<u8>, IoError> {
+    seal(kind, artifact, |error| error)
+}
+
+/// [`unseal`] for a caller whose error type converts from [`IoError`].
+///
+/// # Errors
+/// As [`unseal`].
+pub(crate) fn unseal_io(bytes: &[u8], kind: &str) -> Result<Vec<u8>, IoError> {
+    unseal(bytes, kind, |error| error)
+}

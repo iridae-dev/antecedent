@@ -36,6 +36,7 @@ use super::bridge_transport_premise_assessment::{
     BridgeTransportPremiseAssessmentError, BridgeTransportPremiseAssessmentResult,
     CompiledBridgeTransportPremiseAssessment, recompile_bridge_transport_premise_assessment,
 };
+use super::family_container;
 use super::program_handle::{CompiledProgramHandle, gate_program};
 use super::propagation_chain::PropagationChain;
 use super::propagation_chain_decision::{
@@ -64,6 +65,7 @@ use crate::planner::statistical::{
 
 const FEATURE: &str = "bridge_transport_decision_v1";
 const ASSESSED_FEATURE: &str = "assessed_bridge_transport_decision_v1";
+const ASSESSED_POSTERIOR_FEATURE: &str = "assessed_bridge_target_posterior_decision_v1";
 
 #[derive(Clone, Copy)]
 enum BridgeReadout {
@@ -420,7 +422,8 @@ impl CompiledBridgeTransportDecision {
     ) -> Result<Vec<u8>, BridgeTransportDecisionError> {
         let _admission = gate_program(ctx, self)
             .map_err(|refusal| BridgeTransportDecisionError::Invalid(refusal.message()))?;
-        self.export_inside_program(result, artifact_id, ctx)
+        let family = self.export_inside_program(result, artifact_id, ctx)?;
+        Ok(family_container::seal_io(FEATURE, &family)?)
     }
 
     fn export_inside_program(
@@ -481,7 +484,8 @@ pub fn consume_bridge_transport_decision(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<BridgeTransportDecisionResult, BridgeTransportDecisionError> {
-    Ok(recompile_bridge_transport_decision(bytes, expected_program, ctx)?.1)
+    let family = family_container::unseal_io(bytes, FEATURE)?;
+    Ok(recompile_bridge_transport_decision(&family, expected_program, ctx)?.1)
 }
 
 fn recompile_bridge_transport_decision(
@@ -833,7 +837,8 @@ impl CompiledAssessedBridgeTransportDecision {
         let _admission = gate_program(ctx, self)
             .map_err(|refusal| AssessedBridgeTransportDecisionError::Invalid(refusal.message()))?;
         self.admit_inputs(ctx)?;
-        self.export_inside_program(result, artifact_id, ctx)
+        let family = self.export_inside_program(result, artifact_id, ctx)?;
+        Ok(family_container::seal_io(ASSESSED_FEATURE, &family)?)
     }
 
     fn export_inside_program(
@@ -876,7 +881,8 @@ pub fn consume_assessed_bridge_transport_decision(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<AssessedBridgeTransportDecisionResult, AssessedBridgeTransportDecisionError> {
-    Ok(recompile_assessed_bridge_transport_decision(bytes, expected_program, ctx)?.1)
+    let family = family_container::unseal_io(bytes, ASSESSED_FEATURE)?;
+    Ok(recompile_assessed_bridge_transport_decision(&family, expected_program, ctx)?.1)
 }
 
 fn recompile_assessed_bridge_transport_decision(
@@ -1341,7 +1347,7 @@ impl CompiledAssessedBridgeRobustDecision {
                 "assessed robust artifact exceeds its bound",
             ));
         }
-        Ok(bytes)
+        Ok(family_container::seal_io(ASSESSED_ROBUST_FEATURE, &bytes)?)
     }
 }
 
@@ -1355,6 +1361,8 @@ pub fn consume_assessed_bridge_robust_decision(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<AssessedBridgeRobustDecisionResult, AssessedBridgeRobustDecisionError> {
+    let family = family_container::unseal_io(bytes, ASSESSED_ROBUST_FEATURE)?;
+    let bytes = family.as_slice();
     if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(AssessedBridgeRobustDecisionError::Invalid(
             "assessed robust artifact exceeds its bound",
@@ -1850,7 +1858,7 @@ impl CompiledAssessedBridgePosteriorDecision {
         }
         let bytes = antecedent_io::to_cbor(&AssessedBridgePosteriorWire {
             version: 1,
-            feature: "assessed_bridge_target_posterior_decision_v1".into(),
+            feature: ASSESSED_POSTERIOR_FEATURE.into(),
             seed: self.seed,
             program_identity: *self.lowered.identity().as_bytes(),
             premises: self.premises.clone(),
@@ -1868,7 +1876,7 @@ impl CompiledAssessedBridgePosteriorDecision {
                 "target posterior artifact exceeds its bound",
             ));
         }
-        Ok(bytes)
+        Ok(family_container::seal_io(ASSESSED_POSTERIOR_FEATURE, &bytes)?)
     }
 }
 
@@ -1882,6 +1890,8 @@ pub fn consume_assessed_bridge_posterior_decision(
     expected: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<AssessedBridgePosteriorDecisionResult, AssessedBridgeRobustDecisionError> {
+    let family = family_container::unseal_io(bytes, ASSESSED_POSTERIOR_FEATURE)?;
+    let bytes = family.as_slice();
     if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(AssessedBridgeRobustDecisionError::Invalid(
             "target posterior artifact exceeds its bound",
@@ -1889,7 +1899,7 @@ pub fn consume_assessed_bridge_posterior_decision(
     }
     let wire: AssessedBridgePosteriorWire = antecedent_io::from_cbor(bytes)?;
     if wire.version != 1
-        || wire.feature != "assessed_bridge_target_posterior_decision_v1"
+        || wire.feature != ASSESSED_POSTERIOR_FEATURE
         || wire.program_identity != *expected.as_bytes()
         || wire.seed != ctx.rng.master_seed()
     {
@@ -2301,11 +2311,13 @@ mod reference_tests {
         let replay =
             consume_bridge_transport_decision(&bytes, plan.lowered().identity(), &ctx).unwrap();
         assert_eq!(replay.decision.decision, result.decision.decision);
-        let mut tampered: BridgeTransportDecisionWire = antecedent_io::from_cbor(&bytes).unwrap();
+        let family = family_container::unseal_io(&bytes, FEATURE).unwrap();
+        let mut tampered: BridgeTransportDecisionWire = antecedent_io::from_cbor(&family).unwrap();
         tampered.chain_artifact.truncate(1);
         assert!(
             consume_bridge_transport_decision(
-                &antecedent_io::to_cbor(&tampered).unwrap(),
+                &family_container::seal_io(FEATURE, &antecedent_io::to_cbor(&tampered).unwrap())
+                    .unwrap(),
                 plan.lowered().identity(),
                 &ctx,
             )

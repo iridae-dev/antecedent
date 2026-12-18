@@ -252,14 +252,33 @@ mod dose_grid_route {
         check_exact_conjugate_moments_across_the_reference_cases();
     }
 
+    fn family_of(container: &[u8]) -> Vec<u8> {
+        antecedent_io::compiled_study::open_family_artifact(
+            container,
+            antecedent_io::bayesian_posterior_row_artifact::POSTERIOR_ROW_ARTIFACT_FEATURE,
+        )
+        .unwrap()
+        .bytes
+    }
+
+    fn seal(family: &[u8]) -> Vec<u8> {
+        antecedent_io::compiled_study::wrap_family_artifact(
+            antecedent_io::bayesian_posterior_row_artifact::POSTERIOR_ROW_ARTIFACT_FEATURE,
+            &antecedent_core::blake3_hex(family),
+            family,
+        )
+        .unwrap()
+        .bytes
+    }
+
     #[test]
     fn a_tampered_bayesian_dose_grid_artifact_is_refused_with_its_exact_typed_error() {
         let bytes = live("level").export().unwrap();
-        let sealed = PosteriorRowArtifactWire::decode(&bytes).unwrap();
+        let sealed = PosteriorRowArtifactWire::decode(&family_of(&bytes)).unwrap();
         let reseal = |mut wire: PosteriorRowArtifactWire| {
             wire.premises_digest = wire.expected_premises_digest().unwrap();
             wire.data_digest = wire.expected_data_digest().unwrap();
-            wire.export().unwrap()
+            seal(&wire.export().unwrap())
         };
 
         // An edited table entry without fresh digests breaks the data identity ...
@@ -267,7 +286,7 @@ mod dose_grid_route {
         let PosteriorRowRequestWire::DoseGrid(w) = &mut edited.request;
         w.outcome[3] += 0.5;
         assert_eq!(
-            consume(&edited.export().unwrap()).unwrap_err(),
+            consume(&seal(&edited.export().unwrap())).unwrap_err(),
             PosteriorRowArtifactError::DataMismatch
         );
         // ... and the same edit resealed is caught by the replay.
@@ -281,7 +300,7 @@ mod dose_grid_route {
         let PosteriorRowRequestWire::DoseGrid(w) = &mut prior.request;
         w.coefficient_scales[2] = 0.5;
         assert_eq!(
-            consume(&prior.export().unwrap()).unwrap_err(),
+            consume(&seal(&prior.export().unwrap())).unwrap_err(),
             PosteriorRowArtifactError::PremisesMismatch
         );
         assert_eq!(consume(&reseal(prior)).unwrap_err(), PosteriorRowArtifactError::ResultMismatch);

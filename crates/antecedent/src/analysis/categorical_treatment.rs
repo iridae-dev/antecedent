@@ -39,6 +39,9 @@ pub use antecedent_io::categorical_treatment_artifact::{
 
 use antecedent_core::ExecutionContext;
 use antecedent_estimate::categorical_treatment::CategoricalTreatmentFit;
+use antecedent_io::categorical_treatment_artifact::CATEGORICAL_TREATMENT_ARTIFACT_FEATURE as KIND;
+
+use super::family_container;
 
 use crate::error::CausalError;
 
@@ -230,7 +233,8 @@ impl CategoricalTreatment {
         bytes: &[u8],
         expected: Option<&CategoricalTreatmentIdentity>,
     ) -> Result<Self, CategoricalTreatmentArtifactError> {
-        Ok(Self { artifact: CategoricalTreatmentArtifact::from_bytes(bytes, expected)? })
+        let family = family_container::unseal_io(bytes, KIND)?;
+        Ok(Self { artifact: CategoricalTreatmentArtifact::from_bytes(&family, expected)? })
     }
 
     /// Consume within the replay budget of `ctx`.
@@ -243,7 +247,10 @@ impl CategoricalTreatment {
         expected: Option<&CategoricalTreatmentIdentity>,
         ctx: &ExecutionContext,
     ) -> Result<Self, CategoricalTreatmentArtifactError> {
-        Ok(Self { artifact: CategoricalTreatmentArtifact::from_bytes_with(bytes, expected, ctx)? })
+        let family = family_container::unseal_io(bytes, KIND)?;
+        Ok(Self {
+            artifact: CategoricalTreatmentArtifact::from_bytes_with(&family, expected, ctx)?,
+        })
     }
 
     /// Export the checksummed artifact.
@@ -251,10 +258,12 @@ impl CategoricalTreatment {
     /// # Errors
     /// An empty id or an oversized payload.
     pub fn export(&self, artifact_id: &str) -> Result<Vec<u8>, CategoricalTreatmentArtifactError> {
-        self.artifact.to_bytes(artifact_id)
+        let family = self.artifact.to_bytes(artifact_id)?;
+        Ok(family_container::seal_io(KIND, &family)?)
     }
 
-    /// Export within `export_budget` bytes. A refusal
+    /// Export within `export_budget` bytes of the categorical-treatment encoding, which the
+    /// study container wraps. A refusal
     /// (`categorical_treatment.export_budget_exceeded`) leaves the fit available.
     ///
     /// # Errors
@@ -264,7 +273,8 @@ impl CategoricalTreatment {
         artifact_id: &str,
         export_budget: usize,
     ) -> Result<Vec<u8>, CategoricalTreatmentArtifactError> {
-        self.artifact.to_bytes_within(artifact_id, export_budget)
+        let family = self.artifact.to_bytes_within(artifact_id, export_budget)?;
+        Ok(family_container::seal_io(KIND, &family)?)
     }
 
     /// Check rows still held against the digest the artifact's summary was computed from.
