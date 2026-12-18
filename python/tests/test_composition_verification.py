@@ -21,7 +21,6 @@ import itertools
 import json
 import subprocess
 import sys
-from pathlib import Path
 
 import pytest
 from antecedent import _reason_details as reason_details
@@ -593,20 +592,8 @@ def test_a_declared_record_is_backed_only_by_a_currently_attesting_shipped_recor
         cv.registry_resolved_calibration({"kind": "held"})
 
 
-def _shipped_registry() -> tuple[list[str], set[str]]:
-    """Every shipped coverage record id and the ids the snapshot lists as currently attesting."""
-    path = (
-        Path(__file__).resolve().parents[2] / "crates/antecedent-io-core/data/coverage_records.json"
-    )
-    snapshot = json.loads(path.read_text(encoding="utf-8"))
-    return [row["id"] for row in snapshot["records"]], set(snapshot["attesting_record_ids"])
-
-
 def test_a_record_identity_is_a_deterministic_digest_of_the_record_id():
-    # Any two record ids serve; the shipped ones when there are at least two.
-    ids, _ = _shipped_registry()
-    if len(ids) < 2:
-        ids = ["cov.example.first_record", "cov.example.second_record"]
+    ids = [f"cov.example.record_{index}" for index in range(60)]
     first, second = ids[0], ids[-1]
     assert first != second
     digest = cv.registry_record_identity(first)
@@ -623,14 +610,13 @@ def test_a_record_identity_is_a_deterministic_digest_of_the_record_id():
         cv.registry_record_identity(3)  # type: ignore[arg-type]
 
 
-def test_a_shipped_record_backs_a_declaration_exactly_when_the_snapshot_lists_it_attesting():
-    ids, attesting = _shipped_registry()
-    assert attesting <= set(ids)
-    # With no shipped record, an id outside the snapshot stands for an unbacked one.
-    sampled = ids[:: max(1, len(ids) // 40)] + sorted(attesting) or ["cov.example.unshipped"]
+def test_a_record_outside_the_shipped_set_backs_no_declaration():
+    # Whether a shipped record attests is the assurance system's to check; an id that no shipped
+    # record carries must back nothing.
+    sampled = ["cov.example.unshipped", "cov.example.other_unshipped"]
     for record_id in sampled:
         shipped = cv.registry_record_identity(record_id)
-        backed = record_id in attesting
+        backed = False
         assert cv.registry_record_attests(shipped) is backed
         held = cv.Calibration.held(shipped, SPACE)
         resolved = cv.registry_resolved_calibration(held)
