@@ -70,7 +70,7 @@ fn write_compiled_study(
 fn open_compiled_study(
     py: Python<'_>,
     data: &[u8],
-    expected_identity: &str,
+    expected_identity: Option<&str>,
     resolved_uris: Option<Vec<String>>,
     resolved_bodies: Option<Vec<Vec<u8>>>,
     caller_supplied: bool,
@@ -164,8 +164,14 @@ fn open_study_container<'py>(
             ));
         }
     };
-    let invariant_identity = antecedent::io::RetainedArtifactIdentity::from_hex(expected_identity)
-        .map_err(crate::value_err_display)?;
+    let invariant_identity = match expected_identity {
+        Some(identity) => antecedent::io::RetainedArtifactIdentity::from_hex(identity)
+            .map_err(crate::value_err_display)?,
+        // The deprecated integrity-only load: no identity was retained for these bytes.
+        None => {
+            compiled_study::unbound_invariant_identity(data).map_err(crate::value_err_display)?
+        }
+    };
     let container = retained_container_identity
         .as_deref()
         .map(antecedent::io::RetainedArtifactIdentity::from_hex)
@@ -247,6 +253,11 @@ fn open_study_container<'py>(
             "upstream_digest": edge.upstream_digest,
         })).collect::<Vec<_>>(),
         "has_plan": opened.plan.is_some(),
+        "digest_scheme": opened.digest_scheme,
+        "family": compiled_study::family_node(&opened).map(|node| json!({
+            "kind": node.kind,
+            "identity": node.identity,
+        })),
     });
     let sections = PyDict::new(py);
     sections.set_item("invariant", PyBytes::new(py, &opened.invariant))?;
@@ -270,8 +281,29 @@ fn open_study_container<'py>(
     Ok((status.to_string(), sections))
 }
 
+/// The digest scheme the graph of a study container names, or `None`. Reads nothing as trusted.
+#[pyfunction]
+fn study_graph_scheme(data: &[u8]) -> PyResult<Option<String>> {
+    compiled_study::graph_digest_scheme(data).map_err(crate::value_err_display)
+}
+
+/// Wrap one per-family artifact as a study container with a single embedded node. Returns the
+/// container bytes and the hex expectation of its retained invariant.
+#[pyfunction]
+fn wrap_family_artifact(
+    kind: &str,
+    identity: &str,
+    artifact: &[u8],
+) -> PyResult<(Vec<u8>, String)> {
+    let written = compiled_study::wrap_family_artifact(kind, identity, artifact)
+        .map_err(crate::value_err_display)?;
+    Ok((written.bytes, written.expected_identity))
+}
+
 pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(write_compiled_study, m)?)?;
     m.add_function(wrap_pyfunction!(open_study_container, m)?)?;
+    m.add_function(wrap_pyfunction!(wrap_family_artifact, m)?)?;
+    m.add_function(wrap_pyfunction!(study_graph_scheme, m)?)?;
     m.add_function(wrap_pyfunction!(open_compiled_study, m)?)
 }

@@ -150,7 +150,7 @@ def test_every_scheme_compiles_runs_and_replays_at_the_final_coordinate(scheme: 
     artifact = union.export()
     assert artifact.kind.endswith("sampling_assumption_union_v1")
     assert artifact.expectation is not None
-    assert artifact.expectation.identity == union.program_identity
+    assert artifact.family_identity == union.program_identity
     replayed = require_success(
         sau.consume_sampling_assumption_union(
             artifact, expected_identity=union.program_identity, execution=Execution(seed=seed)

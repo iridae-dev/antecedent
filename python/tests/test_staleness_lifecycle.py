@@ -188,7 +188,7 @@ report = require_success(drift.staleness(baseline, {'t':t, 'y':y, 'z':z},
 print(json.dumps(report.to_dict()))
 """,
             str(path),
-            artifact.expectation.identity,
+            artifact.family_identity,
         ],
         capture_output=True,
         text=True,
@@ -305,7 +305,7 @@ def test_independent_baseline_load_honors_execution_limits_and_releases_decode_l
     loaded = ant.load(artifact, expected=artifact.expectation, execution=roomy)
     assert loaded.accepted and loaded.acceptance.status == "loaded"
     assert roomy._handle.available_memory_bytes == before
-    assert require_success(loaded).identity == artifact.expectation.identity
+    assert require_success(loaded).identity == artifact.family_identity
 
 
 @pytest.mark.parametrize("source_kind", ["bytes", "artifact", "loaded", "outcome"])
@@ -342,7 +342,7 @@ def test_independent_assessment_honors_resource_and_cancel_controls_and_releases
     before = roomy._handle.available_memory_bytes
     report = require_success(drift.staleness(source, data, policy=POLICY, execution=roomy))
     assert report.recommendation == "refresh"
-    assert report.baseline_identity == artifact.expectation.identity
+    assert report.baseline_identity == artifact.family_identity
     assert roomy._handle.available_memory_bytes == before
     expected = require_success(drift.staleness(_study(), data, policy=POLICY, execution=roomy))
     assert report.to_dict() == expected.to_dict()

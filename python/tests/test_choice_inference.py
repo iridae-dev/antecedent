@@ -126,7 +126,7 @@ def test_a_result_round_trips_through_the_artifact_by_replay():
     request = ci.Posterior(look=0)
     exported = session.export(request)
     consumed = require_success(
-        ci.consume_choice_inference_result_artifact(exported.data, exported.expectation.identity)
+        ci.consume_choice_inference_result_artifact(exported.family_data, exported.family_identity)
     )
     assert consumed.result == require_success(session.analyze(request))
     assert consumed.contract_identity == session.contract_identity
@@ -145,7 +145,7 @@ def test_native_retained_posterior_replays_and_preserves_source_identity():
     old_session = ci.ChoiceInferenceSession.prepare(study(respondents=old, sources=()))
     exported = old_session.export(ci.Posterior(look=0))
     retained = ci.RetainedSource.from_result(
-        exported.data, exported.expectation.identity, "previous", 0.5
+        exported.data, exported.family_identity, "previous", 0.5
     )
     current = ci.ChoiceInferenceSession.prepare(study(sources=(retained,)))
     result = require_success(current.analyze(ci.Posterior(look=0)))
@@ -154,18 +154,18 @@ def test_native_retained_posterior_replays_and_preserves_source_identity():
     result_artifact = current.export(ci.Posterior(look=0))
     replayed = require_success(
         ci.consume_choice_inference_result_artifact(
-            result_artifact.data, result_artifact.expectation.identity
+            result_artifact.data, result_artifact.family_identity
         )
     )
     assert replayed.result == result
     assert (
         require_success(
-            current.consume_current(result_artifact.data, result_artifact.expectation.identity)
+            current.consume_current(result_artifact.family_data, result_artifact.family_identity)
         ).result
         == result
     )
     nested = ci.RetainedSource.from_result(
-        result_artifact.data, result_artifact.expectation.identity, "nested", 0.5
+        result_artifact.data, result_artifact.family_identity, "nested", 0.5
     )
     assert nested.counts == pytest.approx([12, 6, 0])
     assert len(nested.observation_ids) == 24
@@ -178,13 +178,13 @@ def test_native_retained_posterior_replays_and_preserves_source_identity():
         require_success(current.analyze(ci.Posterior(look=0)))
     with pytest.raises(ChoiceInferenceRefusal):
         require_success(
-            current.consume_current(result_artifact.data, result_artifact.expectation.identity)
+            current.consume_current(result_artifact.family_data, result_artifact.family_identity)
         )
     # Historical replay remains possible, but does not use the withdrawn session as authority.
     assert (
         require_success(
             ci.consume_choice_inference_result_artifact(
-                result_artifact.data, result_artifact.expectation.identity
+                result_artifact.data, result_artifact.family_identity
             )
         ).result
         == result

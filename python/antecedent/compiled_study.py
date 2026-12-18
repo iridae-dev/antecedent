@@ -267,6 +267,49 @@ def refuse_retired_study(
     )
 
 
+BUNDLE_SCHEME = "composition_bundle.merkle.v1"
+
+
+def is_bundle_study(data: bytes) -> bool:
+    """Whether a study container is a composition bundle (its graph names the bundle scheme)."""
+    from . import _native
+
+    return _native.study_graph_scheme(data) == BUNDLE_SCHEME
+
+
+def refuse_retired_bundle(
+    artifact: Any,
+    *,
+    expected_identity: str | None = None,
+    retained_identity: str | None = None,
+    supplied: Any = None,
+    actual_claims: Any = None,
+) -> Any:
+    """Refuse a ``composition_bundle_v1`` container and name the conversion."""
+    raise StructuredRefusal(
+        {
+            "code": "invalid_argument",
+            "stage": "load",
+            "detail": "composition_bundle.retired_format",
+            "offending": "composition_bundle",
+            "message": "a composition_bundle_v1 container is no longer read",
+            "remedy": "open it with the release that wrote it and export the bundle again, which "
+            "writes a study container with the same nodes and edges",
+        }
+    )
+
+
+def refuse_bare_artifact(kind: str) -> Any:
+    """Refuse a per-family artifact handed to ``load`` outside a study container."""
+    raise _refusal(
+        "invalid_argument",
+        "compiled_study.retired_format",
+        f"a bare {kind} artifact is no longer a file format",
+        "load the study container that export() returns for it; an artifact written by an "
+        "earlier release is opened by that release and exported again",
+    )
+
+
 def refuse_plan_replay() -> Any:
     """Refuse replay of a saved plan, which the container holds as an opaque payload."""
     raise _refusal(
@@ -294,6 +337,20 @@ def _verify_embedded(node: Mapping[str, Any], data: bytes) -> None:
         raise CausalSerializationError(
             f"embedded node {node['id']!r} was refused by its reader"
         ) from None
+
+
+def open_family_payload(data: bytes, expected_identity: str | None) -> tuple[str, Any, bytes] | None:
+    """The kind, identity and bytes of the one family artifact a study container wraps.
+
+    Opens the container under the retained invariant identity (so an edited node is refused; with
+    none retained, only the container's own consistency is checked) and returns ``None`` for any
+    other study.
+    """
+    status, sections = open_study_container(data, expected_identity, None, None, None)
+    family = json.loads(status)["family"]
+    if family is None:
+        return None
+    return family["kind"], json.loads(family["identity"]), bytes(sections["embedded:artifact"])
 
 
 def consume_study(

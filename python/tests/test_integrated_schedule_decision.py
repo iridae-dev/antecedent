@@ -77,7 +77,7 @@ def test_schedule_decision_joint_scope_and_portable_replay(tmp_path: Path) -> No
     assert "entire optimum set" in built.decision.coverage_scope
     exported = built.export()
     assert exported.expectation is not None
-    assert exported.expectation.identity == built.identity
+    assert exported.family_identity == built.identity
     report = require_success(load(bytes(exported), expected=exported.expectation))
     assert report.identity == built.identity
     assert report.all_replayed

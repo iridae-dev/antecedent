@@ -448,9 +448,9 @@ def test_a_fresh_process_consumes_the_export_and_refuses_tampering(tmp_path):
     result = cv.verify_composition(build(cohort="v2"), previous=build())
     exported = result.export("composition-python")
     consumed = cv.consume_composition_verification_artifact(
-        exported.data, exported.expectation.identity
+        exported.data, exported.family_identity
     )
-    assert consumed.identity == exported.expectation.identity == result.identity
+    assert consumed.identity == exported.family_identity == result.identity
     assert consumed.keys_of("recompute") == result.keys_of("recompute")
     assert consumed.view("decision").identity == result.view("decision").identity
     assert refused(lambda: consumed.require_valid("decision")).reason_code == (
@@ -468,11 +468,11 @@ def test_a_fresh_process_consumes_the_export_and_refuses_tampering(tmp_path):
         "'valid': list(c.keys_of('still_valid'))}))\n"
     )
     done = subprocess.run(
-        [sys.executable, "-c", script, str(path), exported.expectation.identity],
+        [sys.executable, "-c", script, str(path), exported.family_identity],
         capture_output=True, text=True, cwd=tmp_path, check=True,
     )  # fmt: skip
     wire = json.loads(done.stdout)
-    assert wire["identity"] == exported.expectation.identity
+    assert wire["identity"] == exported.family_identity
     assert wire["recompute"] == list(result.keys_of("recompute"))
     assert wire["valid"] == ["provider", "sibling_claim", "sibling_data", "target"]
     wrong = subprocess.run(
@@ -491,7 +491,7 @@ def test_a_mutated_artifact_is_refused():
         mutated[position] ^= 0x55
         error = refused(
             lambda m=bytes(mutated): cv.consume_composition_verification_artifact(
-                m, exported.expectation.identity
+                m, exported.family_identity
             )
         )
         assert error.reason_code in {"invalid_argument", "route_not_supported"}
@@ -500,7 +500,7 @@ def test_a_mutated_artifact_is_refused():
     other = cv.verify_composition(build(cohort="v3"), previous=build()).export()
     error = refused(
         lambda: cv.consume_composition_verification_artifact(
-            other.data, exported.expectation.identity
+            other.data, exported.family_identity
         )
     )
     assert error.reason_code == "route_not_supported"

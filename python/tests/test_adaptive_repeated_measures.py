@@ -514,12 +514,12 @@ def test_self_contained_posterior_exports_replay_in_fresh_process_and_bind_exact
     artifact = outcome.export()
     assert isinstance(artifact, ExportedArtifact)
     assert artifact.kind == "antecedent.repeated_measures_posterior_bundle"
-    assert artifact.expectation.identity != procedure.identity
+    assert artifact.family_identity != procedure.identity
     assert bytes(procedure.export(posterior)) == bytes(artifact)
     restored = require_success(
         ai.consume_repeated_measures_posterior_artifact(
             artifact,
-            artifact.expectation.identity,
+            artifact.family_identity,
         )
     )
     assert restored.contrast == posterior.contrast
@@ -544,7 +544,7 @@ def test_self_contained_posterior_exports_replay_in_fresh_process_and_bind_exact
         "print(json.dumps({'contrast':r.contrast,'status':r.acceptance.status,'replayable':r.acceptance.replayable}))\n"
     )
     output = subprocess.run(
-        [sys.executable, "-c", script, str(path), artifact.expectation.identity],
+        [sys.executable, "-c", script, str(path), artifact.family_identity],
         check=True,
         capture_output=True,
         text=True,
@@ -561,7 +561,7 @@ def test_self_contained_posterior_exports_replay_in_fresh_process_and_bind_exact
     with pytest.raises(CausalSerializationError):
         ai.consume_repeated_measures_posterior_artifact(artifact, "0" * 64)
     envelope = json.loads(bytes(artifact))
-    expected = artifact.expectation.identity
+    expected = artifact.family_identity
 
     # JSON object member order, including nested declaration objects, does
     # not carry scientific meaning. Supply the retained expectation so a

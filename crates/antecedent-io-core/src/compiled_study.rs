@@ -490,6 +490,36 @@ fn source_shape(witness: &SourceWitnessWire) -> Result<(u64, u64), IoError> {
     Ok((witness.row_count, columns))
 }
 
+/// The digest scheme a study's graph names, read without trusting the container: for routing a
+/// container to its consumer before the retained identity is applied.
+///
+/// # Errors
+/// A container that is not readable or is not a study.
+pub fn graph_digest_scheme(bytes: &[u8]) -> Result<Option<String>, IoError> {
+    let artifact = EncodedArtifact::read_from(bytes)?;
+    if artifact.manifest.artifact_kind != ArtifactKind::Other(KIND.into()) {
+        return Err(refused("not a study container"));
+    }
+    section_data(&artifact, GRAPH_SECTION)
+        .map(from_cbor::<GraphWire>)
+        .transpose()
+        .map(|graph| graph.and_then(|graph| graph.digest_scheme))
+}
+
+/// The identity of the invariant the container itself holds. This is the integrity-only
+/// reading a loader without a retained identity falls back to (deprecated for every artifact
+/// family): it proves the container is internally consistent, never that it is the study the
+/// caller retained.
+///
+/// # Errors
+/// A container that is not readable or is not a study.
+#[doc(hidden)]
+pub fn unbound_invariant_identity(bytes: &[u8]) -> Result<RetainedArtifactIdentity, IoError> {
+    let artifact = EncodedArtifact::read_from(bytes)?;
+    validate_container(&artifact)?;
+    Ok(RetainedArtifactIdentity::of_bytes(invariant_section(&artifact)?))
+}
+
 /// Node id of the artifact a per-family export holds.
 pub const FAMILY_NODE_ID: &str = "artifact";
 const FAMILY_CONTINUATION: &[u8] = b"family-export";
@@ -501,12 +531,8 @@ const FAMILY_CONTINUATION: &[u8] = b"family-export";
 /// # Errors
 /// CBOR encoding failure.
 pub fn family_invariant(kind: &str, identity: &str) -> Result<Vec<u8>, IoError> {
-    let program = antecedent_core::digest_from_hex(&antecedent_core::blake3_hex(
-        format!("{kind}\0{identity}").as_bytes(),
-    ))
-    .unwrap_or([0; 32]);
     StudyInvariant {
-        program,
+        program: family_program(kind, identity),
         data_snapshot: [0; 32],
         continuation: FAMILY_CONTINUATION.to_vec(),
         plan_schema: 0,
@@ -544,7 +570,7 @@ pub fn wrap_family_artifact(
 /// The embedded node of a study written by [`wrap_family_artifact`], when it is one.
 #[must_use]
 pub fn family_node(opened: &OpenedStudy) -> Option<&StudyNode> {
-    (opened.nodes.len() == 1 && opened.plan.is_none())
+    (opened.nodes.len() == 1 && opened.plan.is_none() && opened.digest_scheme.is_none())
         .then(|| &opened.nodes[0])
         .filter(|node| node.id == FAMILY_NODE_ID)
 }
@@ -564,13 +590,12 @@ fn admit_catalog_role<'a>(roles: &mut BTreeSet<&'a str>, role: &'a str) -> Resul
 }
 
 fn valid_id(id: &str) -> bool {
-    !id.is_empty()
-        && id.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.'))
+    !id.is_empty() && !id.chars().any(char::is_control)
 }
 
 fn admit_id(ids: &mut BTreeSet<String>, what: &str, id: &str) -> Result<(), IoError> {
     if !valid_id(id) {
-        return Err(refused(format!("{what} id `{id}` is not letters, digits, `_`, `-` or `.`")));
+        return Err(refused(format!("{what} id `{id}` is empty or holds a control character")));
     }
     if !ids.insert(id.to_owned()) {
         return Err(refused(format!("{what} id `{id}` is repeated")));
@@ -857,7 +882,7 @@ fn write_parts(
     for node in extras.nodes {
         if !valid_id(&node.id) {
             return Err(refused(format!(
-                "node id `{}` is not letters, digits, `_`, `-` or `.`",
+                "node id `{}` is empty or holds a control character",
                 node.id
             )));
         }
@@ -1184,6 +1209,40 @@ fn read_extras(
 }
 
 fn open_bound_study(
+    artifact: &EncodedArtifact,
+    invariant: &[u8],
+    resolve: &dyn Fn(&str) -> Option<Vec<u8>>,
+    caller_supplied: bool,
+    consumers: &NodeConsumer<'_>,
+) -> Result<(OpenedStudy, Option<OwnedColumnarStorage>), IoError> {
+    let (opened, storage) =
+        open_bound_study_inner(artifact, invariant, resolve, caller_supplied, consumers)?;
+    check_family_binding(&opened)?;
+    Ok((opened, storage))
+}
+
+/// The program identity of a study that wraps one per-family artifact.
+fn family_program(kind: &str, identity: &str) -> [u8; 32] {
+    antecedent_core::digest_from_hex(&antecedent_core::blake3_hex(
+        format!("{kind}\0{identity}").as_bytes(),
+    ))
+    .unwrap_or([0; 32])
+}
+
+/// A wrapped family artifact names its kind and identity in the node; the retained invariant
+/// covers both, so the node cannot be edited without the retained expectation failing.
+fn check_family_binding(opened: &OpenedStudy) -> Result<(), IoError> {
+    let Some(node) = family_node(opened) else { return Ok(()) };
+    let Some(invariant) = StudyInvariant::decode(&opened.invariant)? else { return Ok(()) };
+    if invariant.program != family_program(&node.kind, &node.identity) {
+        return Err(refused(
+            "the wrapped artifact's kind or identity is not the one the retained invariant covers",
+        ));
+    }
+    Ok(())
+}
+
+fn open_bound_study_inner(
     artifact: &EncodedArtifact,
     invariant: &[u8],
     resolve: &dyn Fn(&str) -> Option<Vec<u8>>,

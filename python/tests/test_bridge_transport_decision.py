@@ -223,7 +223,7 @@ def test_a_conditional_bridge_decision_scores_the_transported_law_and_replays() 
     exported = result.export()
     assert exported.kind == "bridge_transport_decision_v1"
     assert exported.expectation is not None
-    assert exported.expectation.identity == compiled.program_identity
+    assert exported.family_identity == compiled.program_identity
     replay = btd.consume_bridge_transport_decision(
         exported, expected_identity=compiled.program_identity, execution=execution
     )
@@ -497,7 +497,7 @@ def test_a_bundle_with_a_predictive_bridge_terminal_recomputes_and_replays() -> 
     receipt = compiled.execute(execution=execution)
     assert receipt.bundle_identity == bundle.identity
     assert receipt.terminal_node == "terminal"
-    assert receipt.terminal_identity == terminal.expectation.identity
+    assert receipt.terminal_identity == terminal.family_identity
     assert receipt.program_identity == compiled.program_identity
     assert "source" in {dependency.node_id for dependency in receipt.dependencies}
 

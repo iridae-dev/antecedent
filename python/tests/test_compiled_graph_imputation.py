@@ -30,7 +30,7 @@ def _prepared(execution=None):
 def _consume(artifact, **overrides):
     expected = {"program": artifact.program, "source": artifact.source, "receipt": artifact.receipt}
     expected.update(overrides)
-    return consume_compiled_graph_imputation(artifact.data, **expected)
+    return consume_compiled_graph_imputation(artifact.family_data, **expected)
 
 
 def test_unit_support_reads_the_unit_the_route_runs_under():

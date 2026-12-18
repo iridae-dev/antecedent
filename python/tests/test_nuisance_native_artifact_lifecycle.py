@@ -48,7 +48,7 @@ def test_native_owner_no_eager_encoding_or_refit_on_views_and_export():
     assert exported.report.operations["posterior_fit"].attempted == 0
     assert product._native.encoding_retained()
     assert artifact.kind == "array_fit_replay_v1"
-    assert artifact.expectation.identity == product.request_digest
+    assert artifact.family_identity == product.request_digest
     assert bytes(product.export()) == bytes(artifact)
     inspected = ant.artifacts.inspect(artifact)
     assert inspected.kind == "array_fit_replay_v1"

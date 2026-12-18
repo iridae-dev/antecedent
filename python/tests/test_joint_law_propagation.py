@@ -433,7 +433,7 @@ def test_native_propagation_outcome_preserves_point_only_standing_and_independen
     assert not outcome.uncertainty.available
     portable = outcome.export()
     restored = jl.consume_joint_law_propagation_artifact(
-        portable, expected_identity=portable.expectation.identity
+        portable, expected_identity=portable.family_identity
     )
     assert restored.answer == outcome.answer
     assert require_success(restored).acceptance.replayable

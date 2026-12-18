@@ -10,7 +10,7 @@ from . import _retained
 from ._api import describe_refusal
 from ._artifact_protocol import ExportedArtifact, LoadContext
 from ._freeze import freeze, thaw
-from .errors import CausalSerializationError, CausalValueError
+from .errors import CausalSerializationError, CausalTypeError, CausalValueError
 from .estimation import _PreparedEngine, _PreparedQuery, _PreparedResult
 from .execution import Execution
 from .ids import Estimator, Identifier, Latency, Refute
@@ -553,6 +553,7 @@ def _load(
     execution: Execution | None = None,
     replay: bool = False,
     retained_identity: str | None = None,
+    _wrapped: bool = False,
 ) -> Any:
     """Consume a scientific artifact using its native family consumer.
 
@@ -574,6 +575,31 @@ def _load(
         "antecedent.load(..., retained_identity=antecedent.artifacts.artifact_identity(retained_bytes))",
         bound=expected is not None,
     )
+    try:
+        container = inspect_artifact(encoded)
+    except (CausalSerializationError, CausalTypeError):
+        container = None  # not a container at all: the family paths below raise their own error
+    if container is not None and container.kind != "study" and not _wrapped:
+        from .compiled_study import refuse_bare_artifact
+
+        refuse_bare_artifact(container.kind)
+    if container is not None and container.kind == "study":
+        from ._artifact_protocol import _family_payload
+
+        wrapped = _family_payload(
+            encoded, expected.identity if isinstance(expected, ArtifactExpectation) else expected
+        )
+        if wrapped is not None:
+            _, family_identity, payload = wrapped
+            return _load(
+                payload,
+                expected=None if expected is None else family_identity,
+                context=context,
+                execution=execution,
+                replay=replay,
+                retained_identity=_retained.ADMITTED,
+                _wrapped=True,
+            )
     legacy_transport = encoded.startswith(
         tuple(
             b"ANTECEDENT-" + marker + b"\x01"

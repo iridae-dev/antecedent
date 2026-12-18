@@ -199,7 +199,7 @@ def test_export_receipt_adapter_preserves_receipt_and_does_not_export_twice(monk
     assert isinstance(artifact, ExportedArtifact)
     assert source.calls == 1
     assert bytes(artifact) == b"native bytes"
-    assert artifact.expectation.identity == "independent identity"
+    assert artifact.family_identity == "independent identity"
     assert artifact.metadata["carried"] == ("scientific claim",)
     assert artifact.export() is artifact
     assert artifact_from_receipt(source, artifact) is artifact

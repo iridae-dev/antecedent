@@ -84,12 +84,21 @@ class ArtifactAcceptance(ScientificResult):
 
 @dataclass(repr=False, frozen=True, slots=True)
 class ExportedArtifact(ScientificResult, Generic[ArtifactT_co]):
-    """Container bytes and an independently retainable producer-side expectation."""
+    """A study container and the independently retainable expectation of its invariant.
+
+    ``data`` is always a ``study`` container. A result's family artifact travels in it as one
+    embedded node: ``kind`` names that artifact's family, ``family_data`` is its bytes as the
+    family's own reader takes them, and ``family_identity`` is the identity the family retains.
+    ``expectation`` is the container's: pass it to :func:`antecedent.load`, which verifies the
+    node with the family's reader and returns what that reader returns.
+    """
 
     data: bytes
     kind: str
     expectation: ArtifactExpectation | None = None
     metadata: Mapping[str, Any] = field(default_factory=dict)
+    _family_data: bytes | None = field(default=None, repr=False)
+    _family_identity: Any = field(default=None, repr=False)
 
     def __post_init__(self) -> None:
         if not isinstance(self.data, (bytes, bytearray, memoryview)):
@@ -103,7 +112,29 @@ class ExportedArtifact(ScientificResult, Generic[ArtifactT_co]):
                 "ExportedArtifact.expectation must be ArtifactExpectation or None"
             )
         object.__setattr__(self, "data", bytes(self.data))
+        if self._family_data is None and self.kind != "study" and not _is_study(self.data):
+            from . import _native
+
+            identity = None if self.expectation is None else thaw(self.expectation.identity)
+            text = json.dumps(identity, sort_keys=True, separators=(",", ":"), default=str)
+            container, retained = _native.wrap_family_artifact(self.kind, text, self.data)
+            object.__setattr__(self, "_family_data", self.data)
+            object.__setattr__(self, "_family_identity", identity)
+            object.__setattr__(self, "data", bytes(container))
+            object.__setattr__(self, "expectation", ArtifactExpectation("study", retained))
         ScientificResult.__post_init__(self)
+
+    @property
+    def family_data(self) -> bytes:
+        """The family artifact the container embeds, as its own reader takes it."""
+        return self.data if self._family_data is None else self._family_data
+
+    @property
+    def family_identity(self) -> Any:
+        """The identity the family retains for its artifact (``None`` when it states none)."""
+        return self._family_identity if self._family_data is not None else (
+            None if self.expectation is None else self.expectation.identity
+        )
 
     def __bytes__(self) -> bytes:
         return self.data
@@ -179,6 +210,17 @@ class ArtifactInspection(ScientificResult):
     def export(self) -> ExportedArtifact[Any]:
         """The inspected bytes as an :class:`ExportedArtifact`, unchanged."""
         return ExportedArtifact(self._data, self.kind, metadata={"manifest": self.manifest})
+
+
+def _is_study(data: Any) -> bool:
+    """Whether ``data`` is a study container (read from its manifest, trusting nothing)."""
+    raw = bytes(data)
+    if not raw.startswith(b"CAUSAL\0\0"):
+        return False
+    try:
+        return inspect_artifact(raw).kind == "study"
+    except (CausalSerializationError, CausalTypeError, CausalValueError):
+        return False
 
 
 def container_bytes(value: Any) -> bytes:
@@ -587,7 +629,7 @@ _CONSUMERS: dict[str, tuple[str, str]] = {
         "transported_counterfactual",
         "consume_transported_counterfactual_artifact",
     ),
-    "composition_bundle_v1": ("composition_bundle", "consume_bundle"),
+    "composition_bundle_v1": ("compiled_study", "refuse_retired_bundle"),
     "composition_bundle": ("composition_bundle", "consume_bundle"),
     "compact_runtime_export_v1": ("compact_export", "CompactExport.consume"),
     "joint_distribution_v1": ("joint_distribution", "JointDistributionArtifact.load"),
@@ -658,6 +700,19 @@ def acceptance_from_consumer(result: Any, *, identity_bound: bool = False) -> Ar
     )
 
 
+def _family_payload(data: bytes, expected: Any) -> tuple[str, Any, bytes] | None:
+    """The family artifact a study container wraps, verified under the container's expectation.
+
+    ``None`` when the container is not a single wrapped family artifact. The family's own reader
+    still runs on the payload; the identity it is held to is the one the retained invariant covers.
+    """
+    from .compiled_study import is_bundle_study, open_family_payload
+
+    if (expected is not None and not isinstance(expected, str)) or is_bundle_study(data):
+        return None
+    return open_family_payload(data, expected)
+
+
 def load_scientific(
     value: Any,
     *,
@@ -680,6 +735,26 @@ def load_scientific(
         if expected.kind != view.kind:
             raise CausalValueError("expected artifact kind differs from the container kind")
         expected = expected.identity
+    if view.kind == "study":
+        from .compiled_study import is_bundle_study
+
+        if is_bundle_study(data):
+            # A bundle is a study whose graph carries the bundle's own digests; its consumer
+            # takes the bundle identity, which the bundle's invariant is derived from.
+            view = ArtifactInspection(
+                "composition_bundle", view.manifest, view.metadata, view.acceptance, data
+            )
+    if view.kind == "study":
+        wrapped = _family_payload(data, expected)
+        if wrapped is not None:
+            kind, identity, payload = wrapped
+            return load_scientific(
+                payload,
+                expected=None if expected is None else identity,
+                context=context,
+                execution=execution,
+                retained_identity=_retained.ADMITTED,
+            )
     selected = _CONSUMERS.get(view.kind)
     if selected is None:
         return view
