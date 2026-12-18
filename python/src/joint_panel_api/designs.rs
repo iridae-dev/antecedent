@@ -190,8 +190,9 @@ impl PyJointDesignResult {
         }
         let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         bounded_json(declaration_json, "joint-design component decomposition")?;
-        let declaration: Bindings = crate::bridge::from_str_bounded(declaration_json)
-            .map_err(|e| crate::value_err(e.to_string()))?;
+        let declaration: Bindings =
+            crate::bridge::from_str_bounded(crate::bridge::admit_text(declaration_json)?)
+                .map_err(|e| crate::value_err(e.to_string()))?;
         let bindings = antecedent::analysis::joint_panel::ReferenceComponentBindings {
             exposure: declaration
                 .exposure

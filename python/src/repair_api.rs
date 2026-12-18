@@ -402,8 +402,10 @@ impl RepairContractStage {
     #[pyo3(signature = (quantities_json=None))]
     fn obligations(&self, py: Python<'_>, quantities_json: Option<&str>) -> PyResult<Py<PyAny>> {
         let declared: BTreeMap<String, antecedent::io::quantity_wire::ScientificQuantityWire> =
-            crate::bridge::from_str_bounded(quantities_json.unwrap_or("{}"))
-                .map_err(|error| crate::value_err(error.to_string()))?;
+            crate::bridge::from_str_bounded(crate::bridge::admit_text(
+                quantities_json.unwrap_or("{}"),
+            )?)
+            .map_err(|error| crate::value_err(error.to_string()))?;
         let mut coordinates = BTreeMap::new();
         for (name, wire) in declared {
             let variable =

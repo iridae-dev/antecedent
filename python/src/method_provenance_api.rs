@@ -28,6 +28,9 @@ fn capability_provenance_json(capability: &str) -> PyResult<String> {
 /// De-duplicated citations across provenance JSON documents, as JSON.
 #[pyfunction]
 fn bibliography_json(provenances: Vec<String>) -> PyResult<String> {
+    for text in &provenances {
+        crate::bridge::admit_text(text)?;
+    }
     let parsed = provenances
         .iter()
         .map(|text| crate::bridge::from_str_bounded::<MethodProvenanceWire>(text))
