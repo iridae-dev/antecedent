@@ -333,14 +333,7 @@ impl PreparedDiscretizedComposition {
     /// # Errors
     /// A source mechanism the format cannot carry.
     pub fn export(&self) -> Result<Vec<u8>, DiscretizationRefusal> {
-        let bytes =
-            export_discretized_scm(&self.bridge).map_err(DiscretizationRefusal::Artifact)?;
-        antecedent_io::compiled_study::export_family_artifact(
-            DISCRETIZED_SCM_FAMILY_KIND,
-            &[&self.bridge.identity_hex()],
-            &bytes,
-        )
-        .map_err(|_| container_refusal())
+        export_discretized_bridge(&self.bridge)
     }
 
     /// Plain-data summary for inspection.
@@ -392,6 +385,22 @@ pub fn consume_discretized_composition(
     };
     consume_discretized_scm(&family.bytes, expected_identity, ctx)
         .map_err(DiscretizationRefusal::Artifact)
+}
+
+/// Serialize a discretization as the study container: its premises, plan and claimed numbers.
+///
+/// # Errors
+/// A source mechanism the format cannot carry.
+pub fn export_discretized_bridge(
+    bridge: &DiscretizedLinearGaussian,
+) -> Result<Vec<u8>, DiscretizationRefusal> {
+    let bytes = export_discretized_scm(bridge).map_err(DiscretizationRefusal::Artifact)?;
+    antecedent_io::compiled_study::export_family_artifact(
+        DISCRETIZED_SCM_FAMILY_KIND,
+        &[&bridge.identity_hex()],
+        &bytes,
+    )
+    .map_err(|_| container_refusal())
 }
 
 /// Kind of the study-container node that holds the encoding.

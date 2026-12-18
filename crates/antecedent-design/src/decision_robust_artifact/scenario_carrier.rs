@@ -745,7 +745,11 @@ impl JointScenarioCarrier {
         let mut bytes = Vec::with_capacity(RESULT_MAGIC.len() + body.len());
         bytes.extend_from_slice(RESULT_MAGIC);
         bytes.extend_from_slice(&body);
-        Ok(bytes)
+        antecedent_io_core::compiled_study::export_family_artifact(
+            RESULT_FAMILY_KIND,
+            &[program_identity],
+            &bytes,
+        )
     }
     /// Independently reconstruct the stored source and rerun the robust terminal
     /// against this separately retained compiler input. Bytes cannot resume a fit
@@ -767,7 +771,9 @@ impl JointScenarioCarrier {
         // Hostile CBOR may encode vectors of empty strings in one byte per
         // element. Charge decoded object/capacity overhead before allocation.
         let _workspace = ctx.acquire_admission_product(0, bytes.len() as u64, 64)?;
-        let body = bytes.strip_prefix(RESULT_MAGIC).ok_or(IoError::BadMagic)?;
+        let family =
+            antecedent_io_core::compiled_study::open_family_artifact(bytes, RESULT_FAMILY_KIND)?;
+        let body = family.bytes.strip_prefix(RESULT_MAGIC).ok_or(IoError::BadMagic)?;
         let wire: CompiledScenarioResultWire = antecedent_io_core::from_cbor(body)?;
         if wire.version != 1
             || wire.program_identity != program_identity
@@ -807,7 +813,7 @@ impl JointScenarioCarrier {
         ctx: &ExecutionContext,
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<ScenarioDecision, IoError> {
-        antecedent_io_core::load_expecting(bytes, retained, |bytes| {
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, |bytes| {
             self.replay_decision(contract, program_identity, bytes, ctx)
         })
     }
@@ -825,6 +831,9 @@ struct CompiledScenarioResultWire {
 
 /// Kind of the study-container node that holds the encoding.
 const FAMILY_KIND: &str = "scenario_carrier";
+
+/// Kind of the study-container node that holds a sealed scenario decision.
+const RESULT_FAMILY_KIND: &str = "scenario_decision";
 
 #[cfg(test)]
 mod work_tests {

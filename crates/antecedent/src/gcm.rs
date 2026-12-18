@@ -1614,6 +1614,9 @@ pub mod cyclic_world {
 }
 /// Portable form of a discretized composition and its fresh-consumer re-derivation.
 pub mod discretized_scm_artifact {
+    /// The model crate's bare encoding; the exported file is the study container of
+    /// `analysis::discretized_composition::export_discretized_bridge`.
+    #[doc(hidden)]
     pub use antecedent_model::discretized_scm_artifact::export_discretized_scm;
 }
 /// Items of `antecedent-model::external_mechanism`.

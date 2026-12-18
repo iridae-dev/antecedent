@@ -614,6 +614,14 @@ pub fn retained_fixture() -> (Vec<u8>, RetainedArtifactIdentity) {
     (written.bytes, retained)
 }
 
+/// The kind of the family artifact a single-node study container holds, for recognising what
+/// bytes are. `None` for anything else: bare family bytes and a manifest that is no study
+/// container are never recognised.
+#[must_use]
+pub fn family_artifact_kind(bytes: &[u8]) -> Option<String> {
+    open_family(bytes, None, None).ok().map(|family| family.kind)
+}
+
 /// The family artifact a study container holds as its one embedded node.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FamilyArtifact {
@@ -652,7 +660,7 @@ fn retired_family_refusal(detail: &str) -> IoError {
 /// an edited kind or identity, an unreadable container, or a size beyond the ceiling is
 /// refused as the container reader refuses it.
 pub fn open_family_artifact(bytes: &[u8], kind: &str) -> Result<FamilyArtifact, IoError> {
-    open_family(bytes, kind, None)
+    open_family(bytes, Some(kind), None)
 }
 
 /// [`open_family_artifact`], admitting only the container whose invariant is the one the
@@ -667,7 +675,7 @@ pub fn open_family_artifact_expecting(
     kind: &str,
     retained: &RetainedArtifactIdentity,
 ) -> Result<FamilyArtifact, IoError> {
-    open_family(bytes, kind, Some(retained))
+    open_family(bytes, Some(kind), Some(retained))
 }
 
 /// Admit `bytes` only as the container the consumer retained: the container's invariant binds
@@ -714,7 +722,7 @@ pub fn load_family_expecting<T, E: From<IoError>>(
 
 fn open_family(
     bytes: &[u8],
-    kind: &str,
+    kind: Option<&str>,
     retained: Option<&RetainedArtifactIdentity>,
 ) -> Result<FamilyArtifact, IoError> {
     let limits = crate::container::ContainerLimits::for_byte_ceiling(
@@ -737,10 +745,11 @@ fn open_family(
     let (opened, _) = open_bound_study(&artifact, invariant, &|_| None, false, &echo)?;
     let node = family_node(&opened)
         .ok_or_else(|| retired_family_refusal("this study is not one family artifact"))?;
-    if node.kind != kind {
+    if kind.is_some_and(|kind| node.kind != kind) {
         return Err(retired_family_refusal(&format!(
-            "this study holds a `{}` artifact, not a `{kind}` one",
-            node.kind
+            "this study holds a `{}` artifact, not a `{}` one",
+            node.kind,
+            kind.unwrap_or_default()
         )));
     }
     let NodeSource::Embedded { bytes } = &node.source else {
@@ -1986,6 +1995,13 @@ mod tests {
         assert_eq!(opened.identity, "\"seal\"");
         let pair = export_family_artifact("demo_kind", &["a", "b"], b"payload").unwrap();
         assert_eq!(open_family_artifact(&pair, "demo_kind").unwrap().identity, "[\"a\",\"b\"]");
+    }
+
+    #[test]
+    fn family_artifact_kind_reads_the_node_and_never_recognises_bare_bytes() {
+        let written = wrap_family_artifact("demo_kind", "demo-id", b"payload").unwrap();
+        assert_eq!(family_artifact_kind(&written.bytes).as_deref(), Some("demo_kind"));
+        assert_eq!(family_artifact_kind(b"payload"), None);
     }
 
     #[test]
