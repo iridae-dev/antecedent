@@ -17,11 +17,29 @@ Tool versions are pinned in [`toolchain.toml`](toolchain.toml).
 ## Running the checks
 
 ```bash
+python3 scripts/lean_packages.py ensure     # per worktree: Lean packages from the offline cache
 cd assurance/proofs && lake build            # specifications, proofs, generated cases
 cd assurance/proofs/rust && lake exe cache get && lake build
 cd assurance/proofs/kani && cargo kani                 # Kani 0.68.0
 cd assurance/adversarial && cargo test
 ```
+
+### Lean packages offline
+
+`.lake/packages` is untracked, so a fresh worktree has none and `lake` would fetch them from
+GitHub, which a sandboxed build cannot. `scripts/lean_packages.py` keeps one copy of each
+pinned package (at the revision in `lake-manifest.json`, with its build outputs) in
+`~/.cache/antecedent-verifiers/lake` (override: `ANTECEDENT_LEAN_CACHE`) and clones it
+into a worktree on demand, with no network.
+
+```bash
+python3 scripts/lean_packages.py seed --from ~/Desktop/antecedent   # once per machine (or `fetch`, with network)
+python3 scripts/lean_packages.py ensure                             # per worktree; `--check` only reports
+python3 scripts/seed_target.py --from ~/Desktop/antecedent --with-lean   # worktree setup: Cargo target and Lean packages
+```
+
+The scripts that run `lake` call `ensure` first and stop with its message if a package is
+missing; they never fetch. A package present at the wrong revision is reported, never overwritten.
 
 After committing a covered Rust, proof or tool change, earn a fresh pass from a clean checkout. `AENEAS_DIR` is an unpacked Aeneas release at the pinned version:
 
