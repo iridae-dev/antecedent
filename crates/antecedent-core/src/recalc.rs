@@ -453,8 +453,8 @@ impl Stage {
     /// [`MAX_EXTERNAL_BRANCHES`], declared or not), followed by the prior and provider
     /// request of every branch of a higher ordinal for which either stage is declared in any
     /// of `declared`, in ascending ordinal. A workflow with no such branch therefore has
-    /// exactly the legacy edges.
-    #[doc(hidden)]
+    /// exactly the legacy edges. This is the replacement for the deprecated
+    /// [`Self::dependencies`], which omits the edges of branches beyond the first eight.
     #[must_use]
     pub fn dependencies_in(
         self,
