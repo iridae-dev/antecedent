@@ -335,8 +335,8 @@ fn decode_record(bytes: &[u8], ceiling: usize) -> Result<Record, ExternalCyclicA
     if bytes.len() > ceiling {
         return Err(invalid("byte limit"));
     }
-    let family =
-        antecedent_io_core::compiled_study::open_family_artifact(bytes, FAMILY_KIND).map_err(invalid)?;
+    let family = antecedent_io_core::compiled_study::open_family_artifact(bytes, FAMILY_KIND)
+        .map_err(invalid)?;
     let bytes = family.bytes.as_slice();
     let parts = crate::decode_container(KIND, ceiling, &[SECTION], bytes)
         .map_err(|e| invalid(e.into_io("external cyclic artifact layout")))?;

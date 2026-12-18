@@ -887,7 +887,8 @@ impl AdmgConditionalObstructionWire {
     /// [`AdmgConditionalArtifactError::UnsupportedVersion`] for another
     /// version, or a decoding or shape failure.
     pub fn decode(bytes: &[u8]) -> Result<Self, IoError> {
-        let family = antecedent_io_core::compiled_study::open_family_artifact(bytes, SECOND_FAMILY_KIND)?;
+        let family =
+            antecedent_io_core::compiled_study::open_family_artifact(bytes, SECOND_FAMILY_KIND)?;
         let bytes = family.bytes.as_slice();
         let wire: Self = crate::decode_with_version(bytes, |version| {
             refuse_other_version(version, ADMG_CONDITIONAL_OBSTRUCTION_VERSION)
@@ -952,7 +953,9 @@ impl AdmgConditionalObstructionWire {
         ctx: &ExecutionContext,
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<ConsumedAdmgConditionalObstruction, IoError> {
-        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, |bytes| Self::consume(bytes, ctx))
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, |bytes| {
+            Self::consume(bytes, ctx)
+        })
     }
 
     /// [`Self::consume`] under the caller's intake bounds (observed, treatment,

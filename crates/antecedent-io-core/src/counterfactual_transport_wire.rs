@@ -867,7 +867,9 @@ impl CounterfactualTransportArtifactWire {
     /// A shape or bound failure, or an encoding failure.
     pub fn export(&self) -> Result<Vec<u8>, CounterfactualTransportArtifactError> {
         self.validate_shape()?;
-        crate::to_cbor(self)
+        let bytes = crate::to_cbor(self)
+            .map_err(|e| CounterfactualTransportArtifactError::Encode(e.to_string()))?;
+        crate::compiled_study::export_family_artifact(FAMILY_KIND, &bytes)
             .map_err(|e| CounterfactualTransportArtifactError::Encode(e.to_string()))
     }
 
@@ -878,6 +880,8 @@ impl CounterfactualTransportArtifactWire {
     /// A decoding failure, another version or a foreign feature, or a shape
     /// failure.
     pub fn decode(bytes: &[u8]) -> Result<Self, CounterfactualTransportArtifactError> {
+        let family = crate::compiled_study::open_family_artifact(bytes, FAMILY_KIND)?;
+        let bytes = family.bytes.as_slice();
         let wire: Self = crate::decode_with_version(bytes, |version: u32| {
             if version == COUNTERFACTUAL_TRANSPORT_ARTIFACT_VERSION {
                 Ok(())
@@ -902,7 +906,7 @@ impl CounterfactualTransportArtifactWire {
         bytes: &[u8],
         retained: &crate::retained_artifact::RetainedArtifactIdentity,
     ) -> Result<Self, CounterfactualTransportArtifactError> {
-        crate::retained_artifact::load_expecting(bytes, retained, Self::decode)
+        crate::compiled_study::load_family_expecting(bytes, retained, Self::decode)
     }
 
     /// Recompute both digests and compare them with the stored ones, then with
@@ -950,6 +954,9 @@ impl CounterfactualTransportArtifactWire {
         }
     }
 }
+
+/// Kind of the study-container node that holds the encoding.
+const FAMILY_KIND: &str = "counterfactual_transport";
 
 #[cfg(test)]
 mod tests {

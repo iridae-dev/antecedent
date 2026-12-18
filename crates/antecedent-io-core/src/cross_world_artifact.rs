@@ -354,7 +354,10 @@ impl CrossWorldArtifactWire {
     /// A bound exceeded or an encoding failure.
     pub fn export(&self) -> Result<Vec<u8>, CrossWorldArtifactError> {
         self.check_bounds()?;
-        crate::to_cbor(self).map_err(|e| CrossWorldArtifactError::Encode(e.to_string()))
+        let bytes =
+            crate::to_cbor(self).map_err(|e| CrossWorldArtifactError::Encode(e.to_string()))?;
+        crate::compiled_study::export_family_artifact(FAMILY_KIND, &bytes)
+            .map_err(|e| CrossWorldArtifactError::Encode(e.to_string()))
     }
 
     /// Decode, refusing any other version or feature first.
@@ -362,6 +365,8 @@ impl CrossWorldArtifactWire {
     /// # Errors
     /// A decoding failure, another version or a foreign feature.
     pub fn decode(bytes: &[u8]) -> Result<Self, CrossWorldArtifactError> {
+        let family = crate::compiled_study::open_family_artifact(bytes, FAMILY_KIND)?;
+        let bytes = family.bytes.as_slice();
         let wire: Self = crate::decode_with_version(bytes, |version| {
             if version == CROSS_WORLD_ARTIFACT_VERSION {
                 Ok(())
@@ -388,9 +393,12 @@ impl CrossWorldArtifactWire {
         bytes: &[u8],
         retained: &crate::retained_artifact::RetainedArtifactIdentity,
     ) -> Result<Self, CrossWorldArtifactError> {
-        crate::retained_artifact::load_expecting(bytes, retained, Self::decode)
+        crate::compiled_study::load_family_expecting(bytes, retained, Self::decode)
     }
 }
+
+/// Kind of the study-container node that holds the encoding.
+const FAMILY_KIND: &str = "cross_world";
 
 #[cfg(test)]
 mod tests {

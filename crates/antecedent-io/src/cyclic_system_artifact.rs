@@ -735,8 +735,8 @@ pub fn consume_cyclic_artifact_with_request(
     if bytes.len() > ceiling || expected_identity.len() != 64 {
         return Err(invalid("byte limit or expected identity"));
     }
-    let family =
-        antecedent_io_core::compiled_study::open_family_artifact(bytes, FAMILY_KIND).map_err(invalid)?;
+    let family = antecedent_io_core::compiled_study::open_family_artifact(bytes, FAMILY_KIND)
+        .map_err(invalid)?;
     let bytes = family.bytes.as_slice();
     let _retention = cyclic_decode_admission(bytes, ctx)?;
     let parts = crate::decode_container(KIND, ceiling, &[SECTION], bytes)

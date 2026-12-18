@@ -74,7 +74,7 @@ impl BoundBayesianPriorWire {
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
         let mut bytes = BOUND_PRIOR_MAGIC.to_vec();
         ciborium::into_writer(self, &mut bytes).map_err(|e| IoError::Convert(e.to_string()))?;
-        Ok(bytes)
+        crate::compiled_study::export_family_artifact(FAMILY_KIND, &bytes)
     }
     /// Decode under the ambient memory limit (the active workflow's, or the untrusted-bytes default outside one), the default ceiling for bytes read without
     /// a context; no scientific authority is granted by decoding. A caller with an execution
@@ -109,12 +109,14 @@ impl BoundBayesianPriorWire {
         retained: &crate::retained_artifact::RetainedArtifactIdentity,
         ctx: &antecedent_core::ExecutionContext,
     ) -> Result<Self, IoError> {
-        crate::retained_artifact::load_expecting(bytes, retained, |bytes| {
+        crate::compiled_study::load_family_expecting(bytes, retained, |bytes| {
             Self::decode_in(bytes, ctx)
         })
     }
 
     fn decode_within(bytes: &[u8], max_bytes: usize) -> Result<Self, IoError> {
+        let family = crate::compiled_study::open_family_artifact(bytes, FAMILY_KIND)?;
+        let bytes = family.bytes.as_slice();
         if bytes.len() > max_bytes || !bytes.starts_with(BOUND_PRIOR_MAGIC) {
             return Err(IoError::Convert("unverified Bayesian prior source envelope".into()));
         }
@@ -135,9 +137,12 @@ impl BoundBayesianPriorWire {
         bytes: &[u8],
         retained: &crate::retained_artifact::RetainedArtifactIdentity,
     ) -> Result<Self, IoError> {
-        crate::retained_artifact::load_expecting(bytes, retained, Self::decode)
+        crate::compiled_study::load_family_expecting(bytes, retained, Self::decode)
     }
 }
+
+/// Kind of the study-container node that holds the encoding.
+const FAMILY_KIND: &str = "bayesian_prior_recalc";
 
 #[cfg(test)]
 mod retained_tests {

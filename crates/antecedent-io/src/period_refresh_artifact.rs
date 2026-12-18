@@ -433,7 +433,10 @@ impl PeriodRefreshArtifactWire {
     /// Encoding failure.
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
         crate::to_cbor(self).and_then(|bytes| {
-            antecedent_io_core::compiled_study::export_family_artifact(PERIOD_REFRESH_ARTIFACT_KIND, &bytes)
+            antecedent_io_core::compiled_study::export_family_artifact(
+                PERIOD_REFRESH_ARTIFACT_KIND,
+                &bytes,
+            )
         })
     }
 
@@ -442,7 +445,10 @@ impl PeriodRefreshArtifactWire {
     /// # Errors
     /// An unsupported version, a decoding failure, or a foreign feature or kind.
     pub fn decode(bytes: &[u8]) -> Result<Self, IoError> {
-        let family = antecedent_io_core::compiled_study::open_family_artifact(bytes, PERIOD_REFRESH_ARTIFACT_KIND)?;
+        let family = antecedent_io_core::compiled_study::open_family_artifact(
+            bytes,
+            PERIOD_REFRESH_ARTIFACT_KIND,
+        )?;
         let bytes = family.bytes.as_slice();
         let decoded: Result<Self, IoError> = crate::decode_with_version(bytes, |version| {
             if version == PERIOD_REFRESH_ARTIFACT_VERSION {
@@ -816,7 +822,10 @@ impl PeriodRefreshSummaryWire {
     /// Encoding failure.
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
         crate::to_cbor(self).and_then(|bytes| {
-            antecedent_io_core::compiled_study::export_family_artifact(PERIOD_REFRESH_SUMMARY_KIND, &bytes)
+            antecedent_io_core::compiled_study::export_family_artifact(
+                PERIOD_REFRESH_SUMMARY_KIND,
+                &bytes,
+            )
         })
     }
 
@@ -826,7 +835,10 @@ impl PeriodRefreshSummaryWire {
     /// An unsupported version, a decoding failure (a full ledger does not decode as a summary),
     /// or a foreign feature or kind.
     pub fn decode(bytes: &[u8]) -> Result<Self, IoError> {
-        let family = antecedent_io_core::compiled_study::open_family_artifact(bytes, PERIOD_REFRESH_SUMMARY_KIND)?;
+        let family = antecedent_io_core::compiled_study::open_family_artifact(
+            bytes,
+            PERIOD_REFRESH_SUMMARY_KIND,
+        )?;
         let bytes = family.bytes.as_slice();
         let wire: Self = crate::decode_with_version(bytes, |version| {
             if version == PERIOD_REFRESH_SUMMARY_VERSION {

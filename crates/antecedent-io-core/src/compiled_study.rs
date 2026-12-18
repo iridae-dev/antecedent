@@ -576,8 +576,9 @@ pub fn family_node(opened: &OpenedStudy) -> Option<&StudyNode> {
 }
 
 /// The study container a per-family `export` returns for the encoding `artifact` of family
-/// `kind`: [`wrap_family_artifact`] with the content digest of the encoding as the identity the
-/// node declares, returning the container bytes. A reader opens it with
+/// `kind`: [`wrap_family_artifact`] with the content digest of the encoding, as a JSON string,
+/// as the identity the node declares (the form the Python wrapper declares), returning the
+/// container bytes. A reader opens it with
 /// [`open_family_artifact`]; the caller who retains the container's expectation
 /// ([`family_invariant`]) retains that content identity.
 ///
@@ -585,7 +586,7 @@ pub fn family_node(opened: &OpenedStudy) -> Option<&StudyNode> {
 /// As [`wrap_family_artifact`].
 #[doc(hidden)]
 pub fn export_family_artifact(kind: &str, artifact: &[u8]) -> Result<Vec<u8>, IoError> {
-    let identity = antecedent_core::blake3_hex(artifact);
+    let identity = format!("\"{}\"", antecedent_core::blake3_hex(artifact));
     wrap_family_artifact(kind, &identity, artifact).map(|written| written.bytes)
 }
 
@@ -1936,6 +1937,14 @@ mod tests {
         let loaded: Result<usize, IoError> =
             load_family_expecting(&written.bytes, &retained, |bytes| Ok(bytes.len()));
         assert_eq!(loaded, Ok(written.bytes.len()));
+    }
+
+    #[test]
+    fn exported_family_bytes_open_with_their_content_identity() {
+        let container = export_family_artifact("demo_kind", b"payload").unwrap();
+        let opened = open_family_artifact(&container, "demo_kind").unwrap();
+        assert_eq!(opened.bytes, b"payload");
+        assert_eq!(opened.identity, format!("\"{}\"", antecedent_core::blake3_hex(b"payload")));
     }
 
     #[test]

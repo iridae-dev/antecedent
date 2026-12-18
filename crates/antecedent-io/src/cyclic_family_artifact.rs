@@ -864,8 +864,8 @@ struct Decoded {
 /// Decode either record layout. A version-one record has no contract; a
 /// version-two record must carry one.
 fn decode_record(bytes: &[u8], ceiling: usize) -> Result<Decoded, CyclicArtifactError> {
-    let family =
-        antecedent_io_core::compiled_study::open_family_artifact(bytes, FAMILY_KIND).map_err(invalid)?;
+    let family = antecedent_io_core::compiled_study::open_family_artifact(bytes, FAMILY_KIND)
+        .map_err(invalid)?;
     let bytes = family.bytes.as_slice();
     let layout = |e: crate::CodecError| invalid(e.into_io("cyclic family layout"));
     let (record_bytes, contract) =

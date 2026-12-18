@@ -437,6 +437,7 @@ impl TemporalRecalcArtifactWire {
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
         self.validate()?;
         crate::to_cbor(self)
+            .and_then(|bytes| crate::compiled_study::export_family_artifact(FAMILY_KIND, &bytes))
     }
     /// Decode and verify bounded shape and identities, before a real source-backed replay.
     /// # Errors
@@ -480,6 +481,8 @@ impl TemporalRecalcArtifactWire {
                     ),
                 },
             })?;
+        let family = crate::compiled_study::open_family_artifact(bytes, FAMILY_KIND)?;
+        let bytes = family.bytes.as_slice();
         let wire: Self = crate::from_cbor(bytes)?;
         wire.validate()?;
         Ok(wire)
@@ -489,6 +492,8 @@ impl TemporalRecalcArtifactWire {
         if bytes.len() > max_bytes {
             return Err(artifact_over_ceiling(bytes.len(), max_bytes));
         }
+        let family = crate::compiled_study::open_family_artifact(bytes, FAMILY_KIND)?;
+        let bytes = family.bytes.as_slice();
         let wire: Self = crate::from_cbor(bytes)?;
         wire.validate()?;
         Ok(wire)
@@ -507,7 +512,7 @@ impl TemporalRecalcArtifactWire {
         bytes: &[u8],
         retained: &crate::retained_artifact::RetainedArtifactIdentity,
     ) -> Result<Self, IoError> {
-        crate::retained_artifact::load_expecting(bytes, retained, Self::decode)
+        crate::compiled_study::load_family_expecting(bytes, retained, Self::decode)
     }
 
     /// [`Self::decode_in`], admitting only the artifact the consumer retained: the bytes bind to
@@ -521,7 +526,7 @@ impl TemporalRecalcArtifactWire {
         retained: &crate::retained_artifact::RetainedArtifactIdentity,
         ctx: &antecedent_core::ExecutionContext,
     ) -> Result<Self, IoError> {
-        crate::retained_artifact::load_expecting(bytes, retained, |bytes| {
+        crate::compiled_study::load_family_expecting(bytes, retained, |bytes| {
             Self::decode_in(bytes, ctx)
         })
     }
@@ -537,6 +542,9 @@ impl TemporalRecalcArtifactWire {
             && self.value.to_bits() == value.to_bits())
     }
 }
+
+/// Kind of the study-container node that holds the encoding.
+const FAMILY_KIND: &str = "temporal_recalc";
 
 #[cfg(test)]
 mod identity_site_tests {

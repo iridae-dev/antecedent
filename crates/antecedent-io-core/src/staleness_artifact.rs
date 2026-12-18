@@ -396,7 +396,7 @@ impl StalenessBaselineWire {
         self.verify()?;
         let mut bytes = STALENESS_BASELINE_MAGIC.to_vec();
         ciborium::into_writer(self, &mut bytes).map_err(IoError::cbor_encode)?;
-        Ok(bytes)
+        crate::compiled_study::export_family_artifact(FAMILY_KIND, &bytes)
     }
 
     /// Decode and verify a baseline.
@@ -438,7 +438,7 @@ impl StalenessBaselineWire {
         retained: &crate::retained_artifact::RetainedArtifactIdentity,
         ctx: &antecedent_core::ExecutionContext,
     ) -> Result<Self, IoError> {
-        crate::retained_artifact::load_expecting(bytes, retained, |bytes| {
+        crate::compiled_study::load_family_expecting(bytes, retained, |bytes| {
             Self::consume_in(bytes, ctx)
         })
     }
@@ -447,6 +447,8 @@ impl StalenessBaselineWire {
         if bytes.len() > ceiling {
             return Err(IoError::Convert("staleness baseline exceeds the byte limit".into()));
         }
+        let family = crate::compiled_study::open_family_artifact(bytes, FAMILY_KIND)?;
+        let bytes = family.bytes.as_slice();
         let body = bytes
             .strip_prefix(STALENESS_BASELINE_MAGIC)
             .ok_or_else(|| IoError::Convert("bytes are not a staleness baseline".into()))?;
@@ -472,7 +474,7 @@ impl StalenessBaselineWire {
         bytes: &[u8],
         retained: &crate::retained_artifact::RetainedArtifactIdentity,
     ) -> Result<Self, IoError> {
-        crate::retained_artifact::load_expecting(bytes, retained, Self::consume)
+        crate::compiled_study::load_family_expecting(bytes, retained, Self::consume)
     }
 }
 
@@ -515,6 +517,9 @@ impl StalenessBaselineWire {
         features
     }
 }
+
+/// Kind of the study-container node that holds the encoding.
+const FAMILY_KIND: &str = "staleness_baseline";
 
 #[cfg(test)]
 mod tests {
@@ -561,6 +566,14 @@ mod tests {
             implications: None,
             seal: String::new(),
         }
+    }
+
+    fn wrapped(raw: &[u8]) -> Vec<u8> {
+        crate::compiled_study::export_family_artifact(FAMILY_KIND, raw).unwrap()
+    }
+
+    fn inner(container: &[u8]) -> Vec<u8> {
+        crate::compiled_study::open_family_artifact(container, FAMILY_KIND).unwrap().bytes
     }
 
     #[test]
@@ -652,6 +665,7 @@ mod tests {
             assert!(matches!(v.verify(), Err(IoError::Convert(_))));
             let mut bytes = STALENESS_BASELINE_MAGIC.to_vec();
             ciborium::into_writer(&v, &mut bytes).unwrap();
+            let bytes = wrapped(&bytes);
             assert!(StalenessBaselineWire::consume(&bytes).is_err());
             assert!(
                 StalenessBaselineWire::consume_admitted(
@@ -715,14 +729,16 @@ mod tests {
         assert!(tampered.export().is_err(), "an edited field breaks the seal");
         let mut raw = STALENESS_BASELINE_MAGIC.to_vec();
         ciborium::into_writer(&tampered, &mut raw).expect("encode");
-        assert!(StalenessBaselineWire::consume(&raw).is_err());
+        assert!(StalenessBaselineWire::consume(&wrapped(&raw)).is_err());
+        assert!(StalenessBaselineWire::consume(&raw).is_err(), "bare bytes are not a container");
         assert!(StalenessBaselineWire::consume(b"not a baseline").is_err());
         assert!(StalenessBaselineWire::consume(&bytes[..bytes.len() - 3]).is_err());
-        let mut trailing = bytes.clone();
+        let body = inner(&bytes);
+        let mut trailing = body.clone();
         trailing.push(0);
-        assert!(StalenessBaselineWire::consume(&trailing).is_err());
-        trailing.extend_from_slice(&bytes);
-        assert!(StalenessBaselineWire::consume(&trailing).is_err());
+        assert!(StalenessBaselineWire::consume(&wrapped(&trailing)).is_err());
+        trailing.extend_from_slice(&body);
+        assert!(StalenessBaselineWire::consume(&wrapped(&trailing)).is_err());
     }
 
     #[test]
@@ -747,7 +763,8 @@ mod tests {
         let owner = StalenessBaselineWire::consume_admitted(&bytes, &ctx).unwrap();
         assert_eq!(owner.wire(), &wire);
         assert_eq!(owner.wire().columns[0].name.capacity(), wire.columns[0].name.len());
-        let body = bytes.strip_prefix(STALENESS_BASELINE_MAGIC).unwrap();
+        let inner_bytes = inner(&bytes);
+        let body = inner_bytes.strip_prefix(STALENESS_BASELINE_MAGIC).unwrap();
         let mut value: ciborium::Value = ciborium::from_reader(body).unwrap();
         let ciborium::Value::Map(fields) = &mut value else {
             panic!("baseline map");
@@ -755,6 +772,7 @@ mod tests {
         fields.retain(|(key, _)| key.as_text() != Some("joint"));
         let mut omitted = STALENESS_BASELINE_MAGIC.to_vec();
         ciborium::into_writer(&value, &mut omitted).unwrap();
+        let omitted = wrapped(&omitted);
         assert_eq!(StalenessBaselineWire::consume(&omitted).unwrap(), wire);
         assert_eq!(StalenessBaselineWire::consume_admitted(&omitted, &ctx).unwrap().wire(), &wire);
     }
@@ -829,6 +847,7 @@ mod tests {
         // {"columns": [<u64::MAX elements>]} with no element payload. A generic
         // Vec size hint must never become an allocation before schema validation.
         encoded.extend_from_slice(b"\xa1\x67columns\x9b\xff\xff\xff\xff\xff\xff\xff\xff");
+        let encoded = wrapped(&encoded);
         let capacity = u64::try_from(encoded.len()).unwrap();
         let pool = AdmissionPool::fixed(1, capacity);
         let ctx = ExecutionContext::for_tests(17).with_admission(pool.clone());

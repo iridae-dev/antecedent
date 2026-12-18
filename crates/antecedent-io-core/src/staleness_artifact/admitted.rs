@@ -62,7 +62,9 @@ impl StalenessBaselineWire {
                 message: "staleness baseline exceeds the memory limit of the execution".into(),
             });
         }
-        let body = bytes
+        let family = crate::compiled_study::open_family_artifact(bytes, super::FAMILY_KIND)?;
+        let body = family
+            .bytes
             .strip_prefix(STALENESS_BASELINE_MAGIC)
             .ok_or_else(|| invalid("bytes are not a staleness baseline"))?;
         let mut scan = Decoder { bytes: body, position: 0, ctx };
@@ -95,7 +97,7 @@ impl StalenessBaselineWire {
         ctx: &ExecutionContext,
         retained: &crate::retained_artifact::RetainedArtifactIdentity,
     ) -> Result<AdmittedStalenessBaseline, IoError> {
-        crate::retained_artifact::load_expecting(bytes, retained, |bytes| {
+        crate::compiled_study::load_family_expecting(bytes, retained, |bytes| {
             Self::consume_admitted(bytes, ctx)
         })
     }
