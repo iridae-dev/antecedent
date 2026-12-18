@@ -561,10 +561,7 @@ pub fn decode_posterior_meta_from_seek_expecting<R: std::io::Read + std::io::See
     r: R,
     retained: &crate::retained_artifact::RetainedArtifactIdentity,
 ) -> Result<CausalPosteriorWire, IoError> {
-    let bytes = crate::reader::read_bounded_artifact_input(
-        r,
-        &crate::container::ContainerLimits::untrusted(),
-    )?;
+    let bytes = crate::reader::read_bounded_artifact_input(r, &crate::reader::UNTRUSTED_LIMITS)?;
     crate::retained_artifact::bind_retained_artifact(&bytes, retained)?;
     read_selective_posterior_meta(bytes.as_slice())
 }

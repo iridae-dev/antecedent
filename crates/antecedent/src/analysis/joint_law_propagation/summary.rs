@@ -122,6 +122,23 @@ impl PreparedDistributionSummary<[f64; 4]> {
             Some(antecedent_io_core::artifact_admission::admission_bytes(bytes));
         Ok(prepared)
     }
+
+    /// As [`Self::loaded_joint_moments`], admitting only the artifact the consumer retained.
+    ///
+    /// The bytes bind to `retained` before they are decoded.
+    ///
+    /// # Errors
+    /// As [`Self::loaded_joint_moments`], and `external_binding_mismatch` when the bytes are
+    /// not the retained artifact.
+    pub fn loaded_joint_moments_expecting(
+        bytes: &[u8],
+        expected: &DistributionIdentity,
+        retained: &RetainedArtifactIdentity,
+        ctx: &ExecutionContext,
+    ) -> Result<Self, IoError> {
+        antecedent_io_core::bind_retained_artifact(bytes, retained)?;
+        Self::loaded_joint_moments(bytes, expected, None, ctx)
+    }
 }
 
 impl PreparedDistributionSummary<[f64; 5]> {
