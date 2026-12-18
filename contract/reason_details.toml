@@ -9818,8 +9818,8 @@ meaning = "The adjustment set is not a valid backdoor adjustment in the study's 
 [[detail]]
 id = "mnar_sensitivity.bounds_exceeded"
 family = "mnar_sensitivity"
-codes = ["route_not_supported"]
-meaning = "Rows, covariates, grid points, decisions or the work budget exceed the declared bound."
+codes = ["execution_resource_limit"]
+meaning = "The grid and tipping searches over the rows need more operations than the fit work limit of the execution context admits, or the grid more bytes than its memory limit."
 
 [[detail]]
 id = "mnar_sensitivity.composition_not_supported"

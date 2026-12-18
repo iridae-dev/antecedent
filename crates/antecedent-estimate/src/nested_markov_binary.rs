@@ -92,8 +92,12 @@ use crate::error::{EstimationError, ExactF64, RefusalFields};
 use antecedent_core::ExecutionContext;
 use antecedent_core::diagnostic::{RouteCheck, RouteKind, RouteMass, RouteNativeDiagnostic};
 
-/// Observed-variable count the pilot's input checks assume. Not enforced: only the selected
-/// four-variable graph passes `is_selected`.
+/// Observed-variable count a stored graph may declare before a consumer refuses it unread.
+///
+/// Kept because the science dictates it, not a resource: the pilot fits one model, the selected
+/// four-variable binary graph with its sixteen-cell observational table, so a graph with more
+/// variables has no parameterization here. Only the selected graph passes `is_selected`; the
+/// fit's own work is admitted against the execution context's fit work limit.
 pub const MAX_OBSERVED: usize = 6;
 /// Observed variables of the selected graph.
 pub(crate) const PILOT_OBSERVED: usize = 4;

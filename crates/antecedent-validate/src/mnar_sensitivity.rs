@@ -58,20 +58,10 @@ use antecedent_stats::special::normal_ppf;
 
 use crate::mnar_adjusted::{self, AdjData};
 
-/// Most rows of one analysis.
-pub const MNAR_MAX_ROWS: usize = 1 << 26;
-/// Most grid points.
-pub const MNAR_MAX_GRID_POINTS: usize = 4096;
-/// Most covariate columns of an adjusted estimator.
-pub const MNAR_MAX_COVARIATES: usize = 64;
 /// Fewest bootstrap replicates of an adjusted estimator's sampling interval.
 pub const MNAR_MIN_BOOTSTRAP: u32 = 20;
-/// Most bootstrap replicates of an adjusted estimator's sampling interval.
-pub const MNAR_MAX_BOOTSTRAP: u32 = 5000;
 /// Sub-steps inside each grid cell scanned for a conclusion change.
 const MNAR_CELL_SUBSTEPS: usize = 8;
-/// Most declared decisions.
-pub const MNAR_MAX_DECISIONS: usize = 64;
 /// Largest admitted magnitude of the shift parameter (`delta`), in outcome units.
 pub const MNAR_MAX_DELTA: f64 = 1.0e12;
 /// Largest admitted magnitude of the tilt parameter (`theta`), per outcome unit.
@@ -80,8 +70,6 @@ pub const MNAR_MAX_TILT: f64 = 1.0e3;
 pub const MNAR_MIN_TOLERANCE: f64 = 1e-14;
 /// Largest admitted relative bracket tolerance.
 pub const MNAR_MAX_TOLERANCE: f64 = 1e-3;
-/// Most `rows x evaluations` of one analysis: the compute budget.
-pub const MNAR_MAX_WORK: u64 = 1 << 34;
 /// Safety cap on bisection iterations.
 const MNAR_MAX_BISECTIONS: usize = 200;
 /// Family identity.
@@ -285,7 +273,7 @@ pub struct MnarSensitivitySpec {
     pub lower: f64,
     /// Upper end of the parameter range (finite; at least zero).
     pub upper: f64,
-    /// Equally spaced grid points from `lower` to `upper` (2 to [`MNAR_MAX_GRID_POINTS`]).
+    /// Equally spaced grid points from `lower` to `upper` (at least 2; the fit work limit and memory limit bound the most).
     pub grid_points: usize,
     /// Level of the per-point sampling interval, in `(0, 1)`.
     pub level: f64,
@@ -657,11 +645,11 @@ fn prepare(
             format!("{rows} treatments but {} outcomes", data.outcome.len()),
         ));
     }
-    if rows == 0 || rows > MNAR_MAX_ROWS {
+    if rows == 0 {
         return Err(refuse(
-            reason_code!("route_not_supported"),
-            antecedent_core::reason_details::mnar_sensitivity::BOUNDS_EXCEEDED,
-            format!("{rows} rows; 1 to {MNAR_MAX_ROWS} are admitted"),
+            reason_code!("invalid_argument"),
+            antecedent_core::reason_details::mnar_sensitivity::INVALID_DATA,
+            "an analysis needs at least one row",
         ));
     }
     let (mut treated, mut control) = (Vec::new(), Vec::new());
@@ -703,13 +691,6 @@ fn prepare(
             reason_code!("invalid_argument"),
             antecedent_core::reason_details::mnar_sensitivity::COVARIATES_REQUIRED,
             format!("`{}` adjusts for covariates and none were declared", estimator.name()),
-        ));
-    }
-    if covariates.len() > MNAR_MAX_COVARIATES {
-        return Err(refuse(
-            reason_code!("route_not_supported"),
-            antecedent_core::reason_details::mnar_sensitivity::BOUNDS_EXCEEDED,
-            format!("{} covariates; at most {MNAR_MAX_COVARIATES} are admitted", covariates.len()),
         ));
     }
     if covariates.iter().any(|c| c.len() != rows || c.iter().any(|v| !v.is_finite())) {
@@ -798,11 +779,11 @@ fn check_spec(spec: &MnarSensitivitySpec) -> Result<MnarMechanism, MnarSensitivi
             ),
         ));
     }
-    if !(2..=MNAR_MAX_GRID_POINTS).contains(&spec.grid_points) {
+    if spec.grid_points < 2 {
         return Err(refuse(
-            reason_code!("route_not_supported"),
-            antecedent_core::reason_details::mnar_sensitivity::BOUNDS_EXCEEDED,
-            format!("{} grid points; 2 to {MNAR_MAX_GRID_POINTS} are admitted", spec.grid_points),
+            reason_code!("invalid_argument"),
+            antecedent_core::reason_details::mnar_sensitivity::INVALID_DATA,
+            format!("{} grid points; at least 2 are needed", spec.grid_points),
         ));
     }
     if !(spec.level > 0.0 && spec.level < 1.0) {
@@ -810,16 +791,6 @@ fn check_spec(spec: &MnarSensitivitySpec) -> Result<MnarMechanism, MnarSensitivi
             reason_code!("invalid_argument"),
             antecedent_core::reason_details::mnar_sensitivity::INVALID_LEVEL,
             format!("sampling interval level {} must be inside (0, 1)", spec.level),
-        ));
-    }
-    if spec.decisions.len() > MNAR_MAX_DECISIONS {
-        return Err(refuse(
-            reason_code!("route_not_supported"),
-            antecedent_core::reason_details::mnar_sensitivity::BOUNDS_EXCEEDED,
-            format!(
-                "{} decisions; at most {MNAR_MAX_DECISIONS} are admitted",
-                spec.decisions.len()
-            ),
         ));
     }
     if spec.decisions.iter().any(|d| !d.threshold.is_finite() || d.name.is_empty()) {
@@ -838,14 +809,12 @@ fn check_spec(spec: &MnarSensitivitySpec) -> Result<MnarMechanism, MnarSensitivi
             format!("tolerance {} is outside [1e-14, 1e-3]", spec.tolerance),
         ));
     }
-    if spec.estimator.uses_covariates()
-        && !(MNAR_MIN_BOOTSTRAP..=MNAR_MAX_BOOTSTRAP).contains(&spec.bootstrap_replicates)
-    {
+    if spec.estimator.uses_covariates() && spec.bootstrap_replicates < MNAR_MIN_BOOTSTRAP {
         return Err(refuse(
             reason_code!("invalid_argument"),
             antecedent_core::reason_details::mnar_sensitivity::INVALID_BOOTSTRAP,
             format!(
-                "{} bootstrap replicates; {MNAR_MIN_BOOTSTRAP} to {MNAR_MAX_BOOTSTRAP} are admitted",
+                "{} bootstrap replicates; at least {MNAR_MIN_BOOTSTRAP} are needed",
                 spec.bootstrap_replicates
             ),
         ));
@@ -1139,15 +1108,35 @@ fn mnar_sensitivity_impl(
     } else {
         0
     };
-    if (prepared.rows as u64).saturating_mul(evaluations.saturating_add(interval_evaluations))
-        > MNAR_MAX_WORK
-    {
+    let work =
+        (prepared.rows as u64).saturating_mul(evaluations.saturating_add(interval_evaluations));
+    let limit = antecedent_core::numerical_admission::fit_work_limit();
+    if work > limit {
         return Err(refuse(
-            reason_code!("route_not_supported"),
+            reason_code!("execution_resource_limit"),
             antecedent_core::reason_details::mnar_sensitivity::BOUNDS_EXCEEDED,
             format!(
-                "{} rows over the grid and tipping searches exceed the work budget",
+                "{} rows over the grid and tipping searches need {work} operations, above the fit \
+                 work limit {limit}; next attempt: declare fewer grid points, decisions or \
+                 bootstrap replicates, or raise the fit work limit",
                 prepared.rows
+            ),
+        ));
+    }
+    // The grid is retained: one point per grid parameter, plus the covariate and arm columns
+    // already read. Refuse a grid the memory limit cannot hold before it is built.
+    let grid_bytes =
+        (spec.grid_points as u64).saturating_mul(std::mem::size_of::<MnarPoint>() as u64);
+    if let Some(memory) = antecedent_core::numerical_admission::memory_limit_bytes()
+        && grid_bytes > memory
+    {
+        return Err(refuse(
+            reason_code!("execution_resource_limit"),
+            antecedent_core::reason_details::mnar_sensitivity::BOUNDS_EXCEEDED,
+            format!(
+                "{} grid points need {grid_bytes} bytes, above the memory limit {memory}; next \
+                 attempt: declare fewer grid points, or raise the memory limit",
+                spec.grid_points
             ),
         ));
     }
