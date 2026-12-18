@@ -39,6 +39,16 @@ pub(crate) fn optional_values(obj: &Bound<'_, PyAny>) -> PyResult<Option<Vec<f64
 
 pub(crate) fn columns(obj: &Bound<'_, PyAny>) -> PyResult<Vec<Vec<f64>>> {
     if let Ok(list) = obj.cast_exact::<PyList>() {
+        // Every element is leased, aliases included, before any is copied.
+        let mut bytes = 0_u64;
+        for column in list.iter() {
+            let rows = column
+                .cast_exact::<PyArray1<f64>>()
+                .map_or_else(|_| column.len(), |array| Ok(array.len()))?;
+            bytes = bytes.saturating_add(crate::ingest::f64_copy_bytes(&[rows]));
+        }
+        let ctx = crate::execution_api::context(0);
+        let _lease = crate::ingest::retain_copy_bytes(&ctx, bytes)?;
         return list.iter().map(|column| values(&column)).collect();
     }
     obj.extract()

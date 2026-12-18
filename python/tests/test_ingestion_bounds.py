@@ -71,3 +71,13 @@ def test_arrow_retention_is_quoted_from_the_imported_length_not_python_len():
     for execution in (_execution(1 << 30), _execution(64)):
         with pytest.raises(CausalResourceError):
             execution._call(snapshot, ["x"], [Liar()])
+
+
+def test_numeric_column_aliases_are_funded_before_any_copy():
+    column = np.zeros(ROWS)
+    names = [f"c{i}" for i in range(ALIASES)]
+    load = antecedent._native.load_float64_columns
+    with pytest.raises(CausalResourceError):
+        _execution(ROWS * 8 * 4)._call(load, names, [column] * ALIASES)
+    info = _execution(1 << 30)._call(load, names, [column] * ALIASES)
+    assert info.row_count == ROWS

@@ -360,6 +360,18 @@ pub(crate) fn retain_column_copies(
     columns: &[NumericColumn<'_>],
 ) -> PyResult<antecedent::execution::Retention> {
     let bytes = columns.iter().fold(0_u64, |sum, c| sum.saturating_add(c.copy_bytes()));
+    retain_copy_bytes(ctx, bytes)
+}
+
+/// Lease `bytes` from `ctx` for a copy about to be made (see [`retain_column_copies`]).
+///
+/// # Errors
+///
+/// As [`retain_column_copies`].
+pub(crate) fn retain_copy_bytes(
+    ctx: &antecedent::execution::ExecutionContext,
+    bytes: u64,
+) -> PyResult<antecedent::execution::Retention> {
     antecedent::execution::retain(ctx, bytes).map_err(|error| match error {
         antecedent::execution::AdmissionRefusal::Cancelled => {
             crate::CausalCancelledError::new_err(error.to_string())
@@ -367,6 +379,13 @@ pub(crate) fn retain_column_copies(
         antecedent::execution::AdmissionRefusal::Refused(_) => {
             crate::CausalResourceError::new_err(error.to_string())
         }
+    })
+}
+
+/// Bytes of an owned copy of float64 arrays with the given element counts.
+pub(crate) fn f64_copy_bytes(elements: &[usize]) -> u64 {
+    elements.iter().fold(0_u64, |sum, n| {
+        sum.saturating_add(u64::try_from(*n).unwrap_or(u64::MAX).saturating_mul(8))
     })
 }
 
@@ -403,6 +422,8 @@ pub(crate) fn named_f64_columns(
     names: impl IntoIterator<Item = String>,
     columns: &[NumericColumn<'_>],
 ) -> PyResult<Vec<(String, Vec<f64>)>> {
+    let ctx = crate::execution_api::context(0);
+    let _lease = retain_column_copies(&ctx, columns)?;
     names
         .into_iter()
         .zip(columns)
@@ -411,7 +432,21 @@ pub(crate) fn named_f64_columns(
 }
 
 /// Numeric NumPy columns of any supported dtype, each copied (and widened) once.
+///
+/// Every copy is leased from a context built here before it is made, so a call that repeats
+/// one large array many times is refused at the pool, not after the copies.
 pub(crate) fn numeric_columns_to_batch(
+    names: &[String],
+    columns: &[NumericColumn<'_>],
+) -> PyResult<ColumnBatch> {
+    common_length(names, columns)?;
+    let ctx = crate::execution_api::context(0);
+    let _lease = retain_column_copies(&ctx, columns)?;
+    numeric_columns_to_batch_funded(names, columns)
+}
+
+/// [`numeric_columns_to_batch`] for a caller that has already funded the copies.
+pub(crate) fn numeric_columns_to_batch_funded(
     names: &[String],
     columns: &[NumericColumn<'_>],
 ) -> PyResult<ColumnBatch> {
@@ -489,6 +524,8 @@ pub(crate) fn columns_to_ingested(
     };
     let rows = common_length(names, columns)?;
     crate::discovery_api::check_unit_lengths(rows, lengths)?;
+    let ctx = crate::execution_api::context(0);
+    let _lease = retain_column_copies(&ctx, columns)?;
     let mut units = Vec::with_capacity(lengths.len());
     let mut offset = 0_usize;
     for &len in lengths {
@@ -760,7 +797,7 @@ fn py_columns(
     // A retained table's owned copy is funded before it is made, and the lease lives with the
     // table. A call-scoped borrow retains nothing; a snapshot funded its own copy.
     let lease = (arrow == ArrowBuffers::Own).then(|| admit_retention(bytes)).transpose()?;
-    let data = numeric_columns_to_batch(&names, &np)?.loaded()?.data;
+    let data = numeric_columns_to_batch_funded(&names, &np)?.loaded()?.data;
     Ok((
         match lease {
             Some(lease) => antecedent::data::with_retention(data, &lease),
