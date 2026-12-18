@@ -489,7 +489,11 @@ impl TemporalSequenceArtifactWire {
     /// Encoding failure.
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
         crate::to_cbor(self).and_then(|bytes| {
-            antecedent_io_core::compiled_study::export_family_artifact(FAMILY_KIND, &bytes)
+            antecedent_io_core::compiled_study::export_family_artifact(
+                FAMILY_KIND,
+                &[&self.premises_digest, &self.data_digest, &self.evidence_digest],
+                &bytes,
+            )
         })
     }
 
@@ -697,27 +701,30 @@ mod retained_tests {
         let ctx = antecedent_core::ExecutionContext::for_tests(0);
         support::assert_binds(
             TemporalSequenceArtifactWire::consume_with_limits(
-                support::BYTES,
+                support::bytes(),
                 TemporalTransportConsumeLimits::default(),
                 &ctx,
             ),
             TemporalSequenceArtifactWire::consume_with_limits_expecting(
-                support::BYTES,
+                support::bytes(),
                 TemporalTransportConsumeLimits::default(),
                 &ctx,
-                &support::matching(),
+                &support::matching_container(),
             ),
             TemporalSequenceArtifactWire::consume_with_limits_expecting(
-                support::BYTES,
+                support::bytes(),
                 TemporalTransportConsumeLimits::default(),
                 &ctx,
                 &support::other(),
             ),
         );
         support::assert_binds(
-            TemporalSequenceArtifactWire::decode(support::BYTES),
-            TemporalSequenceArtifactWire::decode_expecting(support::BYTES, &support::matching()),
-            TemporalSequenceArtifactWire::decode_expecting(support::BYTES, &support::other()),
+            TemporalSequenceArtifactWire::decode(support::bytes()),
+            TemporalSequenceArtifactWire::decode_expecting(
+                support::bytes(),
+                &support::matching_container(),
+            ),
+            TemporalSequenceArtifactWire::decode_expecting(support::bytes(), &support::other()),
         );
     }
 }

@@ -175,8 +175,12 @@ impl PreparedCertifiedSearch {
         };
         // Writing what was computed is always allowed; `replay` admits against the context.
         let bytes = to_cbor(&document).map_err(|e| invalid(e.to_string()))?;
-        antecedent_io_core::compiled_study::export_family_artifact(FAMILY_KIND, &bytes)
-            .map_err(|e| invalid(e.to_string()))
+        antecedent_io_core::compiled_study::export_family_artifact(
+            FAMILY_KIND,
+            &[&self.identity().to_hex()],
+            &bytes,
+        )
+        .map_err(|e| invalid(e.to_string()))
     }
     /// Independently reconstruct the objective and repeat all region/shape/dual
     /// calculations. Current consumption supplies an expected domain identity;
@@ -277,7 +281,8 @@ mod tests {
             .unwrap()
             .bytes;
         let wrap = |raw: &[u8]| {
-            antecedent_io_core::compiled_study::export_family_artifact(FAMILY_KIND, raw).unwrap()
+            antecedent_io_core::compiled_study::export_family_artifact(FAMILY_KIND, &[], raw)
+                .unwrap()
         };
         let mut forged: Document = from_cbor(&inner).unwrap();
         forged.proof.global_upper = 0.1;

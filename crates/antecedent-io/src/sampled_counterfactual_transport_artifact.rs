@@ -886,8 +886,12 @@ impl SampledCounterfactualTransportArtifactWire {
     pub fn export(&self) -> Result<Vec<u8>, Error> {
         self.validate_shape()?;
         let bytes = to_cbor(self).map_err(|e| Error::Encode(e.to_string()))?;
-        antecedent_io_core::compiled_study::export_family_artifact(FAMILY_KIND, &bytes)
-            .map_err(|e| Error::Encode(e.to_string()))
+        antecedent_io_core::compiled_study::export_family_artifact(
+            FAMILY_KIND,
+            &[&self.premises_digest, &self.data_digest],
+            &bytes,
+        )
+        .map_err(|e| Error::Encode(e.to_string()))
     }
 
     /// Decode, refusing another version before the payload is interpreted.
@@ -1430,20 +1434,20 @@ mod retained_tests {
         let ctx = antecedent_core::ExecutionContext::for_tests(0);
         support::assert_binds(
             SampledCounterfactualTransportArtifactWire::consume_measured(
-                support::BYTES,
+                support::bytes(),
                 &crate::retained_test_support::measured_expectation(),
                 SampledCounterfactualTransportConsumeLimits::default(),
                 &ctx,
             ),
             SampledCounterfactualTransportArtifactWire::consume_measured_expecting(
-                support::BYTES,
+                support::bytes(),
                 &crate::retained_test_support::measured_expectation(),
                 SampledCounterfactualTransportConsumeLimits::default(),
                 &ctx,
-                &support::matching(),
+                &support::matching_container(),
             ),
             SampledCounterfactualTransportArtifactWire::consume_measured_expecting(
-                support::BYTES,
+                support::bytes(),
                 &crate::retained_test_support::measured_expectation(),
                 SampledCounterfactualTransportConsumeLimits::default(),
                 &ctx,
@@ -1452,20 +1456,20 @@ mod retained_tests {
         );
         support::assert_binds(
             consume_sampled_counterfactual_transport(
-                support::BYTES,
+                support::bytes(),
                 &SampledCounterfactualTransportExpectedIdentity::default(),
                 SampledCounterfactualTransportConsumeLimits::default(),
                 &ctx,
             ),
             consume_sampled_counterfactual_transport_expecting(
-                support::BYTES,
+                support::bytes(),
                 &SampledCounterfactualTransportExpectedIdentity::default(),
                 SampledCounterfactualTransportConsumeLimits::default(),
                 &ctx,
-                &support::matching(),
+                &support::matching_container(),
             ),
             consume_sampled_counterfactual_transport_expecting(
-                support::BYTES,
+                support::bytes(),
                 &SampledCounterfactualTransportExpectedIdentity::default(),
                 SampledCounterfactualTransportConsumeLimits::default(),
                 &ctx,
@@ -1474,20 +1478,20 @@ mod retained_tests {
         );
         support::assert_binds(
             consume_sampled_counterfactual_transport_with_limits(
-                support::BYTES,
+                support::bytes(),
                 &SampledCounterfactualTransportExpectedIdentity::default(),
                 SampledCounterfactualTransportConsumeLimits::default(),
                 &ctx,
             ),
             consume_sampled_counterfactual_transport_with_limits_expecting(
-                support::BYTES,
+                support::bytes(),
                 &SampledCounterfactualTransportExpectedIdentity::default(),
                 SampledCounterfactualTransportConsumeLimits::default(),
                 &ctx,
-                &support::matching(),
+                &support::matching_container(),
             ),
             consume_sampled_counterfactual_transport_with_limits_expecting(
-                support::BYTES,
+                support::bytes(),
                 &SampledCounterfactualTransportExpectedIdentity::default(),
                 SampledCounterfactualTransportConsumeLimits::default(),
                 &ctx,
@@ -1495,13 +1499,13 @@ mod retained_tests {
             ),
         );
         support::assert_binds(
-            SampledCounterfactualTransportArtifactWire::decode(support::BYTES),
+            SampledCounterfactualTransportArtifactWire::decode(support::bytes()),
             SampledCounterfactualTransportArtifactWire::decode_expecting(
-                support::BYTES,
-                &support::matching(),
+                support::bytes(),
+                &support::matching_container(),
             ),
             SampledCounterfactualTransportArtifactWire::decode_expecting(
-                support::BYTES,
+                support::bytes(),
                 &support::other(),
             ),
         );

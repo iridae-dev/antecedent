@@ -127,7 +127,11 @@ impl SourceProjectionArtifact {
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
         let mut bytes = MAGIC.to_vec();
         bytes.extend(to_cbor(self).map_err(original_refusal)?);
-        antecedent_io_core::compiled_study::export_family_artifact(FAMILY_KIND, &bytes)
+        antecedent_io_core::compiled_study::export_family_artifact(
+            FAMILY_KIND,
+            &[self.identity()],
+            &bytes,
+        )
     }
 
     /// Read under an independently retained identity and replay the original source.
@@ -517,12 +521,10 @@ const FAMILY_KIND: &str = "source_projection";
 mod retained_tests {
     use super::SourceProjectionArtifact;
     use crate::retained_test_support::{other_artifact, refused_as_not_retained, same_outcome};
-    use antecedent_io_core::RetainedArtifactIdentity;
 
     #[test]
     fn source_projection_artifact_expecting_binds_the_retained_bytes() {
-        let bytes = b"not an artifact".to_vec();
-        let retained = RetainedArtifactIdentity::of_bytes(&bytes);
+        let (bytes, retained) = antecedent_io_core::compiled_study::retained_fixture();
         same_outcome(
             &SourceProjectionArtifact::consume(&bytes, "projection"),
             &SourceProjectionArtifact::consume_expecting(&bytes, "projection", &retained),

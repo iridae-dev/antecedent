@@ -537,7 +537,11 @@ impl TemporalInitialStateArtifactWire {
     /// Encoding failure.
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
         crate::to_cbor(self).and_then(|bytes| {
-            antecedent_io_core::compiled_study::export_family_artifact(FAMILY_KIND, &bytes)
+            antecedent_io_core::compiled_study::export_family_artifact(
+                FAMILY_KIND,
+                &[&self.seal],
+                &bytes,
+            )
         })
     }
 
@@ -687,7 +691,9 @@ impl TemporalInitialStateArtifactWire {
         limits: &TemporalInitialStateConsumeLimits,
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<(Self, InitialStateReplay), IoError> {
-        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, |bytes| Self::consume(bytes, limits))
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, |bytes| {
+            Self::consume(bytes, limits)
+        })
     }
 }
 
@@ -703,27 +709,27 @@ mod retained_tests {
         use crate::retained_test_support as support;
         support::assert_binds(
             TemporalInitialStateArtifactWire::consume(
-                support::BYTES,
+                support::bytes(),
                 &TemporalInitialStateConsumeLimits::default(),
             ),
             TemporalInitialStateArtifactWire::consume_expecting(
-                support::BYTES,
+                support::bytes(),
                 &TemporalInitialStateConsumeLimits::default(),
-                &support::matching(),
+                &support::matching_container(),
             ),
             TemporalInitialStateArtifactWire::consume_expecting(
-                support::BYTES,
+                support::bytes(),
                 &TemporalInitialStateConsumeLimits::default(),
                 &support::other(),
             ),
         );
         support::assert_binds(
-            TemporalInitialStateArtifactWire::decode(support::BYTES),
+            TemporalInitialStateArtifactWire::decode(support::bytes()),
             TemporalInitialStateArtifactWire::decode_expecting(
-                support::BYTES,
-                &support::matching(),
+                support::bytes(),
+                &support::matching_container(),
             ),
-            TemporalInitialStateArtifactWire::decode_expecting(support::BYTES, &support::other()),
+            TemporalInitialStateArtifactWire::decode_expecting(support::bytes(), &support::other()),
         );
     }
 }

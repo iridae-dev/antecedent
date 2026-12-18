@@ -564,9 +564,10 @@ mod retained_tests {
 
     #[test]
     fn staleness_artifact_admitted_expecting_binds_the_retained_bytes() {
-        let bytes: &[u8] = b"not an artifact";
+        let (fixture, retained) = crate::compiled_study::retained_fixture();
+        let bytes: &[u8] = &fixture;
         let ctx = antecedent_core::ExecutionContext::production_default(0);
-        let retained = RetainedArtifactIdentity::of_bytes(bytes);
+
         let other = RetainedArtifactIdentity::of_bytes(b"another artifact");
         // StalenessBaselineWire::consume_admitted_expecting
         assert_eq!(

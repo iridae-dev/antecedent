@@ -715,9 +715,10 @@ impl SourceEvidence {
             invalid(antecedent_core::reason_details::source_evidence::INVALID_ARTIFACT)
         })?;
         // Writing what was computed is always allowed; readers admit.
-        antecedent_io_core::compiled_study::export_family_artifact(FAMILY_KIND, &bytes).map_err(
-            |_| invalid(antecedent_core::reason_details::source_evidence::INVALID_ARTIFACT),
-        )
+        antecedent_io_core::compiled_study::export_family_artifact(FAMILY_KIND, &[], &bytes)
+            .map_err(|_| {
+                invalid(antecedent_core::reason_details::source_evidence::INVALID_ARTIFACT)
+            })
     }
     /// Independently consume original scientific result and rebuild semantic contributors.
     pub fn consume(bytes: &[u8]) -> Result<Self, SourceEvidenceError> {
@@ -818,12 +819,10 @@ const FAMILY_KIND: &str = "source_evidence";
 mod retained_tests {
     use super::SourceEvidence;
     use crate::retained_test_support::{other_artifact, refused_as_not_retained, same_outcome};
-    use antecedent_io_core::RetainedArtifactIdentity;
 
     #[test]
     fn source_evidence_expecting_binds_the_retained_bytes() {
-        let bytes = b"not an artifact".to_vec();
-        let retained = RetainedArtifactIdentity::of_bytes(&bytes);
+        let (bytes, retained) = antecedent_io_core::compiled_study::retained_fixture();
         let other = other_artifact();
         same_outcome(
             &SourceEvidence::from_result(&bytes),
@@ -844,8 +843,7 @@ mod retained_tests {
 
     #[test]
     fn source_evidence_expecting_binds_the_retained_bytes_with_a_context_refuses_other_bytes() {
-        let bytes = b"not an artifact".to_vec();
-        let _retained = RetainedArtifactIdentity::of_bytes(&bytes);
+        let (bytes, _retained) = antecedent_io_core::compiled_study::retained_fixture();
         let other = other_artifact();
         let ctx = antecedent_core::ExecutionContext::production_default(0);
         for refused in [

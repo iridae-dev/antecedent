@@ -1110,7 +1110,11 @@ impl DoseGridArtifactWire {
     /// Encoding failure.
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
         crate::to_cbor(self).and_then(|bytes| {
-            antecedent_io_core::compiled_study::export_family_artifact(FAMILY_KIND, &bytes)
+            antecedent_io_core::compiled_study::export_family_artifact(
+                FAMILY_KIND,
+                &[&self.premises_digest, &self.data_digest],
+                &bytes,
+            )
         })
     }
 
@@ -1272,32 +1276,32 @@ mod retained_tests {
         use crate::retained_test_support as support;
         let ctx = antecedent_core::ExecutionContext::for_tests(0);
         support::assert_binds(
-            DoseGridArtifactWire::consume_typed(support::BYTES, DoseGridConsumeLimits::default()),
+            DoseGridArtifactWire::consume_typed(support::bytes(), DoseGridConsumeLimits::default()),
             DoseGridArtifactWire::consume_typed_expecting(
-                support::BYTES,
+                support::bytes(),
                 DoseGridConsumeLimits::default(),
-                &support::matching(),
+                &support::matching_container(),
             ),
             DoseGridArtifactWire::consume_typed_expecting(
-                support::BYTES,
+                support::bytes(),
                 DoseGridConsumeLimits::default(),
                 &support::other(),
             ),
         );
         support::assert_binds(
             DoseGridArtifactWire::consume_typed_with_context(
-                support::BYTES,
+                support::bytes(),
                 DoseGridConsumeLimits::default(),
                 &ctx,
             ),
             DoseGridArtifactWire::consume_typed_with_context_expecting(
-                support::BYTES,
+                support::bytes(),
                 DoseGridConsumeLimits::default(),
                 &ctx,
-                &support::matching(),
+                &support::matching_container(),
             ),
             DoseGridArtifactWire::consume_typed_with_context_expecting(
-                support::BYTES,
+                support::bytes(),
                 DoseGridConsumeLimits::default(),
                 &ctx,
                 &support::other(),
@@ -1305,24 +1309,27 @@ mod retained_tests {
         );
         support::assert_binds(
             DoseGridArtifactWire::consume_with_limits(
-                support::BYTES,
+                support::bytes(),
                 DoseGridConsumeLimits::default(),
             ),
             DoseGridArtifactWire::consume_with_limits_expecting(
-                support::BYTES,
+                support::bytes(),
                 DoseGridConsumeLimits::default(),
-                &support::matching(),
+                &support::matching_container(),
             ),
             DoseGridArtifactWire::consume_with_limits_expecting(
-                support::BYTES,
+                support::bytes(),
                 DoseGridConsumeLimits::default(),
                 &support::other(),
             ),
         );
         support::assert_binds(
-            DoseGridArtifactWire::decode(support::BYTES),
-            DoseGridArtifactWire::decode_expecting(support::BYTES, &support::matching()),
-            DoseGridArtifactWire::decode_expecting(support::BYTES, &support::other()),
+            DoseGridArtifactWire::decode(support::bytes()),
+            DoseGridArtifactWire::decode_expecting(
+                support::bytes(),
+                &support::matching_container(),
+            ),
+            DoseGridArtifactWire::decode_expecting(support::bytes(), &support::other()),
         );
     }
 }

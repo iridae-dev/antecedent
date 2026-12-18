@@ -436,8 +436,13 @@ impl TemporalRecalcArtifactWire {
     /// Encoding failure.
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
         self.validate()?;
-        crate::to_cbor(self)
-            .and_then(|bytes| crate::compiled_study::export_family_artifact(FAMILY_KIND, &bytes))
+        crate::to_cbor(self).and_then(|bytes| {
+            crate::compiled_study::export_family_artifact(
+                FAMILY_KIND,
+                &[&self.premises_digest, &self.data_digest],
+                &bytes,
+            )
+        })
     }
     /// Decode and verify bounded shape and identities, before a real source-backed replay.
     /// # Errors
@@ -633,8 +638,9 @@ mod retained_tests {
 
     #[test]
     fn temporal_recalc_artifact_expecting_binds_the_retained_bytes() {
-        let bytes: &[u8] = b"not an artifact";
-        let retained = RetainedArtifactIdentity::of_bytes(bytes);
+        let (fixture, retained) = crate::compiled_study::retained_fixture();
+        let bytes: &[u8] = &fixture;
+
         let other = RetainedArtifactIdentity::of_bytes(b"another artifact");
         // TemporalRecalcArtifactWire::decode_expecting
         assert_eq!(
@@ -648,8 +654,9 @@ mod retained_tests {
 
     #[test]
     fn temporal_recalc_artifact_expecting_in_refuses_other_bytes() {
-        let bytes: &[u8] = b"not an artifact";
-        let retained = RetainedArtifactIdentity::of_bytes(bytes);
+        let (fixture, retained) = crate::compiled_study::retained_fixture();
+        let bytes: &[u8] = &fixture;
+
         let other = RetainedArtifactIdentity::of_bytes(b"another artifact");
         let ctx = antecedent_core::ExecutionContext::production_default(0);
         // The retained bytes reach the decoder, which refuses them as it would unbound.

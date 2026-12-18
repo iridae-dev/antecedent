@@ -396,7 +396,7 @@ impl StalenessBaselineWire {
         self.verify()?;
         let mut bytes = STALENESS_BASELINE_MAGIC.to_vec();
         ciborium::into_writer(self, &mut bytes).map_err(IoError::cbor_encode)?;
-        crate::compiled_study::export_family_artifact(FAMILY_KIND, &bytes)
+        crate::compiled_study::export_family_artifact(FAMILY_KIND, &[&self.seal], &bytes)
     }
 
     /// Decode and verify a baseline.
@@ -569,7 +569,7 @@ mod tests {
     }
 
     fn wrapped(raw: &[u8]) -> Vec<u8> {
-        crate::compiled_study::export_family_artifact(FAMILY_KIND, raw).unwrap()
+        crate::compiled_study::export_family_artifact(FAMILY_KIND, &[], raw).unwrap()
     }
 
     fn inner(container: &[u8]) -> Vec<u8> {
@@ -878,8 +878,9 @@ mod retained_tests {
 
     #[test]
     fn staleness_artifact_expecting_binds_the_retained_bytes() {
-        let bytes: &[u8] = b"not an artifact";
-        let retained = RetainedArtifactIdentity::of_bytes(bytes);
+        let (fixture, retained) = crate::compiled_study::retained_fixture();
+        let bytes: &[u8] = &fixture;
+
         let other = RetainedArtifactIdentity::of_bytes(b"another artifact");
         // StalenessBaselineWire::consume_expecting
         assert_eq!(
@@ -893,8 +894,9 @@ mod retained_tests {
 
     #[test]
     fn staleness_artifact_expecting_binds_the_retained_bytes_with_a_context_refuses_other_bytes() {
-        let bytes: &[u8] = b"not an artifact";
-        let _retained = RetainedArtifactIdentity::of_bytes(bytes);
+        let (fixture, _retained) = crate::compiled_study::retained_fixture();
+        let bytes: &[u8] = &fixture;
+
         let other = RetainedArtifactIdentity::of_bytes(b"another artifact");
         let ctx = antecedent_core::ExecutionContext::production_default(0);
         let refused = StalenessBaselineWire::consume_expecting_in(bytes, &other, &ctx)

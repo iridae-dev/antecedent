@@ -635,7 +635,11 @@ impl RecoveryChainArtifactWire {
     /// Encoding failure.
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
         crate::to_cbor(self).and_then(|bytes| {
-            antecedent_io_core::compiled_study::export_family_artifact(FAMILY_KIND, &bytes)
+            antecedent_io_core::compiled_study::export_family_artifact(
+                FAMILY_KIND,
+                &[&self.premises_digest, &self.data_digest],
+                &bytes,
+            )
         })
     }
 
@@ -692,7 +696,9 @@ impl RecoveryChainArtifactWire {
         ctx: &ExecutionContext,
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<ConsumedRecoveryChain, IoError> {
-        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, |bytes| Self::consume(bytes, ctx))
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, |bytes| {
+            Self::consume(bytes, ctx)
+        })
     }
 
     /// [`Self::consume`] with the typed refusal kind, for callers and tests that
@@ -811,31 +817,34 @@ mod retained_tests {
         use crate::retained_test_support as support;
         let ctx = antecedent_core::ExecutionContext::for_tests(0);
         support::assert_binds(
-            RecoveryChainArtifactWire::consume(support::BYTES, &ctx),
+            RecoveryChainArtifactWire::consume(support::bytes(), &ctx),
             RecoveryChainArtifactWire::consume_expecting(
-                support::BYTES,
+                support::bytes(),
                 &ctx,
-                &support::matching(),
+                &support::matching_container(),
             ),
-            RecoveryChainArtifactWire::consume_expecting(support::BYTES, &ctx, &support::other()),
+            RecoveryChainArtifactWire::consume_expecting(support::bytes(), &ctx, &support::other()),
         );
         support::assert_binds(
-            RecoveryChainArtifactWire::consume_typed(support::BYTES, &ctx),
+            RecoveryChainArtifactWire::consume_typed(support::bytes(), &ctx),
             RecoveryChainArtifactWire::consume_typed_expecting(
-                support::BYTES,
+                support::bytes(),
                 &ctx,
-                &support::matching(),
+                &support::matching_container(),
             ),
             RecoveryChainArtifactWire::consume_typed_expecting(
-                support::BYTES,
+                support::bytes(),
                 &ctx,
                 &support::other(),
             ),
         );
         support::assert_binds(
-            RecoveryChainArtifactWire::decode(support::BYTES),
-            RecoveryChainArtifactWire::decode_expecting(support::BYTES, &support::matching()),
-            RecoveryChainArtifactWire::decode_expecting(support::BYTES, &support::other()),
+            RecoveryChainArtifactWire::decode(support::bytes()),
+            RecoveryChainArtifactWire::decode_expecting(
+                support::bytes(),
+                &support::matching_container(),
+            ),
+            RecoveryChainArtifactWire::decode_expecting(support::bytes(), &support::other()),
         );
     }
 }

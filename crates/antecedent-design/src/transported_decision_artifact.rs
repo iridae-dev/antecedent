@@ -194,7 +194,11 @@ pub fn export_transported_decision(
         "transported_decision",
         &to_cbor(&body)?,
     )?;
-    antecedent_io_core::compiled_study::export_family_artifact(FAMILY_KIND, &bytes)
+    antecedent_io_core::compiled_study::export_family_artifact(
+        FAMILY_KIND,
+        &[&body.decision_identity],
+        &bytes,
+    )
 }
 
 /// A consumed transported decision: the re-derived decision and the response
@@ -407,12 +411,10 @@ const FAMILY_KIND: &str = "transported_decision";
 mod retained_tests {
     use super::{consume_transported_decision, consume_transported_decision_expecting};
     use crate::retained_test_support::{other_artifact, refused_as_not_retained, same_outcome};
-    use antecedent_io_core::RetainedArtifactIdentity;
 
     #[test]
     fn transported_decision_artifact_expecting_binds_the_retained_bytes() {
-        let bytes = b"not an artifact".to_vec();
-        let retained = RetainedArtifactIdentity::of_bytes(&bytes);
+        let (bytes, retained) = antecedent_io_core::compiled_study::retained_fixture();
         same_outcome(
             &consume_transported_decision(&bytes, None),
             &consume_transported_decision_expecting(&bytes, None, &retained),
@@ -427,8 +429,7 @@ mod retained_tests {
     #[test]
     fn transported_decision_artifact_expecting_binds_the_retained_bytes_with_a_context_refuses_other_bytes()
      {
-        let bytes = b"not an artifact".to_vec();
-        let _retained = RetainedArtifactIdentity::of_bytes(&bytes);
+        let (bytes, _retained) = antecedent_io_core::compiled_study::retained_fixture();
         let ctx = antecedent_core::ExecutionContext::production_default(0);
         refused_as_not_retained(&super::consume_transported_decision_expecting_within(
             &bytes,

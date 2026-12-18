@@ -422,7 +422,11 @@ impl TemporalRefreshArtifactWire {
     /// Encoding failure.
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
         crate::to_cbor(self).and_then(|bytes| {
-            antecedent_io_core::compiled_study::export_family_artifact(FAMILY_KIND, &bytes)
+            antecedent_io_core::compiled_study::export_family_artifact(
+                FAMILY_KIND,
+                &[&self.seal],
+                &bytes,
+            )
         })
     }
 
@@ -606,7 +610,9 @@ impl TemporalRefreshArtifactWire {
         limits: &TemporalInitialStateConsumeLimits,
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<(Self, RefreshReplay), IoError> {
-        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, |bytes| Self::consume(bytes, limits))
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, |bytes| {
+            Self::consume(bytes, limits)
+        })
     }
 
     /// Digest of the new window's identity, as the receipt records it.
@@ -643,24 +649,27 @@ mod retained_tests {
         use crate::retained_test_support as support;
         support::assert_binds(
             TemporalRefreshArtifactWire::consume(
-                support::BYTES,
+                support::bytes(),
                 &TemporalInitialStateConsumeLimits::default(),
             ),
             TemporalRefreshArtifactWire::consume_expecting(
-                support::BYTES,
+                support::bytes(),
                 &TemporalInitialStateConsumeLimits::default(),
-                &support::matching(),
+                &support::matching_container(),
             ),
             TemporalRefreshArtifactWire::consume_expecting(
-                support::BYTES,
+                support::bytes(),
                 &TemporalInitialStateConsumeLimits::default(),
                 &support::other(),
             ),
         );
         support::assert_binds(
-            TemporalRefreshArtifactWire::decode(support::BYTES),
-            TemporalRefreshArtifactWire::decode_expecting(support::BYTES, &support::matching()),
-            TemporalRefreshArtifactWire::decode_expecting(support::BYTES, &support::other()),
+            TemporalRefreshArtifactWire::decode(support::bytes()),
+            TemporalRefreshArtifactWire::decode_expecting(
+                support::bytes(),
+                &support::matching_container(),
+            ),
+            TemporalRefreshArtifactWire::decode_expecting(support::bytes(), &support::other()),
         );
     }
 }

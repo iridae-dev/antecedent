@@ -513,7 +513,11 @@ impl AdmgConditionalArtifactWire {
     /// Encoding failure.
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
         crate::to_cbor(self).and_then(|bytes| {
-            antecedent_io_core::compiled_study::export_family_artifact(FAMILY_KIND, &bytes)
+            antecedent_io_core::compiled_study::export_family_artifact(
+                FAMILY_KIND,
+                &[&self.premises_digest, &self.data_digest, &self.evidence_digest],
+                &bytes,
+            )
         })
     }
 
@@ -877,7 +881,11 @@ impl AdmgConditionalObstructionWire {
     /// Encoding failure.
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
         crate::to_cbor(self).and_then(|bytes| {
-            antecedent_io_core::compiled_study::export_family_artifact(SECOND_FAMILY_KIND, &bytes)
+            antecedent_io_core::compiled_study::export_family_artifact(
+                SECOND_FAMILY_KIND,
+                &[&self.premises_digest],
+                &bytes,
+            )
         })
     }
 
@@ -1028,32 +1036,32 @@ mod retained_tests {
         use crate::retained_test_support as support;
         let ctx = antecedent_core::ExecutionContext::for_tests(0);
         support::assert_binds(
-            AdmgConditionalObstructionWire::consume(support::BYTES, &ctx),
+            AdmgConditionalObstructionWire::consume(support::bytes(), &ctx),
             AdmgConditionalObstructionWire::consume_expecting(
-                support::BYTES,
+                support::bytes(),
                 &ctx,
-                &support::matching(),
+                &support::matching_container(),
             ),
             AdmgConditionalObstructionWire::consume_expecting(
-                support::BYTES,
+                support::bytes(),
                 &ctx,
                 &support::other(),
             ),
         );
         support::assert_binds(
             AdmgConditionalArtifactWire::consume_with_limits(
-                support::BYTES,
+                support::bytes(),
                 AdmgConditionalConsumeLimits::default(),
                 &ctx,
             ),
             AdmgConditionalArtifactWire::consume_with_limits_expecting(
-                support::BYTES,
+                support::bytes(),
                 AdmgConditionalConsumeLimits::default(),
                 &ctx,
-                &support::matching(),
+                &support::matching_container(),
             ),
             AdmgConditionalArtifactWire::consume_with_limits_expecting(
-                support::BYTES,
+                support::bytes(),
                 AdmgConditionalConsumeLimits::default(),
                 &ctx,
                 &support::other(),
@@ -1061,32 +1069,38 @@ mod retained_tests {
         );
         support::assert_binds(
             AdmgConditionalObstructionWire::consume_within(
-                support::BYTES,
+                support::bytes(),
                 &AdmgConditionalConsumeLimits::default(),
                 &ctx,
             ),
             AdmgConditionalObstructionWire::consume_within_expecting(
-                support::BYTES,
+                support::bytes(),
                 &AdmgConditionalConsumeLimits::default(),
                 &ctx,
-                &support::matching(),
+                &support::matching_container(),
             ),
             AdmgConditionalObstructionWire::consume_within_expecting(
-                support::BYTES,
+                support::bytes(),
                 &AdmgConditionalConsumeLimits::default(),
                 &ctx,
                 &support::other(),
             ),
         );
         support::assert_binds(
-            AdmgConditionalObstructionWire::decode(support::BYTES),
-            AdmgConditionalObstructionWire::decode_expecting(support::BYTES, &support::matching()),
-            AdmgConditionalObstructionWire::decode_expecting(support::BYTES, &support::other()),
+            AdmgConditionalObstructionWire::decode(support::bytes()),
+            AdmgConditionalObstructionWire::decode_expecting(
+                support::bytes(),
+                &support::matching_container(),
+            ),
+            AdmgConditionalObstructionWire::decode_expecting(support::bytes(), &support::other()),
         );
         support::assert_binds(
-            AdmgConditionalArtifactWire::decode(support::BYTES),
-            AdmgConditionalArtifactWire::decode_expecting(support::BYTES, &support::matching()),
-            AdmgConditionalArtifactWire::decode_expecting(support::BYTES, &support::other()),
+            AdmgConditionalArtifactWire::decode(support::bytes()),
+            AdmgConditionalArtifactWire::decode_expecting(
+                support::bytes(),
+                &support::matching_container(),
+            ),
+            AdmgConditionalArtifactWire::decode_expecting(support::bytes(), &support::other()),
         );
     }
 }

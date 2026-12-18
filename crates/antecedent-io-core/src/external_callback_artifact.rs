@@ -94,7 +94,7 @@ impl ExternalCallbackArtifact {
             }],
             "unsupported external callback layout",
         )?;
-        crate::compiled_study::export_family_artifact(FAMILY_KIND, &bytes)
+        crate::compiled_study::export_family_artifact(FAMILY_KIND, &[&self.artifact_id()], &bytes)
     }
 
     /// Decode and independently validate the existing scientific claim.
@@ -341,8 +341,9 @@ mod retained_tests {
 
     #[test]
     fn external_callback_artifact_expecting_binds_the_retained_bytes() {
-        let bytes: &[u8] = b"not an artifact";
-        let retained = RetainedArtifactIdentity::of_bytes(bytes);
+        let (fixture, retained) = crate::compiled_study::retained_fixture();
+        let bytes: &[u8] = &fixture;
+
         let other = RetainedArtifactIdentity::of_bytes(b"another artifact");
         // ExternalCallbackArtifact::consume_expecting
         assert_eq!(
@@ -393,8 +394,9 @@ mod retained_tests {
     #[test]
     fn external_callback_artifact_expecting_binds_the_retained_bytes_with_a_context_refuses_other_bytes()
      {
-        let bytes: &[u8] = b"not an artifact";
-        let _retained = RetainedArtifactIdentity::of_bytes(bytes);
+        let (fixture, _retained) = crate::compiled_study::retained_fixture();
+        let bytes: &[u8] = &fixture;
+
         let other = RetainedArtifactIdentity::of_bytes(b"another artifact");
         let ctx = antecedent_core::ExecutionContext::production_default(0);
         let refused =

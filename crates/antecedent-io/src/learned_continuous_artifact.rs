@@ -370,7 +370,11 @@ impl LearnedContinuousArtifactWire {
     /// Encoding failure.
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
         crate::to_cbor(self).and_then(|bytes| {
-            antecedent_io_core::compiled_study::export_family_artifact(FAMILY_KIND, &bytes)
+            antecedent_io_core::compiled_study::export_family_artifact(
+                FAMILY_KIND,
+                &[&self.premises_digest, &self.data_digest, &self.evidence_digest],
+                &bytes,
+            )
         })
     }
 
@@ -432,7 +436,9 @@ impl LearnedContinuousArtifactWire {
         limits: LearnedContinuousConsumeLimits,
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<ConsumedLearnedContinuous, IoError> {
-        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, |bytes| Self::consume(bytes, limits))
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, |bytes| {
+            Self::consume(bytes, limits)
+        })
     }
 
     fn check_shape(&self, limits: &LearnedContinuousConsumeLimits) -> Result<(), Refusal> {
@@ -653,24 +659,27 @@ mod retained_tests {
         use crate::retained_test_support as support;
         support::assert_binds(
             LearnedContinuousArtifactWire::consume(
-                support::BYTES,
+                support::bytes(),
                 LearnedContinuousConsumeLimits::default(),
             ),
             LearnedContinuousArtifactWire::consume_expecting(
-                support::BYTES,
+                support::bytes(),
                 LearnedContinuousConsumeLimits::default(),
-                &support::matching(),
+                &support::matching_container(),
             ),
             LearnedContinuousArtifactWire::consume_expecting(
-                support::BYTES,
+                support::bytes(),
                 LearnedContinuousConsumeLimits::default(),
                 &support::other(),
             ),
         );
         support::assert_binds(
-            LearnedContinuousArtifactWire::decode(support::BYTES),
-            LearnedContinuousArtifactWire::decode_expecting(support::BYTES, &support::matching()),
-            LearnedContinuousArtifactWire::decode_expecting(support::BYTES, &support::other()),
+            LearnedContinuousArtifactWire::decode(support::bytes()),
+            LearnedContinuousArtifactWire::decode_expecting(
+                support::bytes(),
+                &support::matching_container(),
+            ),
+            LearnedContinuousArtifactWire::decode_expecting(support::bytes(), &support::other()),
         );
     }
 }

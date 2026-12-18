@@ -343,7 +343,11 @@ impl Artifact {
     /// Encoding failure.
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
         crate::to_cbor(self).and_then(|bytes| {
-            antecedent_io_core::compiled_study::export_family_artifact(FAMILY_KIND, &bytes)
+            antecedent_io_core::compiled_study::export_family_artifact(
+                FAMILY_KIND,
+                &[&self.premises_digest],
+                &bytes,
+            )
         })
     }
     /// Independently replay checked identification/fit and the ENTIRE posterior.
@@ -448,16 +452,16 @@ mod retained_tests {
         use crate::retained_test_support as support;
         let ctx = antecedent_core::ExecutionContext::for_tests(0);
         support::assert_binds(
-            Artifact::consume(support::BYTES, &Expectation::default(), Limits::default(), &ctx),
+            Artifact::consume(support::bytes(), &Expectation::default(), Limits::default(), &ctx),
             Artifact::consume_expecting(
-                support::BYTES,
+                support::bytes(),
                 &Expectation::default(),
                 Limits::default(),
                 &ctx,
-                &support::matching(),
+                &support::matching_container(),
             ),
             Artifact::consume_expecting(
-                support::BYTES,
+                support::bytes(),
                 &Expectation::default(),
                 Limits::default(),
                 &ctx,

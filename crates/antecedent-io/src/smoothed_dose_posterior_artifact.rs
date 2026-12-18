@@ -399,7 +399,11 @@ impl SmoothedDosePosteriorArtifactWire {
     /// Encoding failure.
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
         crate::to_cbor(self).and_then(|bytes| {
-            antecedent_io_core::compiled_study::export_family_artifact(FAMILY_KIND, &bytes)
+            antecedent_io_core::compiled_study::export_family_artifact(
+                FAMILY_KIND,
+                &[&self.premises_digest, &self.data_digest],
+                &bytes,
+            )
         })
     }
 
@@ -604,46 +608,49 @@ mod retained_tests {
         let ctx = antecedent_core::ExecutionContext::for_tests(0);
         support::assert_binds(
             SmoothedDosePosteriorArtifactWire::consume_typed(
-                support::BYTES,
+                support::bytes(),
                 PosteriorRowConsumeLimits::default(),
             ),
             SmoothedDosePosteriorArtifactWire::consume_typed_expecting(
-                support::BYTES,
+                support::bytes(),
                 PosteriorRowConsumeLimits::default(),
-                &support::matching(),
+                &support::matching_container(),
             ),
             SmoothedDosePosteriorArtifactWire::consume_typed_expecting(
-                support::BYTES,
+                support::bytes(),
                 PosteriorRowConsumeLimits::default(),
                 &support::other(),
             ),
         );
         support::assert_binds(
             SmoothedDosePosteriorArtifactWire::consume_typed_with_context(
-                support::BYTES,
+                support::bytes(),
                 PosteriorRowConsumeLimits::default(),
                 &ctx,
             ),
             SmoothedDosePosteriorArtifactWire::consume_typed_with_context_expecting(
-                support::BYTES,
+                support::bytes(),
                 PosteriorRowConsumeLimits::default(),
                 &ctx,
-                &support::matching(),
+                &support::matching_container(),
             ),
             SmoothedDosePosteriorArtifactWire::consume_typed_with_context_expecting(
-                support::BYTES,
+                support::bytes(),
                 PosteriorRowConsumeLimits::default(),
                 &ctx,
                 &support::other(),
             ),
         );
         support::assert_binds(
-            SmoothedDosePosteriorArtifactWire::decode(support::BYTES),
+            SmoothedDosePosteriorArtifactWire::decode(support::bytes()),
             SmoothedDosePosteriorArtifactWire::decode_expecting(
-                support::BYTES,
-                &support::matching(),
+                support::bytes(),
+                &support::matching_container(),
             ),
-            SmoothedDosePosteriorArtifactWire::decode_expecting(support::BYTES, &support::other()),
+            SmoothedDosePosteriorArtifactWire::decode_expecting(
+                support::bytes(),
+                &support::other(),
+            ),
         );
     }
 }

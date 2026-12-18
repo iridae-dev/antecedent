@@ -785,7 +785,11 @@ impl SampledRecoveryArtifactWire {
     /// Encoding failure.
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
         crate::to_cbor(self).and_then(|bytes| {
-            antecedent_io_core::compiled_study::export_family_artifact(FAMILY_KIND, &bytes)
+            antecedent_io_core::compiled_study::export_family_artifact(
+                FAMILY_KIND,
+                &[&self.premises_digest, &self.data_digest],
+                &bytes,
+            )
         })
     }
 
@@ -994,20 +998,20 @@ mod retained_tests {
         let ctx = antecedent_core::ExecutionContext::for_tests(0);
         support::assert_binds(
             SampledRecoveryArtifactWire::consume_expecting(
-                support::BYTES,
+                support::bytes(),
                 &SampledRecoveryExpectation::default(),
                 SampledRecoveryConsumeLimits::default(),
                 &ctx,
             ),
             SampledRecoveryArtifactWire::consume_expecting_retained(
-                support::BYTES,
+                support::bytes(),
                 &SampledRecoveryExpectation::default(),
                 SampledRecoveryConsumeLimits::default(),
                 &ctx,
-                &support::matching(),
+                &support::matching_container(),
             ),
             SampledRecoveryArtifactWire::consume_expecting_retained(
-                support::BYTES,
+                support::bytes(),
                 &SampledRecoveryExpectation::default(),
                 SampledRecoveryConsumeLimits::default(),
                 &ctx,
@@ -1016,27 +1020,30 @@ mod retained_tests {
         );
         support::assert_binds(
             SampledRecoveryArtifactWire::consume_with_limits(
-                support::BYTES,
+                support::bytes(),
                 SampledRecoveryConsumeLimits::default(),
                 &ctx,
             ),
             SampledRecoveryArtifactWire::consume_with_limits_expecting(
-                support::BYTES,
+                support::bytes(),
                 SampledRecoveryConsumeLimits::default(),
                 &ctx,
-                &support::matching(),
+                &support::matching_container(),
             ),
             SampledRecoveryArtifactWire::consume_with_limits_expecting(
-                support::BYTES,
+                support::bytes(),
                 SampledRecoveryConsumeLimits::default(),
                 &ctx,
                 &support::other(),
             ),
         );
         support::assert_binds(
-            SampledRecoveryArtifactWire::decode(support::BYTES),
-            SampledRecoveryArtifactWire::decode_expecting(support::BYTES, &support::matching()),
-            SampledRecoveryArtifactWire::decode_expecting(support::BYTES, &support::other()),
+            SampledRecoveryArtifactWire::decode(support::bytes()),
+            SampledRecoveryArtifactWire::decode_expecting(
+                support::bytes(),
+                &support::matching_container(),
+            ),
+            SampledRecoveryArtifactWire::decode_expecting(support::bytes(), &support::other()),
         );
     }
 }

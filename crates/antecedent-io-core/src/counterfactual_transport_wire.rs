@@ -869,8 +869,12 @@ impl CounterfactualTransportArtifactWire {
         self.validate_shape()?;
         let bytes = crate::to_cbor(self)
             .map_err(|e| CounterfactualTransportArtifactError::Encode(e.to_string()))?;
-        crate::compiled_study::export_family_artifact(FAMILY_KIND, &bytes)
-            .map_err(|e| CounterfactualTransportArtifactError::Encode(e.to_string()))
+        crate::compiled_study::export_family_artifact(
+            FAMILY_KIND,
+            &[&self.premises_digest, &self.data_digest],
+            &bytes,
+        )
+        .map_err(|e| CounterfactualTransportArtifactError::Encode(e.to_string()))
     }
 
     /// Decode, refusing any other version before the payload is interpreted,
@@ -1084,8 +1088,9 @@ mod retained_tests {
 
     #[test]
     fn counterfactual_transport_wire_expecting_binds_the_retained_bytes() {
-        let bytes: &[u8] = b"not an artifact";
-        let retained = RetainedArtifactIdentity::of_bytes(bytes);
+        let (fixture, retained) = crate::compiled_study::retained_fixture();
+        let bytes: &[u8] = &fixture;
+
         let other = RetainedArtifactIdentity::of_bytes(b"another artifact");
         // CounterfactualTransportArtifactWire::decode_expecting
         assert_eq!(

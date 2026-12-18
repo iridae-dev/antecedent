@@ -501,7 +501,11 @@ impl JointScenarioCarrier {
         let mut bytes = Vec::with_capacity(MAGIC.len() + body.len());
         bytes.extend_from_slice(MAGIC);
         bytes.extend_from_slice(&body);
-        antecedent_io_core::compiled_study::export_family_artifact(FAMILY_KIND, &bytes)
+        antecedent_io_core::compiled_study::export_family_artifact(
+            FAMILY_KIND,
+            &[self.identity()],
+            &bytes,
+        )
     }
     /// Load only against a separately retained source identity. An edited source
     /// cannot be substituted for a carrier a compiler already bound.

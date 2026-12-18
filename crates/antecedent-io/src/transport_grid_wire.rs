@@ -243,7 +243,7 @@ impl GridWire {
     pub fn export(&self, identity: &str) -> Result<Vec<u8>, IoError> {
         let bytes =
             encode_transport_section("transport_grid_v1", "transport_grid", identity, self)?;
-        antecedent_io_core::compiled_study::export_family_artifact(FAMILY_KIND, &bytes)
+        antecedent_io_core::compiled_study::export_family_artifact(FAMILY_KIND, &[identity], &bytes)
     }
 }
 

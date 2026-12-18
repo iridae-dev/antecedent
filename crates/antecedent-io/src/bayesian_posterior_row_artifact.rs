@@ -676,7 +676,11 @@ impl PosteriorRowArtifactWire {
     /// Encoding failure.
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
         crate::to_cbor(self).and_then(|bytes| {
-            antecedent_io_core::compiled_study::export_family_artifact(FAMILY_KIND, &bytes)
+            antecedent_io_core::compiled_study::export_family_artifact(
+                FAMILY_KIND,
+                &[&self.premises_digest, &self.data_digest],
+                &bytes,
+            )
         })
     }
 
@@ -1220,18 +1224,18 @@ mod retained_tests {
         let ctx = antecedent_core::ExecutionContext::for_tests(0);
         support::assert_binds(
             PosteriorRowArtifactWire::consume_prepared_with_context(
-                support::BYTES,
+                support::bytes(),
                 PosteriorRowConsumeLimits::default(),
                 &ctx,
             ),
             PosteriorRowArtifactWire::consume_prepared_with_context_expecting(
-                support::BYTES,
+                support::bytes(),
                 PosteriorRowConsumeLimits::default(),
                 &ctx,
-                &support::matching(),
+                &support::matching_container(),
             ),
             PosteriorRowArtifactWire::consume_prepared_with_context_expecting(
-                support::BYTES,
+                support::bytes(),
                 PosteriorRowConsumeLimits::default(),
                 &ctx,
                 &support::other(),
@@ -1239,34 +1243,34 @@ mod retained_tests {
         );
         support::assert_binds(
             PosteriorRowArtifactWire::consume_typed(
-                support::BYTES,
+                support::bytes(),
                 PosteriorRowConsumeLimits::default(),
             ),
             PosteriorRowArtifactWire::consume_typed_expecting(
-                support::BYTES,
+                support::bytes(),
                 PosteriorRowConsumeLimits::default(),
-                &support::matching(),
+                &support::matching_container(),
             ),
             PosteriorRowArtifactWire::consume_typed_expecting(
-                support::BYTES,
+                support::bytes(),
                 PosteriorRowConsumeLimits::default(),
                 &support::other(),
             ),
         );
         support::assert_binds(
             PosteriorRowArtifactWire::consume_typed_with_context(
-                support::BYTES,
+                support::bytes(),
                 PosteriorRowConsumeLimits::default(),
                 &ctx,
             ),
             PosteriorRowArtifactWire::consume_typed_with_context_expecting(
-                support::BYTES,
+                support::bytes(),
                 PosteriorRowConsumeLimits::default(),
                 &ctx,
-                &support::matching(),
+                &support::matching_container(),
             ),
             PosteriorRowArtifactWire::consume_typed_with_context_expecting(
-                support::BYTES,
+                support::bytes(),
                 PosteriorRowConsumeLimits::default(),
                 &ctx,
                 &support::other(),
@@ -1274,24 +1278,27 @@ mod retained_tests {
         );
         support::assert_binds(
             PosteriorRowArtifactWire::consume_with_limits(
-                support::BYTES,
+                support::bytes(),
                 PosteriorRowConsumeLimits::default(),
             ),
             PosteriorRowArtifactWire::consume_with_limits_expecting(
-                support::BYTES,
+                support::bytes(),
                 PosteriorRowConsumeLimits::default(),
-                &support::matching(),
+                &support::matching_container(),
             ),
             PosteriorRowArtifactWire::consume_with_limits_expecting(
-                support::BYTES,
+                support::bytes(),
                 PosteriorRowConsumeLimits::default(),
                 &support::other(),
             ),
         );
         support::assert_binds(
-            PosteriorRowArtifactWire::decode(support::BYTES),
-            PosteriorRowArtifactWire::decode_expecting(support::BYTES, &support::matching()),
-            PosteriorRowArtifactWire::decode_expecting(support::BYTES, &support::other()),
+            PosteriorRowArtifactWire::decode(support::bytes()),
+            PosteriorRowArtifactWire::decode_expecting(
+                support::bytes(),
+                &support::matching_container(),
+            ),
+            PosteriorRowArtifactWire::decode_expecting(support::bytes(), &support::other()),
         );
     }
 

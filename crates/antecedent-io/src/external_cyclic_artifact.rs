@@ -324,9 +324,12 @@ impl ExternalCyclicRequest {
             &[crate::OutSection { id: SECTION, content_type: crate::CONTENT_BYTES, bytes: &bytes }],
         )
         .map_err(|e| invalid(e.into_io("external cyclic artifact layout")))?;
-        let container =
-            antecedent_io_core::compiled_study::export_family_artifact(FAMILY_KIND, &container)
-                .map_err(invalid)?;
+        let container = antecedent_io_core::compiled_study::export_family_artifact(
+            FAMILY_KIND,
+            &[&self.identity()?],
+            &container,
+        )
+        .map_err(invalid)?;
         Ok((report, container))
     }
 }
@@ -694,16 +697,16 @@ mod retained_tests {
         use crate::retained_test_support as support;
         let ctx = antecedent_core::ExecutionContext::for_tests(0);
         support::assert_binds(
-            consume_external_cyclic_artifact(support::BYTES, "0", None, &ctx),
+            consume_external_cyclic_artifact(support::bytes(), "0", None, &ctx),
             consume_external_cyclic_artifact_expecting(
-                support::BYTES,
+                support::bytes(),
                 "0",
                 None,
                 &ctx,
-                &support::matching(),
+                &support::matching_container(),
             ),
             consume_external_cyclic_artifact_expecting(
-                support::BYTES,
+                support::bytes(),
                 "0",
                 None,
                 &ctx,

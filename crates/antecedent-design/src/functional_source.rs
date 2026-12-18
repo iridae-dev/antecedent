@@ -217,7 +217,7 @@ impl LawFunctionalArtifact {
                     )
                 })?,
         })?);
-        antecedent_io_core::compiled_study::export_family_artifact(FAMILY_KIND, &bytes)
+        antecedent_io_core::compiled_study::export_family_artifact(FAMILY_KIND, &[], &bytes)
     }
     /// Independently consume full original law and recompute the entire functional result.
     /// # Errors
@@ -308,12 +308,10 @@ const FAMILY_KIND: &str = "functional_source";
 mod retained_tests {
     use super::LawFunctionalArtifact;
     use crate::retained_test_support::{other_artifact, refused_as_not_retained, same_outcome};
-    use antecedent_io_core::RetainedArtifactIdentity;
 
     #[test]
     fn functional_source_expecting_binds_the_retained_bytes() {
-        let bytes = b"not an artifact".to_vec();
-        let retained = RetainedArtifactIdentity::of_bytes(&bytes);
+        let (bytes, retained) = antecedent_io_core::compiled_study::retained_fixture();
         same_outcome(
             &LawFunctionalArtifact::consume(&bytes),
             &LawFunctionalArtifact::consume_expecting(&bytes, &retained),

@@ -704,7 +704,11 @@ impl JointBayesianArtifactWire {
     /// Encoding failure.
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
         crate::to_cbor(self).and_then(|bytes| {
-            antecedent_io_core::compiled_study::export_family_artifact(FAMILY_KIND, &bytes)
+            antecedent_io_core::compiled_study::export_family_artifact(
+                FAMILY_KIND,
+                &[&self.premises_digest, &self.data_digest],
+                &bytes,
+            )
         })
     }
 
@@ -1294,20 +1298,20 @@ mod retained_tests {
         let ctx = antecedent_core::ExecutionContext::for_tests(0);
         support::assert_binds(
             JointBayesianArtifactWire::consume_expecting(
-                support::BYTES,
+                support::bytes(),
                 &JointBayesianExpectation::default(),
                 JointBayesianConsumeLimits::default(),
                 &ctx,
             ),
             JointBayesianArtifactWire::consume_expecting_retained(
-                support::BYTES,
+                support::bytes(),
                 &JointBayesianExpectation::default(),
                 JointBayesianConsumeLimits::default(),
                 &ctx,
-                &support::matching(),
+                &support::matching_container(),
             ),
             JointBayesianArtifactWire::consume_expecting_retained(
-                support::BYTES,
+                support::bytes(),
                 &JointBayesianExpectation::default(),
                 JointBayesianConsumeLimits::default(),
                 &ctx,
@@ -1316,20 +1320,20 @@ mod retained_tests {
         );
         support::assert_binds(
             JointBayesianArtifactWire::consume_measured(
-                support::BYTES,
+                support::bytes(),
                 &crate::retained_test_support::measured_expectation(),
                 JointBayesianConsumeLimits::default(),
                 &ctx,
             ),
             JointBayesianArtifactWire::consume_measured_expecting(
-                support::BYTES,
+                support::bytes(),
                 &crate::retained_test_support::measured_expectation(),
                 JointBayesianConsumeLimits::default(),
                 &ctx,
-                &support::matching(),
+                &support::matching_container(),
             ),
             JointBayesianArtifactWire::consume_measured_expecting(
-                support::BYTES,
+                support::bytes(),
                 &crate::retained_test_support::measured_expectation(),
                 JointBayesianConsumeLimits::default(),
                 &ctx,
@@ -1338,27 +1342,30 @@ mod retained_tests {
         );
         support::assert_binds(
             JointBayesianArtifactWire::consume_with_limits(
-                support::BYTES,
+                support::bytes(),
                 JointBayesianConsumeLimits::default(),
                 &ctx,
             ),
             JointBayesianArtifactWire::consume_with_limits_expecting(
-                support::BYTES,
+                support::bytes(),
                 JointBayesianConsumeLimits::default(),
                 &ctx,
-                &support::matching(),
+                &support::matching_container(),
             ),
             JointBayesianArtifactWire::consume_with_limits_expecting(
-                support::BYTES,
+                support::bytes(),
                 JointBayesianConsumeLimits::default(),
                 &ctx,
                 &support::other(),
             ),
         );
         support::assert_binds(
-            JointBayesianArtifactWire::decode(support::BYTES),
-            JointBayesianArtifactWire::decode_expecting(support::BYTES, &support::matching()),
-            JointBayesianArtifactWire::decode_expecting(support::BYTES, &support::other()),
+            JointBayesianArtifactWire::decode(support::bytes()),
+            JointBayesianArtifactWire::decode_expecting(
+                support::bytes(),
+                &support::matching_container(),
+            ),
+            JointBayesianArtifactWire::decode_expecting(support::bytes(), &support::other()),
         );
     }
 }

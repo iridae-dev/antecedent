@@ -378,8 +378,12 @@ fn encode_report(
     if ctx.cancellation.is_cancelled() {
         return Err(CyclicArtifactError::Cancelled);
     }
-    antecedent_io_core::compiled_study::export_family_artifact(FAMILY_KIND, &container)
-        .map_err(invalid)
+    antecedent_io_core::compiled_study::export_family_artifact(
+        FAMILY_KIND,
+        &[&request.identity()?],
+        &container,
+    )
+    .map_err(invalid)
 }
 
 #[derive(Debug)]
@@ -1005,20 +1009,25 @@ mod retained_tests {
         use crate::retained_test_support as support;
         let ctx = antecedent_core::ExecutionContext::for_tests(0);
         support::assert_binds(
-            consume_cyclic_artifact(support::BYTES, "0", &ctx),
-            consume_cyclic_artifact_expecting(support::BYTES, "0", &ctx, &support::matching()),
-            consume_cyclic_artifact_expecting(support::BYTES, "0", &ctx, &support::other()),
-        );
-        support::assert_binds(
-            consume_cyclic_artifact_with_request(support::BYTES, "0", &ctx),
-            consume_cyclic_artifact_with_request_expecting(
-                support::BYTES,
+            consume_cyclic_artifact(support::bytes(), "0", &ctx),
+            consume_cyclic_artifact_expecting(
+                support::bytes(),
                 "0",
                 &ctx,
-                &support::matching(),
+                &support::matching_container(),
+            ),
+            consume_cyclic_artifact_expecting(support::bytes(), "0", &ctx, &support::other()),
+        );
+        support::assert_binds(
+            consume_cyclic_artifact_with_request(support::bytes(), "0", &ctx),
+            consume_cyclic_artifact_with_request_expecting(
+                support::bytes(),
+                "0",
+                &ctx,
+                &support::matching_container(),
             ),
             consume_cyclic_artifact_with_request_expecting(
-                support::BYTES,
+                support::bytes(),
                 "0",
                 &ctx,
                 &support::other(),

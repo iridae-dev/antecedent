@@ -761,7 +761,11 @@ impl ScenarioCovarianceArtifactWire {
     /// Encoding failure.
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
         crate::to_cbor(self).and_then(|bytes| {
-            antecedent_io_core::compiled_study::export_family_artifact(FAMILY_KIND, &bytes)
+            antecedent_io_core::compiled_study::export_family_artifact(
+                FAMILY_KIND,
+                &[&self.premises_digest, &self.data_digest],
+                &bytes,
+            )
         })
     }
 
@@ -905,27 +909,30 @@ mod retained_tests {
         let ctx = antecedent_core::ExecutionContext::for_tests(0);
         support::assert_binds(
             ScenarioCovarianceArtifactWire::consume_with_limits(
-                support::BYTES,
+                support::bytes(),
                 ScenarioCovarianceConsumeLimits::default(),
                 &ctx,
             ),
             ScenarioCovarianceArtifactWire::consume_with_limits_expecting(
-                support::BYTES,
+                support::bytes(),
                 ScenarioCovarianceConsumeLimits::default(),
                 &ctx,
-                &support::matching(),
+                &support::matching_container(),
             ),
             ScenarioCovarianceArtifactWire::consume_with_limits_expecting(
-                support::BYTES,
+                support::bytes(),
                 ScenarioCovarianceConsumeLimits::default(),
                 &ctx,
                 &support::other(),
             ),
         );
         support::assert_binds(
-            ScenarioCovarianceArtifactWire::decode(support::BYTES),
-            ScenarioCovarianceArtifactWire::decode_expecting(support::BYTES, &support::matching()),
-            ScenarioCovarianceArtifactWire::decode_expecting(support::BYTES, &support::other()),
+            ScenarioCovarianceArtifactWire::decode(support::bytes()),
+            ScenarioCovarianceArtifactWire::decode_expecting(
+                support::bytes(),
+                &support::matching_container(),
+            ),
+            ScenarioCovarianceArtifactWire::decode_expecting(support::bytes(), &support::other()),
         );
     }
 }

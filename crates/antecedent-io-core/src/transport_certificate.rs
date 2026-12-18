@@ -299,7 +299,11 @@ impl StructuralTransportCertificateWire {
         let artifact=EncodedArtifact {manifest:ArtifactManifest{format_version:FormatVersion{major:1,minor:0},minimum_reader_version:FormatVersion{major:1,minor:0},artifact_kind:ArtifactKind::Other(crate::artifact_kinds::TRANSPORT_CERTIFICATE.into()),library_version:SemanticVersion::from_crate_version(env!("CARGO_PKG_VERSION")).map_err(err)?,artifact_id:crate::digest_hex(IdentityDomain::TransportCertificate,self)?,sections:vec![desc],provenance:ProvenanceWire{note:"checked structural transport claim; no empirical support or sampling coverage".into()}},sections:vec![section]};
         let mut bytes = vec![];
         artifact.write_to(&mut bytes)?;
-        crate::compiled_study::export_family_artifact(FAMILY_KIND, &bytes)
+        crate::compiled_study::export_family_artifact(
+            FAMILY_KIND,
+            &[&crate::digest_hex(IdentityDomain::TransportCertificate, self)?],
+            &bytes,
+        )
     }
     /// Read and verify a structural artifact without data access.
     /// # Errors
@@ -631,9 +635,10 @@ mod retained_tests {
 
     #[test]
     fn transport_certificate_expecting_binds_the_retained_bytes() {
-        let bytes: &[u8] = b"not an artifact";
+        let (fixture, retained) = crate::compiled_study::retained_fixture();
+        let bytes: &[u8] = &fixture;
         let ctx = antecedent_core::ExecutionContext::production_default(0);
-        let retained = RetainedArtifactIdentity::of_bytes(bytes);
+
         let other = RetainedArtifactIdentity::of_bytes(b"another artifact");
         // StructuralTransportCertificateWire::consume_expecting
         assert_eq!(

@@ -407,8 +407,12 @@ fn encode_scope_record(scope: &ScopedAssessment, artifact_id: &str) -> Result<Ve
         &document,
         &[],
     )?;
-    antecedent_io_core::compiled_study::export_family_artifact(SCOPE_FAMILY_KIND, &bytes)
-        .map_err(|error| Error::Malformed(error.to_string()))
+    antecedent_io_core::compiled_study::export_family_artifact(
+        SCOPE_FAMILY_KIND,
+        &[artifact_id],
+        &bytes,
+    )
+    .map_err(|error| Error::Malformed(error.to_string()))
 }
 
 fn decode_scope_record(bytes: &[u8], ceiling: usize) -> Result<ScopedAssessment, Error> {

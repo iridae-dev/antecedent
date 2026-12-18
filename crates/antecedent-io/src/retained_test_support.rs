@@ -14,6 +14,23 @@ use antecedent_io_core::retained_artifact::RETAINED_ARTIFACT_REFUSAL;
 /// Bytes the checks hand to every loader.
 pub(crate) const BYTES: &[u8] = b"not an artifact";
 
+/// A study container whose family no loader reads, the bytes the checks hand to the loaders of
+/// exported family artifacts.
+pub(crate) fn bytes() -> &'static [u8] {
+    &fixture().0
+}
+
+/// The identity a consumer retained for [`bytes`]: its container's invariant.
+pub(crate) fn matching_container() -> RetainedArtifactIdentity {
+    fixture().1
+}
+
+fn fixture() -> &'static (Vec<u8>, RetainedArtifactIdentity) {
+    static FIXTURE: std::sync::LazyLock<(Vec<u8>, RetainedArtifactIdentity)> =
+        std::sync::LazyLock::new(antecedent_io_core::compiled_study::retained_fixture);
+    &FIXTURE
+}
+
 /// The identity a consumer retained for [`BYTES`].
 pub(crate) fn matching() -> RetainedArtifactIdentity {
     RetainedArtifactIdentity::of_bytes(BYTES)

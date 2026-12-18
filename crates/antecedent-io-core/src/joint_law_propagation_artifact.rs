@@ -993,7 +993,7 @@ impl JointLawPropagationArtifactWire {
         }
         check_bounds(self, limits)?;
         let bytes = crate::to_cbor(self).map_err(|e| Error::Encode(e.to_string()))?;
-        crate::compiled_study::export_family_artifact(FAMILY_KIND, &bytes)
+        crate::compiled_study::export_family_artifact(FAMILY_KIND, &[], &bytes)
             .map_err(|e| Error::Encode(e.to_string()))
     }
 
@@ -1211,8 +1211,9 @@ mod retained_tests {
 
     #[test]
     fn joint_law_propagation_artifact_expecting_binds_the_retained_bytes() {
-        let bytes: &[u8] = b"not an artifact";
-        let retained = RetainedArtifactIdentity::of_bytes(bytes);
+        let (fixture, retained) = crate::compiled_study::retained_fixture();
+        let bytes: &[u8] = &fixture;
+
         let other = RetainedArtifactIdentity::of_bytes(b"another artifact");
         // JointLawPropagationArtifactWire::decode_expecting
         assert_eq!(
@@ -1260,8 +1261,9 @@ mod retained_tests {
     #[test]
     fn joint_law_propagation_artifact_expecting_binds_the_retained_bytes_with_a_context_refuses_other_bytes()
      {
-        let bytes: &[u8] = b"not an artifact";
-        let _retained = RetainedArtifactIdentity::of_bytes(bytes);
+        let (fixture, _retained) = crate::compiled_study::retained_fixture();
+        let bytes: &[u8] = &fixture;
+
         let other = RetainedArtifactIdentity::of_bytes(b"another artifact");
         let ctx = antecedent_core::ExecutionContext::production_default(0);
         let refused = JointLawPropagationArtifactWire::decode_expecting_in(bytes, &other, &ctx)

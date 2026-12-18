@@ -1642,7 +1642,7 @@ impl ObservationQueryArtifactWire {
         check_query_bounds(&self.query)?;
         let bytes = crate::to_cbor(self)
             .map_err(|e| ObservationQueryArtifactError::Encode(e.to_string()))?;
-        crate::compiled_study::export_family_artifact(FAMILY_KIND, &bytes)
+        crate::compiled_study::export_family_artifact(FAMILY_KIND, &[&self.identity], &bytes)
             .map_err(|e| ObservationQueryArtifactError::Encode(e.to_string()))
     }
 
@@ -1947,8 +1947,9 @@ mod retained_tests {
 
     #[test]
     fn observation_query_artifact_expecting_binds_the_retained_bytes() {
-        let bytes: &[u8] = b"not an artifact";
-        let retained = RetainedArtifactIdentity::of_bytes(bytes);
+        let (fixture, retained) = crate::compiled_study::retained_fixture();
+        let bytes: &[u8] = &fixture;
+
         let other = RetainedArtifactIdentity::of_bytes(b"another artifact");
         // ObservationQueryArtifactWire::decode_expecting
         assert_eq!(

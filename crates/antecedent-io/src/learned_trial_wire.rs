@@ -114,7 +114,11 @@ impl LearnedTrialWire {
             &self.identity()?,
             self,
         )?;
-        antecedent_io_core::compiled_study::export_family_artifact(FAMILY_KIND, &bytes)
+        antecedent_io_core::compiled_study::export_family_artifact(
+            FAMILY_KIND,
+            &[&self.identity()?],
+            &bytes,
+        )
     }
     /// Consume and verify without fitting.
     /// # Errors
@@ -316,9 +320,9 @@ mod retained_tests {
     fn learned_trial_wire_expecting_binds_the_retained_bytes() {
         use crate::retained_test_support as support;
         support::assert_binds(
-            LearnedTrialWire::consume(support::BYTES),
-            LearnedTrialWire::consume_expecting(support::BYTES, &support::matching()),
-            LearnedTrialWire::consume_expecting(support::BYTES, &support::other()),
+            LearnedTrialWire::consume(support::bytes()),
+            LearnedTrialWire::consume_expecting(support::bytes(), &support::matching_container()),
+            LearnedTrialWire::consume_expecting(support::bytes(), &support::other()),
         );
     }
 }

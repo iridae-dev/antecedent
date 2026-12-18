@@ -435,6 +435,7 @@ impl PeriodRefreshArtifactWire {
         crate::to_cbor(self).and_then(|bytes| {
             antecedent_io_core::compiled_study::export_family_artifact(
                 PERIOD_REFRESH_ARTIFACT_KIND,
+                &[&self.seal],
                 &bytes,
             )
         })
@@ -824,6 +825,7 @@ impl PeriodRefreshSummaryWire {
         crate::to_cbor(self).and_then(|bytes| {
             antecedent_io_core::compiled_study::export_family_artifact(
                 PERIOD_REFRESH_SUMMARY_KIND,
+                &[&self.seal],
                 &bytes,
             )
         })
@@ -1085,24 +1087,36 @@ mod retained_tests {
     fn period_refresh_artifact_expecting_binds_the_retained_bytes() {
         use crate::retained_test_support as support;
         support::assert_binds(
-            PeriodRefreshSummaryWire::consume(support::BYTES),
-            PeriodRefreshSummaryWire::consume_expecting(support::BYTES, &support::matching()),
-            PeriodRefreshSummaryWire::consume_expecting(support::BYTES, &support::other()),
+            PeriodRefreshSummaryWire::consume(support::bytes()),
+            PeriodRefreshSummaryWire::consume_expecting(
+                support::bytes(),
+                &support::matching_container(),
+            ),
+            PeriodRefreshSummaryWire::consume_expecting(support::bytes(), &support::other()),
         );
         support::assert_binds(
-            PeriodRefreshArtifactWire::consume(support::BYTES),
-            PeriodRefreshArtifactWire::consume_expecting(support::BYTES, &support::matching()),
-            PeriodRefreshArtifactWire::consume_expecting(support::BYTES, &support::other()),
+            PeriodRefreshArtifactWire::consume(support::bytes()),
+            PeriodRefreshArtifactWire::consume_expecting(
+                support::bytes(),
+                &support::matching_container(),
+            ),
+            PeriodRefreshArtifactWire::consume_expecting(support::bytes(), &support::other()),
         );
         support::assert_binds(
-            PeriodRefreshSummaryWire::decode(support::BYTES),
-            PeriodRefreshSummaryWire::decode_expecting(support::BYTES, &support::matching()),
-            PeriodRefreshSummaryWire::decode_expecting(support::BYTES, &support::other()),
+            PeriodRefreshSummaryWire::decode(support::bytes()),
+            PeriodRefreshSummaryWire::decode_expecting(
+                support::bytes(),
+                &support::matching_container(),
+            ),
+            PeriodRefreshSummaryWire::decode_expecting(support::bytes(), &support::other()),
         );
         support::assert_binds(
-            PeriodRefreshArtifactWire::decode(support::BYTES),
-            PeriodRefreshArtifactWire::decode_expecting(support::BYTES, &support::matching()),
-            PeriodRefreshArtifactWire::decode_expecting(support::BYTES, &support::other()),
+            PeriodRefreshArtifactWire::decode(support::bytes()),
+            PeriodRefreshArtifactWire::decode_expecting(
+                support::bytes(),
+                &support::matching_container(),
+            ),
+            PeriodRefreshArtifactWire::decode_expecting(support::bytes(), &support::other()),
         );
     }
 }

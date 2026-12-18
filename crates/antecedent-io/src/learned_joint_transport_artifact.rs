@@ -537,7 +537,11 @@ impl LearnedJointArtifactWire {
     /// Encoding failure.
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
         crate::to_cbor(self).and_then(|bytes| {
-            antecedent_io_core::compiled_study::export_family_artifact(FAMILY_KIND, &bytes)
+            antecedent_io_core::compiled_study::export_family_artifact(
+                FAMILY_KIND,
+                &[&self.premises_digest, &self.data_digest],
+                &bytes,
+            )
         })
     }
 
@@ -996,20 +1000,20 @@ mod retained_tests {
         let ctx = antecedent_core::ExecutionContext::for_tests(0);
         support::assert_binds(
             LearnedJointArtifactWire::consume_expecting(
-                support::BYTES,
+                support::bytes(),
                 &LearnedJointExpectation::default(),
                 LearnedJointConsumeLimits::default(),
                 &ctx,
             ),
             LearnedJointArtifactWire::consume_expecting_retained(
-                support::BYTES,
+                support::bytes(),
                 &LearnedJointExpectation::default(),
                 LearnedJointConsumeLimits::default(),
                 &ctx,
-                &support::matching(),
+                &support::matching_container(),
             ),
             LearnedJointArtifactWire::consume_expecting_retained(
-                support::BYTES,
+                support::bytes(),
                 &LearnedJointExpectation::default(),
                 LearnedJointConsumeLimits::default(),
                 &ctx,
@@ -1018,20 +1022,20 @@ mod retained_tests {
         );
         support::assert_binds(
             LearnedJointArtifactWire::consume_measured(
-                support::BYTES,
+                support::bytes(),
                 &crate::retained_test_support::measured_expectation(),
                 LearnedJointConsumeLimits::default(),
                 &ctx,
             ),
             LearnedJointArtifactWire::consume_measured_expecting(
-                support::BYTES,
+                support::bytes(),
                 &crate::retained_test_support::measured_expectation(),
                 LearnedJointConsumeLimits::default(),
                 &ctx,
-                &support::matching(),
+                &support::matching_container(),
             ),
             LearnedJointArtifactWire::consume_measured_expecting(
-                support::BYTES,
+                support::bytes(),
                 &crate::retained_test_support::measured_expectation(),
                 LearnedJointConsumeLimits::default(),
                 &ctx,
@@ -1040,27 +1044,30 @@ mod retained_tests {
         );
         support::assert_binds(
             LearnedJointArtifactWire::consume_with_limits(
-                support::BYTES,
+                support::bytes(),
                 LearnedJointConsumeLimits::default(),
                 &ctx,
             ),
             LearnedJointArtifactWire::consume_with_limits_expecting(
-                support::BYTES,
+                support::bytes(),
                 LearnedJointConsumeLimits::default(),
                 &ctx,
-                &support::matching(),
+                &support::matching_container(),
             ),
             LearnedJointArtifactWire::consume_with_limits_expecting(
-                support::BYTES,
+                support::bytes(),
                 LearnedJointConsumeLimits::default(),
                 &ctx,
                 &support::other(),
             ),
         );
         support::assert_binds(
-            LearnedJointArtifactWire::decode(support::BYTES),
-            LearnedJointArtifactWire::decode_expecting(support::BYTES, &support::matching()),
-            LearnedJointArtifactWire::decode_expecting(support::BYTES, &support::other()),
+            LearnedJointArtifactWire::decode(support::bytes()),
+            LearnedJointArtifactWire::decode_expecting(
+                support::bytes(),
+                &support::matching_container(),
+            ),
+            LearnedJointArtifactWire::decode_expecting(support::bytes(), &support::other()),
         );
     }
 }

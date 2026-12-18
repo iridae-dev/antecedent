@@ -656,7 +656,11 @@ impl ArrayFitArtifactWire {
     /// Encoding failure.
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
         crate::to_cbor(self).and_then(|bytes| {
-            antecedent_io_core::compiled_study::export_family_artifact(FAMILY_KIND, &bytes)
+            antecedent_io_core::compiled_study::export_family_artifact(
+                FAMILY_KIND,
+                &[&self.request_digest],
+                &bytes,
+            )
         })
     }
 
@@ -1008,18 +1012,18 @@ mod retained_tests {
         use crate::retained_test_support as support;
         support::assert_binds(
             ArrayFitArtifactWire::consume_typed_expected(
-                support::BYTES,
+                support::bytes(),
                 ArrayFitConsumeLimits::default(),
                 None,
             ),
             ArrayFitArtifactWire::consume_typed_expected_retained(
-                support::BYTES,
+                support::bytes(),
                 ArrayFitConsumeLimits::default(),
                 None,
-                &support::matching(),
+                &support::matching_container(),
             ),
             ArrayFitArtifactWire::consume_typed_expected_retained(
-                support::BYTES,
+                support::bytes(),
                 ArrayFitConsumeLimits::default(),
                 None,
                 &support::other(),
@@ -1027,20 +1031,20 @@ mod retained_tests {
         );
         support::assert_binds(
             ArrayFitArtifactWire::consume_typed_expected_with_replay_operations(
-                support::BYTES,
+                support::bytes(),
                 ArrayFitConsumeLimits::default(),
                 None,
                 1_000_000,
             ),
             ArrayFitArtifactWire::consume_typed_expected_with_replay_operations_retained(
-                support::BYTES,
+                support::bytes(),
                 ArrayFitConsumeLimits::default(),
                 None,
                 1_000_000,
-                &support::matching(),
+                &support::matching_container(),
             ),
             ArrayFitArtifactWire::consume_typed_expected_with_replay_operations_retained(
-                support::BYTES,
+                support::bytes(),
                 ArrayFitConsumeLimits::default(),
                 None,
                 1_000_000,
@@ -1048,38 +1052,41 @@ mod retained_tests {
             ),
         );
         support::assert_binds(
-            ArrayFitArtifactWire::consume_typed(support::BYTES, ArrayFitConsumeLimits::default()),
+            ArrayFitArtifactWire::consume_typed(support::bytes(), ArrayFitConsumeLimits::default()),
             ArrayFitArtifactWire::consume_typed_expecting(
-                support::BYTES,
+                support::bytes(),
                 ArrayFitConsumeLimits::default(),
-                &support::matching(),
+                &support::matching_container(),
             ),
             ArrayFitArtifactWire::consume_typed_expecting(
-                support::BYTES,
+                support::bytes(),
                 ArrayFitConsumeLimits::default(),
                 &support::other(),
             ),
         );
         support::assert_binds(
             ArrayFitArtifactWire::consume_with_limits(
-                support::BYTES,
+                support::bytes(),
                 ArrayFitConsumeLimits::default(),
             ),
             ArrayFitArtifactWire::consume_with_limits_expecting(
-                support::BYTES,
+                support::bytes(),
                 ArrayFitConsumeLimits::default(),
-                &support::matching(),
+                &support::matching_container(),
             ),
             ArrayFitArtifactWire::consume_with_limits_expecting(
-                support::BYTES,
+                support::bytes(),
                 ArrayFitConsumeLimits::default(),
                 &support::other(),
             ),
         );
         support::assert_binds(
-            ArrayFitArtifactWire::decode(support::BYTES),
-            ArrayFitArtifactWire::decode_expecting(support::BYTES, &support::matching()),
-            ArrayFitArtifactWire::decode_expecting(support::BYTES, &support::other()),
+            ArrayFitArtifactWire::decode(support::bytes()),
+            ArrayFitArtifactWire::decode_expecting(
+                support::bytes(),
+                &support::matching_container(),
+            ),
+            ArrayFitArtifactWire::decode_expecting(support::bytes(), &support::other()),
         );
     }
 }

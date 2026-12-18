@@ -770,6 +770,7 @@ impl CyclicFamilyRequest {
 
     /// Encode `sections` in the family-neutral container, admitting encoding scratch first.
     fn encode_sections(
+        identity: &str,
         sections: &[crate::OutSection<'_>],
         ctx: &ExecutionContext,
     ) -> Result<Vec<u8>, CyclicArtifactError> {
@@ -798,8 +799,12 @@ impl CyclicFamilyRequest {
         if ctx.cancellation.is_cancelled() {
             return Err(CyclicArtifactError::Cancelled);
         }
-        antecedent_io_core::compiled_study::export_family_artifact(FAMILY_KIND, &artifact)
-            .map_err(invalid)
+        antecedent_io_core::compiled_study::export_family_artifact(
+            FAMILY_KIND,
+            &[identity],
+            &artifact,
+        )
+        .map_err(invalid)
     }
 
     /// Encode a version-two record: the request and report, and the contract
@@ -813,6 +818,7 @@ impl CyclicFamilyRequest {
         let bytes = self.record_bytes(2, report, ctx)?;
         let contract = crate::to_cbor(contract).map_err(invalid)?;
         Self::encode_sections(
+            &report.identity,
             &[
                 crate::OutSection {
                     id: FAMILY_V2_SECTION,
@@ -839,6 +845,7 @@ impl CyclicFamilyRequest {
     ) -> Result<Vec<u8>, CyclicArtifactError> {
         let bytes = self.record_bytes(1, report, ctx)?;
         Self::encode_sections(
+            &report.identity,
             &[crate::OutSection {
                 id: FAMILY_V1_SECTION,
                 content_type: crate::CONTENT_BYTES,
@@ -1399,45 +1406,55 @@ mod retained_tests {
         use crate::retained_test_support as support;
         let ctx = antecedent_core::ExecutionContext::for_tests(0);
         support::assert_binds(
-            consume_cyclic_family_contract(support::BYTES, "0", &ctx),
+            consume_cyclic_family_contract(support::bytes(), "0", &ctx),
             consume_cyclic_family_contract_expecting(
-                support::BYTES,
+                support::bytes(),
                 "0",
                 &ctx,
-                &support::matching(),
+                &support::matching_container(),
             ),
-            consume_cyclic_family_contract_expecting(support::BYTES, "0", &ctx, &support::other()),
-        );
-        support::assert_binds(
-            consume_cyclic_family(support::BYTES, "0", &ctx),
-            consume_cyclic_family_expecting(support::BYTES, "0", &ctx, &support::matching()),
-            consume_cyclic_family_expecting(support::BYTES, "0", &ctx, &support::other()),
-        );
-        support::assert_binds(
-            consume_cyclic_family_with_request_and_contract(support::BYTES, "0", &ctx),
-            consume_cyclic_family_with_request_and_contract_expecting(
-                support::BYTES,
-                "0",
-                &ctx,
-                &support::matching(),
-            ),
-            consume_cyclic_family_with_request_and_contract_expecting(
-                support::BYTES,
+            consume_cyclic_family_contract_expecting(
+                support::bytes(),
                 "0",
                 &ctx,
                 &support::other(),
             ),
         );
         support::assert_binds(
-            consume_cyclic_family_with_request(support::BYTES, "0", &ctx),
-            consume_cyclic_family_with_request_expecting(
-                support::BYTES,
+            consume_cyclic_family(support::bytes(), "0", &ctx),
+            consume_cyclic_family_expecting(
+                support::bytes(),
                 "0",
                 &ctx,
-                &support::matching(),
+                &support::matching_container(),
+            ),
+            consume_cyclic_family_expecting(support::bytes(), "0", &ctx, &support::other()),
+        );
+        support::assert_binds(
+            consume_cyclic_family_with_request_and_contract(support::bytes(), "0", &ctx),
+            consume_cyclic_family_with_request_and_contract_expecting(
+                support::bytes(),
+                "0",
+                &ctx,
+                &support::matching_container(),
+            ),
+            consume_cyclic_family_with_request_and_contract_expecting(
+                support::bytes(),
+                "0",
+                &ctx,
+                &support::other(),
+            ),
+        );
+        support::assert_binds(
+            consume_cyclic_family_with_request(support::bytes(), "0", &ctx),
+            consume_cyclic_family_with_request_expecting(
+                support::bytes(),
+                "0",
+                &ctx,
+                &support::matching_container(),
             ),
             consume_cyclic_family_with_request_expecting(
-                support::BYTES,
+                support::bytes(),
                 "0",
                 &ctx,
                 &support::other(),

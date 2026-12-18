@@ -2315,8 +2315,12 @@ impl MechanismRevisionArtifactWire {
     pub fn export(&self) -> Result<Vec<u8>, MechanismRevisionArtifactError> {
         self.check_bounds()?;
         let bytes = crate::to_cbor(self).map_err(|e| Failure::Encode(e.to_string()))?;
-        crate::compiled_study::export_family_artifact(FAMILY_KIND, &bytes)
-            .map_err(|e| Failure::Encode(e.to_string()))
+        crate::compiled_study::export_family_artifact(
+            FAMILY_KIND,
+            &[&self.lineage_identity, &self.premises_digest],
+            &bytes,
+        )
+        .map_err(|e| Failure::Encode(e.to_string()))
     }
 
     /// Decode, refusing any other version or feature before the payload is interpreted.
@@ -2676,8 +2680,9 @@ mod tests {
 
     #[test]
     fn decode_expecting_binds_the_retained_bytes() {
-        let bytes: &[u8] = b"not an artifact";
-        let retained = RetainedArtifactIdentity::of_bytes(bytes);
+        let (fixture, retained) = crate::compiled_study::retained_fixture();
+        let bytes: &[u8] = &fixture;
+
         let other = RetainedArtifactIdentity::of_bytes(b"another artifact");
         assert_eq!(
             format!(

@@ -572,7 +572,11 @@ impl NestedMarkovArtifactWire {
     /// Encoding failure.
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
         crate::to_cbor(self).and_then(|bytes| {
-            antecedent_io_core::compiled_study::export_family_artifact(FAMILY_KIND, &bytes)
+            antecedent_io_core::compiled_study::export_family_artifact(
+                FAMILY_KIND,
+                &[&self.premises_digest, &self.data_digest],
+                &bytes,
+            )
         })
     }
 
@@ -836,7 +840,11 @@ impl NestedFisherArtifact {
     /// CBOR encoding failure.
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
         crate::to_cbor(self).and_then(|bytes| {
-            antecedent_io_core::compiled_study::export_family_artifact(CANDIDATE_FAMILY_KIND, &bytes)
+            antecedent_io_core::compiled_study::export_family_artifact(
+                CANDIDATE_FAMILY_KIND,
+                &[],
+                &bytes,
+            )
         })
     }
 
@@ -884,10 +892,8 @@ impl NestedFisherArtifact {
         if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
             return Err(NestedMarkovArtifactError::LimitsExceeded("candidate byte size").into());
         }
-        let family = antecedent_io_core::compiled_study::open_family_artifact(
-            bytes,
-            CANDIDATE_FAMILY_KIND,
-        )?;
+        let family =
+            antecedent_io_core::compiled_study::open_family_artifact(bytes, CANDIDATE_FAMILY_KIND)?;
         let wire: Self = crate::from_cbor(&family.bytes)?;
         if wire.version != 1 {
             return Err(IoError::UnsupportedVersion { version: wire.version });
@@ -941,20 +947,20 @@ mod retained_tests {
         let ctx = antecedent_core::ExecutionContext::for_tests(0);
         support::assert_binds(
             NestedFisherArtifact::consume(
-                support::BYTES,
+                support::bytes(),
                 &NestedMarkovExpectation::default(),
                 NestedMarkovConsumeLimits::default(),
                 &ctx,
             ),
             NestedFisherArtifact::consume_expecting(
-                support::BYTES,
+                support::bytes(),
                 &NestedMarkovExpectation::default(),
                 NestedMarkovConsumeLimits::default(),
                 &ctx,
-                &support::matching(),
+                &support::matching_container(),
             ),
             NestedFisherArtifact::consume_expecting(
-                support::BYTES,
+                support::bytes(),
                 &NestedMarkovExpectation::default(),
                 NestedMarkovConsumeLimits::default(),
                 &ctx,
@@ -963,20 +969,20 @@ mod retained_tests {
         );
         support::assert_binds(
             NestedMarkovArtifactWire::consume_expecting(
-                support::BYTES,
+                support::bytes(),
                 &NestedMarkovExpectation::default(),
                 NestedMarkovConsumeLimits::default(),
                 &ctx,
             ),
             NestedMarkovArtifactWire::consume_expecting_retained(
-                support::BYTES,
+                support::bytes(),
                 &NestedMarkovExpectation::default(),
                 NestedMarkovConsumeLimits::default(),
                 &ctx,
-                &support::matching(),
+                &support::matching_container(),
             ),
             NestedMarkovArtifactWire::consume_expecting_retained(
-                support::BYTES,
+                support::bytes(),
                 &NestedMarkovExpectation::default(),
                 NestedMarkovConsumeLimits::default(),
                 &ctx,
@@ -985,27 +991,30 @@ mod retained_tests {
         );
         support::assert_binds(
             NestedMarkovArtifactWire::consume_with_limits(
-                support::BYTES,
+                support::bytes(),
                 NestedMarkovConsumeLimits::default(),
                 &ctx,
             ),
             NestedMarkovArtifactWire::consume_with_limits_expecting(
-                support::BYTES,
+                support::bytes(),
                 NestedMarkovConsumeLimits::default(),
                 &ctx,
-                &support::matching(),
+                &support::matching_container(),
             ),
             NestedMarkovArtifactWire::consume_with_limits_expecting(
-                support::BYTES,
+                support::bytes(),
                 NestedMarkovConsumeLimits::default(),
                 &ctx,
                 &support::other(),
             ),
         );
         support::assert_binds(
-            NestedMarkovArtifactWire::decode(support::BYTES),
-            NestedMarkovArtifactWire::decode_expecting(support::BYTES, &support::matching()),
-            NestedMarkovArtifactWire::decode_expecting(support::BYTES, &support::other()),
+            NestedMarkovArtifactWire::decode(support::bytes()),
+            NestedMarkovArtifactWire::decode_expecting(
+                support::bytes(),
+                &support::matching_container(),
+            ),
+            NestedMarkovArtifactWire::decode_expecting(support::bytes(), &support::other()),
         );
     }
 }
