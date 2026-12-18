@@ -27,6 +27,7 @@
 #[doc(hidden)] pub fn <antecedent_stats::result_law::ResultLaw>::fn marginalise(&self, indices: &[usize], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_stats::result_law::ResultLawError>
 #[doc(hidden)] pub fn <antecedent_stats::result_law::ResultLaw>::fn quantile(&self, functional: &antecedent_stats::result_law::LinearFunctional, p: f64, tolerance: f64, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_stats::result_law::CertifiedQuantile, antecedent_stats::result_law::ResultLawError>
 #[doc(hidden)] pub fn <antecedent_stats::result_law::ResultLaw>::fn sample(&self, n: usize, rng: &mut antecedent_core::execution::rng::CausalRng, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_stats::result_law::DrawsLaw, antecedent_stats::result_law::ResultLawError>
+#[doc(hidden)] pub fn antecedent_stats::conformal::split_rank_and_width(scores: &[f64], alpha: f64, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(antecedent_stats::conformal::ConformalRank, f64), antecedent_stats::conformal::ConformalError>
 #[doc(hidden)] pub fn antecedent_stats::matching::euclidean(a: &[f64], b: &[f64]) -> f64
 #[doc(hidden)] pub fn antecedent_stats::special::poisson_log_mass(rate: f64, count: f64) -> f64
 #[doc(hidden)] pub fn antecedent_stats::survival::bootstrap_support_count(draws: usize, requested: u32, minimum: u32, overflow_error: &'static str, support_error: &'static str) -> core::result::Result<u32, &'static str>
@@ -6926,11 +6927,16 @@ pub fn <antecedent_stats::result_law::LawDeclaration>::fn obligations(&self) -> 
 pub fn <antecedent_stats::result_law::LawDeclaration>::fn reading_admits(&self, requirement: &antecedent_stats::result_law::ReadingRequirement) -> core::result::Result<(), antecedent_stats::result_law::Unmet>
 pub fn <antecedent_stats::result_law::LawDeclaration>::fn with_basis(self, basis: antecedent_stats::result_law::Basis) -> Self
 pub fn <antecedent_stats::result_law::LawDeclaration>::fn with_coordinates(self, coordinates: antecedent_stats::result_law::Coordinates) -> core::result::Result<Self, antecedent_stats::result_law::DeclarationError>
+pub fn <antecedent_stats::result_law::LawDeclaration>::fn with_coordinates_and_reading(self, coordinates: antecedent_stats::result_law::Coordinates, reading: antecedent_stats::result_law::Reading) -> core::result::Result<Self, antecedent_stats::result_law::DeclarationError>
 pub fn <antecedent_stats::result_law::LawDeclaration>::fn with_declaration(self, declaration: antecedent_core::identity::SemanticDigest) -> Self
 pub fn <antecedent_stats::result_law::LawDeclaration>::fn with_evidence(self, evidence: antecedent_core::identity::SemanticDigest) -> Self
 pub fn <antecedent_stats::result_law::LawDeclaration>::fn with_obligation(self, obligation: antecedent_stats::result_law::ObligationRef) -> Self
+pub fn <antecedent_stats::result_law::LawDeclaration>::fn with_provider(self, provider: antecedent_core::identity::SemanticDigest) -> Self
 pub fn <antecedent_stats::result_law::LawDeclaration>::fn with_reading(self, reading: antecedent_stats::result_law::Reading) -> core::result::Result<Self, antecedent_stats::result_law::DeclarationError>
+pub fn <antecedent_stats::result_law::LawDeclaration>::fn with_source(self, source: antecedent_stats::result_law::ProviderSource) -> Self
+pub fn <antecedent_stats::result_law::LawDeclaration>::fn with_subject(self, subject: antecedent_stats::result_law::Subject) -> Self
 pub fn <antecedent_stats::result_law::LawDeclaration>::fn with_transport(self, transport: antecedent_stats::result_law::TransportRecord) -> Self
+pub fn <antecedent_stats::result_law::LawDeclaration>::fn without_transport(self) -> Self
 pub fn <antecedent_stats::result_law::LawEvidence>::const fn is_declared(&self) -> bool
 pub fn <antecedent_stats::result_law::LawEvidence>::const fn none() -> Self
 pub fn <antecedent_stats::result_law::LawEvidence>::const fn undeclared() -> Self
@@ -7027,6 +7033,7 @@ pub fn <antecedent_stats::result_law::ReadingRequirement>::const fn coupling(&se
 pub fn <antecedent_stats::result_law::ReadingRequirement>::const fn kind(&self) -> antecedent_stats::result_law::ReadingKind
 pub fn <antecedent_stats::result_law::ReadingRequirement>::const fn regime(&self) -> core::option::Option<&antecedent_stats::result_law::Regime>
 pub fn <antecedent_stats::result_law::ReadingRequirement>::const fn subject(&self) -> core::option::Option<antecedent_stats::result_law::Subject>
+pub fn <antecedent_stats::result_law::ReadingRequirement>::fn admits_facets(&self, facets: &antecedent_stats::result_law::LawFacets) -> core::result::Result<(), antecedent_stats::result_law::Unmet>
 pub fn <antecedent_stats::result_law::ReadingRequirement>::fn allowing_transport(self) -> Self
 pub fn <antecedent_stats::result_law::ReadingRequirement>::fn bases(&self) -> &[antecedent_stats::result_law::Basis]
 pub fn <antecedent_stats::result_law::ReadingRequirement>::fn counterfactual(coupling: core::option::Option<antecedent_core::identity::SemanticDigest>) -> Self
@@ -7437,6 +7444,7 @@ pub fn antecedent_stats::response::silverman_bandwidth(x: &[f64]) -> core::resul
 pub fn antecedent_stats::response::silverman_normal_reference_factor(n: usize, dim: usize) -> core::result::Result<f64, antecedent_stats::StatsError>
 pub fn antecedent_stats::result_law::admit(operation: antecedent_stats::result_law::TableOperation, law: &antecedent_stats::result_law::DeclaredLaw) -> core::result::Result<(), alloc::vec::Vec<antecedent_stats::result_law::Unmet>>
 pub fn antecedent_stats::result_law::admit_group(operation: antecedent_stats::result_law::TableOperation, group: &str, law: &antecedent_stats::result_law::DeclaredLaw) -> core::result::Result<(), alloc::vec::Vec<antecedent_stats::result_law::Unmet>>
+pub fn antecedent_stats::result_law::canonical_weight_sum(weights: impl core::iter::traits::collect::IntoIterator<Item = f64>) -> f64
 pub fn antecedent_stats::result_law::draws_identity(law_identity: &antecedent_core::identity::SemanticDigest, stream: &antecedent_core::identity::SemanticDigest, count: usize) -> antecedent_core::identity::SemanticDigest
 pub fn antecedent_stats::result_law::expected_shortfall_of_difference(law: &antecedent_stats::result_law::ResultLaw, i: usize, j: usize, settings: &antecedent_stats::result_law::EmpiricalSettings, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_stats::result_law::Comparison, antecedent_stats::result_law::ResultLawError>
 pub fn antecedent_stats::result_law::jointly_usable(a: &antecedent_stats::result_law::AlignmentKey, b: &antecedent_stats::result_law::AlignmentKey) -> bool
@@ -7459,6 +7467,7 @@ pub fn antecedent_stats::survival::randomized_survival_summary(rows: &antecedent
 pub fn antecedent_stats::survival::standardized_conditional_survival(input: &antecedent_stats::survival::ConditionalObservationRows<'_>, tau: f64, endpoint: antecedent_stats::survival::SurvivalEndpoint, draws: u32, seed: u64, cancelled: impl core::ops::function::Fn() -> bool) -> core::result::Result<antecedent_stats::survival::ConditionalObservationEstimate, &'static str>
 pub fn antecedent_stats::survival::validate_censoring_survival(survival: &[f64], width: usize, minimum_probability: f64) -> core::result::Result<f64, antecedent_stats::survival::CensoringSurvivalDefect>
 pub fn antecedent_stats::synthesis::equal_study_gaussian(estimates: &[f64]) -> core::result::Result<antecedent_stats::synthesis::GaussianStudyEstimate, antecedent_stats::SynthesisError>
+pub fn antecedent_stats::synthesis::sampling_variance_matches(variance: f64, diagonal: f64) -> bool
 pub fn antecedent_stats::synthesis_transport::borrow_transported(summaries: &[antecedent_stats::synthesis_transport::TransportAwareSummary], mean_prior: antecedent_stats::MeanPrior, tau_prior: &antecedent_stats::TauPrior) -> core::result::Result<antecedent_stats::synthesis_transport::TransportedBorrowing, antecedent_stats::synthesis_transport::TransportedSynthesisError>
 pub fn antecedent_stats::synthesis_transport::pool_transported(summaries: &[antecedent_stats::synthesis_transport::TransportAwareSummary], sampling_covariance: core::option::Option<&[f64]>) -> core::result::Result<antecedent_stats::synthesis_transport::TransportedPooled, antecedent_stats::synthesis_transport::TransportedSynthesisError>
 pub fn antecedent_stats::synthesis_transport::transport_aware_covariance(summaries: &[antecedent_stats::synthesis_transport::TransportAwareSummary], sampling_covariance: core::option::Option<&[f64]>) -> core::result::Result<alloc::vec::Vec<f64>, antecedent_stats::synthesis_transport::TransportedSynthesisError>
@@ -8675,6 +8684,7 @@ pub variant antecedent_stats::SynthesisError::NonPositiveVariance(&'static str)
 pub variant antecedent_stats::SynthesisError::NotConverged(&'static str)
 pub variant antecedent_stats::SynthesisError::NotPositiveSemidefinite { min_eigenvalue: f64 }
 pub variant antecedent_stats::SynthesisError::NotSymmetric { asymmetry: f64 }
+pub variant antecedent_stats::SynthesisError::SamplingCovarianceDiagonalMismatch { index: usize }
 pub variant antecedent_stats::SynthesisError::Shape(&'static str)
 pub variant antecedent_stats::SynthesisError::Singular { min_eigenvalue: f64, max_eigenvalue: f64 }
 pub variant antecedent_stats::SynthesisError::TooFewStudies { needed: usize, got: usize }
@@ -9013,6 +9023,7 @@ pub variant antecedent_stats::result_law::Premise::Reading { required: anteceden
 pub variant antecedent_stats::result_law::Premise::Regime
 pub variant antecedent_stats::result_law::Premise::Subject { required: antecedent_stats::result_law::Subject, found: antecedent_stats::result_law::Subject }
 pub variant antecedent_stats::result_law::Premise::Transported
+pub variant antecedent_stats::result_law::Premise::Unstated { facet: &'static str }
 pub variant antecedent_stats::result_law::ProductFactor::Beta(antecedent_stats::result_law::BetaFactor)
 pub variant antecedent_stats::result_law::ProductFactor::Gaussian(antecedent_stats::result_law::GaussianLaw)
 pub variant antecedent_stats::result_law::ProductFactor::Table(antecedent_stats::result_law::TableLaw)

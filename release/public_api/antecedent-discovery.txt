@@ -1519,7 +1519,6 @@ pub const antecedent_discovery::PAG_MCMC_MAX_NODES: usize
 pub const antecedent_discovery::conflict_resolution::MAX_IMPLICATED_COLLIDERS: usize
 pub const antecedent_discovery::graph_mcmc::DEFAULT_TEMPERATURES: [f64; 4]
 pub const antecedent_discovery::selective::DEFAULT_STORE_CAPACITY: usize
-pub const antecedent_discovery::selective::MAX_PORTABLE_RECEIPTS: usize
 pub const antecedent_discovery::selective::ORIENTATION_COMPONENTS: [&str; 1]
 pub const antecedent_discovery::selective::SEARCH_COMPONENTS: [&str; 5]
 pub const antecedent_discovery::selective::STATISTIC_COMPONENTS: [&str; 9]
@@ -2776,7 +2775,6 @@ pub use antecedent_discovery::selective::stages::StageDecision = antecedent_disc
 pub use antecedent_discovery::selective::stages::StageInputs = antecedent_discovery::selective::StageInputs
 pub use antecedent_discovery::selective::static_data_identity = antecedent_discovery::selective::identity::static_data_identity
 pub use antecedent_discovery::selective::store::DEFAULT_STORE_CAPACITY = antecedent_discovery::selective::DEFAULT_STORE_CAPACITY
-pub use antecedent_discovery::selective::store::MAX_PORTABLE_RECEIPTS = antecedent_discovery::selective::MAX_PORTABLE_RECEIPTS
 pub use antecedent_discovery::selective::store::SelectiveCi = antecedent_discovery::selective::SelectiveCi
 pub use antecedent_discovery::selective::store::SelectiveLimits = antecedent_discovery::selective::SelectiveLimits
 pub use antecedent_discovery::selective::store::StatisticReceipt = antecedent_discovery::selective::StatisticReceipt

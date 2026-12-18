@@ -4,6 +4,7 @@
 #[deprecated(since = "3.1.0")] pub const antecedent_learn::MAX_GBT_DEPTH: u32
 #[deprecated(since = "3.1.0")] pub const antecedent_learn::MAX_GBT_TREES: u32
 #[deprecated(since = "3.1.0")] pub const antecedent_learn::dr_replay::MAX_REPLAY_COVARIATES: usize
+#[doc(hidden)] pub fn antecedent_learn::crossfit_plan::crossfit_fold_plan_distinct_binary_rows(strata: &[u32], folds: usize, seed: u64) -> core::result::Result<alloc::vec::Vec<u32>, antecedent_learn::LearnError>
 #[doc(hidden)] pub fn antecedent_learn::nested_markov_bayesian::admission(options: &antecedent_learn::nested_markov_bayesian::Options, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_core::execution::admission::AdmissionLease, antecedent_learn::nested_markov_bayesian::BayesianRefusal>
 #[doc(hidden)] pub fn antecedent_learn::nested_markov_bayesian::assemble(chains: alloc::vec::Vec<antecedent_learn::nested_markov_bayesian::ChainDraws>, options: &antecedent_learn::nested_markov_bayesian::Options, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_learn::nested_markov_bayesian::Posterior, antecedent_learn::nested_markov_bayesian::BayesianRefusal>
 #[doc(hidden)] pub fn antecedent_learn::nested_markov_bayesian::check_request(counts: &[u64; 16], prior: &antecedent_learn::nested_markov_bayesian::Prior, options: &antecedent_learn::nested_markov_bayesian::Options) -> core::result::Result<(), antecedent_learn::nested_markov_bayesian::BayesianRefusal>
@@ -86,6 +87,15 @@ impl core::clone::Clone for antecedent_learn::recipes::execution::Posterior
 impl core::clone::Clone for antecedent_learn::recipes::execution::ProviderCallError
 impl core::clone::Clone for antecedent_learn::recipes::execution::ScoreEstimate
 impl core::clone::Clone for antecedent_learn::recipes::execution::SolveOptions
+impl core::clone::Clone for antecedent_learn::relational::ColumnRef
+impl core::clone::Clone for antecedent_learn::relational::EntityCutoff
+impl core::clone::Clone for antecedent_learn::relational::FoldPath
+impl core::clone::Clone for antecedent_learn::relational::InformationScope
+impl core::clone::Clone for antecedent_learn::relational::RelationalDeclaration
+impl core::clone::Clone for antecedent_learn::relational::RelationalFold
+impl core::clone::Clone for antecedent_learn::relational::RelationalInput
+impl core::clone::Clone for antecedent_learn::relational::RelationalReceipt
+impl core::clone::Clone for antecedent_learn::relational::Relationship
 impl core::clone::Clone for antecedent_learn::transported_effect::FeatureOverlap
 impl core::clone::Clone for antecedent_learn::transported_effect::OverlapAssessment
 impl core::clone::Clone for antecedent_learn::transported_effect::SelectionShiftDeclaration
@@ -116,10 +126,17 @@ impl core::cmp::Eq for antecedent_learn::recipes::RecipeError
 impl core::cmp::Eq for antecedent_learn::recipes::RecipeKind
 impl core::cmp::Eq for antecedent_learn::recipes::StudyDefault
 impl core::cmp::Eq for antecedent_learn::recipes::execution::ProviderCallError
+impl core::cmp::Eq for antecedent_learn::relational::ColumnRef
+impl core::cmp::Eq for antecedent_learn::relational::EntityCutoff
+impl core::cmp::Eq for antecedent_learn::relational::FoldPath
+impl core::cmp::Eq for antecedent_learn::relational::Relationship
 impl core::cmp::Eq for antecedent_learn::transported_effect::SelectionShiftDeclaration
 impl core::cmp::Eq for antecedent_learn::transported_effect::TransportRefusal
 impl core::cmp::Eq for antecedent_learn::transported_effect::TransportedInference
 impl core::cmp::Eq for antecedent_learn::transported_effect::TransportedRequest
+impl core::cmp::Ord for antecedent_learn::relational::ColumnRef
+impl core::cmp::Ord for antecedent_learn::relational::EntityCutoff
+impl core::cmp::Ord for antecedent_learn::relational::Relationship
 impl core::cmp::PartialEq for antecedent_learn::BasisRegressionPosterior
 impl core::cmp::PartialEq for antecedent_learn::BasisTargetPopulation
 impl core::cmp::PartialEq for antecedent_learn::BayesianBasisEffect
@@ -173,6 +190,15 @@ impl core::cmp::PartialEq for antecedent_learn::recipes::execution::Posterior
 impl core::cmp::PartialEq for antecedent_learn::recipes::execution::ProviderCallError
 impl core::cmp::PartialEq for antecedent_learn::recipes::execution::ScoreEstimate
 impl core::cmp::PartialEq for antecedent_learn::recipes::execution::SolveOptions
+impl core::cmp::PartialEq for antecedent_learn::relational::ColumnRef
+impl core::cmp::PartialEq for antecedent_learn::relational::EntityCutoff
+impl core::cmp::PartialEq for antecedent_learn::relational::FoldPath
+impl core::cmp::PartialEq for antecedent_learn::relational::InformationScope
+impl core::cmp::PartialEq for antecedent_learn::relational::RelationalDeclaration
+impl core::cmp::PartialEq for antecedent_learn::relational::RelationalFold
+impl core::cmp::PartialEq for antecedent_learn::relational::RelationalInput
+impl core::cmp::PartialEq for antecedent_learn::relational::RelationalReceipt
+impl core::cmp::PartialEq for antecedent_learn::relational::Relationship
 impl core::cmp::PartialEq for antecedent_learn::transported_effect::FeatureOverlap
 impl core::cmp::PartialEq for antecedent_learn::transported_effect::OverlapAssessment
 impl core::cmp::PartialEq for antecedent_learn::transported_effect::SelectionShiftDeclaration
@@ -181,6 +207,9 @@ impl core::cmp::PartialEq for antecedent_learn::transported_effect::TransportRef
 impl core::cmp::PartialEq for antecedent_learn::transported_effect::TransportedCohortEffect
 impl core::cmp::PartialEq for antecedent_learn::transported_effect::TransportedInference
 impl core::cmp::PartialEq for antecedent_learn::transported_effect::TransportedRequest
+impl core::cmp::PartialOrd for antecedent_learn::relational::ColumnRef
+impl core::cmp::PartialOrd for antecedent_learn::relational::EntityCutoff
+impl core::cmp::PartialOrd for antecedent_learn::relational::Relationship
 impl core::convert::From<antecedent_learn::LearnError> for antecedent_learn::aipw_crossfit::AipwCrossFitError
 impl core::convert::From<antecedent_learn::recipes::RecipeError> for antecedent_learn::recipes::execution::ExecutionError
 impl core::convert::From<antecedent_learn::recipes::execution::ProviderCallError> for antecedent_learn::recipes::execution::ExecutionError
@@ -279,6 +308,15 @@ impl core::fmt::Debug for antecedent_learn::recipes::execution::Posterior
 impl core::fmt::Debug for antecedent_learn::recipes::execution::ProviderCallError
 impl core::fmt::Debug for antecedent_learn::recipes::execution::ScoreEstimate
 impl core::fmt::Debug for antecedent_learn::recipes::execution::SolveOptions
+impl core::fmt::Debug for antecedent_learn::relational::ColumnRef
+impl core::fmt::Debug for antecedent_learn::relational::EntityCutoff
+impl core::fmt::Debug for antecedent_learn::relational::FoldPath
+impl core::fmt::Debug for antecedent_learn::relational::InformationScope
+impl core::fmt::Debug for antecedent_learn::relational::RelationalDeclaration
+impl core::fmt::Debug for antecedent_learn::relational::RelationalFold
+impl core::fmt::Debug for antecedent_learn::relational::RelationalInput
+impl core::fmt::Debug for antecedent_learn::relational::RelationalReceipt
+impl core::fmt::Debug for antecedent_learn::relational::Relationship
 impl core::fmt::Debug for antecedent_learn::transported_effect::FeatureOverlap
 impl core::fmt::Debug for antecedent_learn::transported_effect::OverlapAssessment
 impl core::fmt::Debug for antecedent_learn::transported_effect::SelectionShiftDeclaration
@@ -342,6 +380,7 @@ impl core::marker::Copy for antecedent_learn::recipes::RecipeKind
 impl core::marker::Copy for antecedent_learn::recipes::StudyDefault
 impl core::marker::Copy for antecedent_learn::recipes::execution::ScoreEstimate
 impl core::marker::Copy for antecedent_learn::recipes::execution::SolveOptions
+impl core::marker::Copy for antecedent_learn::relational::FoldPath
 impl core::marker::Copy for antecedent_learn::transported_effect::TransportedInference
 impl core::marker::Copy for antecedent_learn::transported_effect::TransportedRequest
 impl core::marker::Freeze for antecedent_learn::BasisRegressionPosterior [auto]
@@ -411,6 +450,15 @@ impl core::marker::Freeze for antecedent_learn::recipes::execution::Posterior [a
 impl core::marker::Freeze for antecedent_learn::recipes::execution::ProviderCallError [auto]
 impl core::marker::Freeze for antecedent_learn::recipes::execution::ScoreEstimate [auto]
 impl core::marker::Freeze for antecedent_learn::recipes::execution::SolveOptions [auto]
+impl core::marker::Freeze for antecedent_learn::relational::ColumnRef [auto]
+impl core::marker::Freeze for antecedent_learn::relational::EntityCutoff [auto]
+impl core::marker::Freeze for antecedent_learn::relational::FoldPath [auto]
+impl core::marker::Freeze for antecedent_learn::relational::InformationScope [auto]
+impl core::marker::Freeze for antecedent_learn::relational::RelationalDeclaration [auto]
+impl core::marker::Freeze for antecedent_learn::relational::RelationalFold [auto]
+impl core::marker::Freeze for antecedent_learn::relational::RelationalInput [auto]
+impl core::marker::Freeze for antecedent_learn::relational::RelationalReceipt [auto]
+impl core::marker::Freeze for antecedent_learn::relational::Relationship [auto]
 impl core::marker::Freeze for antecedent_learn::transported_effect::FeatureOverlap [auto]
 impl core::marker::Freeze for antecedent_learn::transported_effect::OverlapAssessment [auto]
 impl core::marker::Freeze for antecedent_learn::transported_effect::SelectionShiftDeclaration [auto]
@@ -486,6 +534,15 @@ impl core::marker::Send for antecedent_learn::recipes::execution::Posterior [aut
 impl core::marker::Send for antecedent_learn::recipes::execution::ProviderCallError [auto]
 impl core::marker::Send for antecedent_learn::recipes::execution::ScoreEstimate [auto]
 impl core::marker::Send for antecedent_learn::recipes::execution::SolveOptions [auto]
+impl core::marker::Send for antecedent_learn::relational::ColumnRef [auto]
+impl core::marker::Send for antecedent_learn::relational::EntityCutoff [auto]
+impl core::marker::Send for antecedent_learn::relational::FoldPath [auto]
+impl core::marker::Send for antecedent_learn::relational::InformationScope [auto]
+impl core::marker::Send for antecedent_learn::relational::RelationalDeclaration [auto]
+impl core::marker::Send for antecedent_learn::relational::RelationalFold [auto]
+impl core::marker::Send for antecedent_learn::relational::RelationalInput [auto]
+impl core::marker::Send for antecedent_learn::relational::RelationalReceipt [auto]
+impl core::marker::Send for antecedent_learn::relational::Relationship [auto]
 impl core::marker::Send for antecedent_learn::transported_effect::FeatureOverlap [auto]
 impl core::marker::Send for antecedent_learn::transported_effect::OverlapAssessment [auto]
 impl core::marker::Send for antecedent_learn::transported_effect::SelectionShiftDeclaration [auto]
@@ -547,6 +604,15 @@ impl core::marker::StructuralPartialEq for antecedent_learn::recipes::execution:
 impl core::marker::StructuralPartialEq for antecedent_learn::recipes::execution::ProviderCallError
 impl core::marker::StructuralPartialEq for antecedent_learn::recipes::execution::ScoreEstimate
 impl core::marker::StructuralPartialEq for antecedent_learn::recipes::execution::SolveOptions
+impl core::marker::StructuralPartialEq for antecedent_learn::relational::ColumnRef
+impl core::marker::StructuralPartialEq for antecedent_learn::relational::EntityCutoff
+impl core::marker::StructuralPartialEq for antecedent_learn::relational::FoldPath
+impl core::marker::StructuralPartialEq for antecedent_learn::relational::InformationScope
+impl core::marker::StructuralPartialEq for antecedent_learn::relational::RelationalDeclaration
+impl core::marker::StructuralPartialEq for antecedent_learn::relational::RelationalFold
+impl core::marker::StructuralPartialEq for antecedent_learn::relational::RelationalInput
+impl core::marker::StructuralPartialEq for antecedent_learn::relational::RelationalReceipt
+impl core::marker::StructuralPartialEq for antecedent_learn::relational::Relationship
 impl core::marker::StructuralPartialEq for antecedent_learn::transported_effect::FeatureOverlap
 impl core::marker::StructuralPartialEq for antecedent_learn::transported_effect::OverlapAssessment
 impl core::marker::StructuralPartialEq for antecedent_learn::transported_effect::SelectionShiftDeclaration
@@ -622,6 +688,15 @@ impl core::marker::Sync for antecedent_learn::recipes::execution::Posterior [aut
 impl core::marker::Sync for antecedent_learn::recipes::execution::ProviderCallError [auto]
 impl core::marker::Sync for antecedent_learn::recipes::execution::ScoreEstimate [auto]
 impl core::marker::Sync for antecedent_learn::recipes::execution::SolveOptions [auto]
+impl core::marker::Sync for antecedent_learn::relational::ColumnRef [auto]
+impl core::marker::Sync for antecedent_learn::relational::EntityCutoff [auto]
+impl core::marker::Sync for antecedent_learn::relational::FoldPath [auto]
+impl core::marker::Sync for antecedent_learn::relational::InformationScope [auto]
+impl core::marker::Sync for antecedent_learn::relational::RelationalDeclaration [auto]
+impl core::marker::Sync for antecedent_learn::relational::RelationalFold [auto]
+impl core::marker::Sync for antecedent_learn::relational::RelationalInput [auto]
+impl core::marker::Sync for antecedent_learn::relational::RelationalReceipt [auto]
+impl core::marker::Sync for antecedent_learn::relational::Relationship [auto]
 impl core::marker::Sync for antecedent_learn::transported_effect::FeatureOverlap [auto]
 impl core::marker::Sync for antecedent_learn::transported_effect::OverlapAssessment [auto]
 impl core::marker::Sync for antecedent_learn::transported_effect::SelectionShiftDeclaration [auto]
@@ -697,6 +772,15 @@ impl core::marker::Unpin for antecedent_learn::recipes::execution::Posterior [au
 impl core::marker::Unpin for antecedent_learn::recipes::execution::ProviderCallError [auto]
 impl core::marker::Unpin for antecedent_learn::recipes::execution::ScoreEstimate [auto]
 impl core::marker::Unpin for antecedent_learn::recipes::execution::SolveOptions [auto]
+impl core::marker::Unpin for antecedent_learn::relational::ColumnRef [auto]
+impl core::marker::Unpin for antecedent_learn::relational::EntityCutoff [auto]
+impl core::marker::Unpin for antecedent_learn::relational::FoldPath [auto]
+impl core::marker::Unpin for antecedent_learn::relational::InformationScope [auto]
+impl core::marker::Unpin for antecedent_learn::relational::RelationalDeclaration [auto]
+impl core::marker::Unpin for antecedent_learn::relational::RelationalFold [auto]
+impl core::marker::Unpin for antecedent_learn::relational::RelationalInput [auto]
+impl core::marker::Unpin for antecedent_learn::relational::RelationalReceipt [auto]
+impl core::marker::Unpin for antecedent_learn::relational::Relationship [auto]
 impl core::marker::Unpin for antecedent_learn::transported_effect::FeatureOverlap [auto]
 impl core::marker::Unpin for antecedent_learn::transported_effect::OverlapAssessment [auto]
 impl core::marker::Unpin for antecedent_learn::transported_effect::SelectionShiftDeclaration [auto]
@@ -771,6 +855,15 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_learn::recipes::exec
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_learn::recipes::execution::ProviderCallError [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_learn::recipes::execution::ScoreEstimate [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_learn::recipes::execution::SolveOptions [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_learn::relational::ColumnRef [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_learn::relational::EntityCutoff [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_learn::relational::FoldPath [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_learn::relational::InformationScope [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_learn::relational::RelationalDeclaration [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_learn::relational::RelationalFold [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_learn::relational::RelationalInput [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_learn::relational::RelationalReceipt [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_learn::relational::Relationship [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_learn::transported_effect::FeatureOverlap [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_learn::transported_effect::OverlapAssessment [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_learn::transported_effect::SelectionShiftDeclaration [auto]
@@ -845,6 +938,15 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_learn::recipes::executi
 impl core::panic::unwind_safe::UnwindSafe for antecedent_learn::recipes::execution::ProviderCallError [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_learn::recipes::execution::ScoreEstimate [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_learn::recipes::execution::SolveOptions [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_learn::relational::ColumnRef [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_learn::relational::EntityCutoff [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_learn::relational::FoldPath [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_learn::relational::InformationScope [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_learn::relational::RelationalDeclaration [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_learn::relational::RelationalFold [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_learn::relational::RelationalInput [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_learn::relational::RelationalReceipt [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_learn::relational::Relationship [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_learn::transported_effect::FeatureOverlap [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_learn::transported_effect::OverlapAssessment [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_learn::transported_effect::SelectionShiftDeclaration [auto]
@@ -1056,6 +1158,8 @@ pub const antecedent_learn::recipes::NAME_RECIPE_INFERENCE: &str
 pub const antecedent_learn::recipes::NAME_STUDY_DEFAULT: &str
 pub const antecedent_learn::recipes::SELECT_DECLARED_INFERENCE: &str
 pub const antecedent_learn::recipes::SELECT_STUDY_DEFAULT: &str
+pub const antecedent_learn::relational::HELD_OUT_LABEL: &str
+pub const antecedent_learn::relational::POST_CUTOFF_COLUMN: &str
 pub const antecedent_learn::transported_effect::SELECTION_SHIFT_ASSUMPTION: &str
 pub const antecedent_learn::transported_effect::TRANSPORTED_POINT_SCOPE: &str
 pub const antecedent_learn::transported_effect::TRANSPORT_WEIGHT_SUM_TOLERANCE: f64
@@ -1072,6 +1176,7 @@ pub enum antecedent_learn::nested_markov_bayesian::BayesianRefusal
 pub enum antecedent_learn::recipes::BoundaryUse
 pub enum antecedent_learn::recipes::InferenceSite
 pub enum antecedent_learn::recipes::RecipeKind
+pub enum antecedent_learn::relational::FoldPath
 pub enum antecedent_learn::transported_effect::TransportedInference
 pub enum antecedent_learn::transported_effect::TransportedRequest
 pub field antecedent_learn::BasisData::covariates_colmajor: &'a [f64]
@@ -1233,6 +1338,32 @@ pub field antecedent_learn::nested_markov_bayesian::Prior::alpha: [f64; 11]
 pub field antecedent_learn::nested_markov_bayesian::Prior::beta: [f64; 11]
 pub field antecedent_learn::recipes::execution::SolveOptions::max_iterations: usize
 pub field antecedent_learn::recipes::execution::SolveOptions::tolerance: f64
+pub field antecedent_learn::relational::ColumnRef::name: alloc::string::String
+pub field antecedent_learn::relational::ColumnRef::table: alloc::string::String
+pub field antecedent_learn::relational::EntityCutoff::cutoff: u64
+pub field antecedent_learn::relational::EntityCutoff::entity: alloc::string::String
+pub field antecedent_learn::relational::InformationScope::cutoffs: alloc::vec::Vec<antecedent_learn::relational::EntityCutoff>
+pub field antecedent_learn::relational::InformationScope::excluded: alloc::vec::Vec<antecedent_learn::relational::ColumnRef>
+pub field antecedent_learn::relational::InformationScope::readable: alloc::vec::Vec<antecedent_learn::relational::ColumnRef>
+pub field antecedent_learn::relational::InformationScope::relationships: alloc::vec::Vec<antecedent_learn::relational::Relationship>
+pub field antecedent_learn::relational::InformationScope::snapshot: alloc::string::String
+pub field antecedent_learn::relational::InformationScope::tables: alloc::vec::Vec<alloc::string::String>
+pub field antecedent_learn::relational::RelationalDeclaration::cutoffs: alloc::vec::Vec<antecedent_learn::relational::EntityCutoff>
+pub field antecedent_learn::relational::RelationalDeclaration::inputs: alloc::vec::Vec<antecedent_learn::relational::RelationalInput>
+pub field antecedent_learn::relational::RelationalDeclaration::label: antecedent_learn::relational::ColumnRef
+pub field antecedent_learn::relational::RelationalDeclaration::relationships: alloc::vec::Vec<antecedent_learn::relational::Relationship>
+pub field antecedent_learn::relational::RelationalDeclaration::tables: alloc::vec::Vec<alloc::string::String>
+pub field antecedent_learn::relational::RelationalInput::column: antecedent_learn::relational::ColumnRef
+pub field antecedent_learn::relational::RelationalInput::entity: core::option::Option<alloc::string::String>
+pub field antecedent_learn::relational::RelationalInput::time: core::option::Option<u64>
+pub field antecedent_learn::relational::RelationalInput::value: f64
+pub field antecedent_learn::relational::RelationalReceipt::path: antecedent_learn::relational::FoldPath
+pub field antecedent_learn::relational::RelationalReceipt::scope: antecedent_learn::relational::InformationScope
+pub field antecedent_learn::relational::RelationalReceipt::snapshot: alloc::string::String
+pub field antecedent_learn::relational::Relationship::child_key: alloc::string::String
+pub field antecedent_learn::relational::Relationship::child_table: alloc::string::String
+pub field antecedent_learn::relational::Relationship::parent_key: alloc::string::String
+pub field antecedent_learn::relational::Relationship::parent_table: alloc::string::String
 pub field antecedent_learn::transported_effect::FeatureOverlap::disjoint: bool
 pub field antecedent_learn::transported_effect::FeatureOverlap::feature: alloc::string::String
 pub field antecedent_learn::transported_effect::FeatureOverlap::mass_outside: f64
@@ -1407,6 +1538,11 @@ pub fn <antecedent_learn::recipes::execution::RecipeRun<'a>>::fn with_cancellati
 pub fn <antecedent_learn::recipes::execution::ScoreEstimate>::const fn estimate(&self) -> f64
 pub fn <antecedent_learn::recipes::execution::ScoreEstimate>::const fn rows(&self) -> u64
 pub fn <antecedent_learn::recipes::execution::ScoreEstimate>::const fn standard_error(&self) -> f64
+pub fn <antecedent_learn::relational::ColumnRef>::fn new(table: impl core::convert::Into<alloc::string::String>, name: impl core::convert::Into<alloc::string::String>) -> Self
+pub fn <antecedent_learn::relational::FoldPath>::const fn all() -> [Self; 4]
+pub fn <antecedent_learn::relational::RelationalFold>::const fn receipt(&self) -> &antecedent_learn::relational::RelationalReceipt
+pub fn <antecedent_learn::relational::RelationalFold>::fn column(&self, table: &str, name: &str) -> core::result::Result<f64, antecedent_learn::LearnError>
+pub fn <antecedent_learn::relational::RelationalFold>::fn counterfactual(&self, changes: &[(antecedent_learn::relational::ColumnRef, f64)], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<f64, antecedent_learn::LearnError>
 pub fn <antecedent_learn::transported_effect::OverlapAssessment>::fn any_disjoint(&self) -> bool
 pub fn <antecedent_learn::transported_effect::OverlapAssessment>::fn fully_covered(&self) -> bool
 pub fn <antecedent_learn::transported_effect::SelectionShiftDeclaration>::fn new(source_population: &str, target_population: &str, selection_node: &str, selection_children: &[&str], effect_modifiers: &[&str]) -> Self
@@ -1434,7 +1570,6 @@ pub fn antecedent_learn::cross_fit_with_folds_weighted(factory: &dyn antecedent_
 pub fn antecedent_learn::crossfit::diagnose(task: antecedent_learn::PredictionTask, y: &[f64], pred: &[f64]) -> antecedent_learn::NuisanceDiagnostics
 pub fn antecedent_learn::crossfit::try_diagnose(task: antecedent_learn::PredictionTask, y: &[f64], pred: &[f64]) -> core::result::Result<antecedent_learn::NuisanceDiagnostics, antecedent_learn::LearnError>
 pub fn antecedent_learn::crossfit_plan::crossfit_fold_plan<U>(strata: &[u32], units: &[U], folds: usize, seed: u64) -> core::result::Result<alloc::vec::Vec<u32>, antecedent_learn::LearnError> where U: core::marker::Copy + core::cmp::Ord + core::hash::Hash
-pub fn antecedent_learn::crossfit_plan::crossfit_fold_plan_distinct_binary_rows(strata: &[u32], folds: usize, seed: u64) -> core::result::Result<alloc::vec::Vec<u32>, antecedent_learn::LearnError>
 pub fn antecedent_learn::crossfit_plan::row_fold_ids_u16(strata: &[u32], folds: usize, seed: u64) -> alloc::vec::Vec<u16>
 pub fn antecedent_learn::dr_replay::both_arms_populated(treatment: &[f64]) -> bool
 pub fn antecedent_learn::dr_replay::linear_cate_pointwise_se(spec: antecedent_learn::LearnerSpec, x: antecedent_learn::DesignView<'_>, phi: &[f64], cate: &[f64], rows: core::option::Option<&[usize]>, weights: core::option::Option<&[f64]>) -> core::option::Option<alloc::vec::Vec<f64>>
@@ -1448,6 +1583,12 @@ pub fn antecedent_learn::fit_counts::count_resolved_fits<T>(operation: impl core
 pub fn antecedent_learn::fit_counts::observe_resolved_fits<T>(operation: impl core::ops::function::FnOnce() -> T) -> (T, u64)
 pub fn antecedent_learn::nested_markov_bayesian::fit(counts: &[u64; 16], prior: &antecedent_learn::nested_markov_bayesian::Prior, options: &antecedent_learn::nested_markov_bayesian::Options, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_learn::nested_markov_bayesian::Posterior, antecedent_learn::nested_markov_bayesian::BayesianRefusal>
 pub fn antecedent_learn::nested_markov_bayesian::probabilities(p: &[f64; 11]) -> core::option::Option<[f64; 16]>
+pub fn antecedent_learn::relational::assigned_fold(declaration: &antecedent_learn::relational::RelationalDeclaration, snapshot: &str, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_learn::relational::RelationalFold, antecedent_learn::LearnError>
+pub fn antecedent_learn::relational::cross_fit_fold(declaration: &antecedent_learn::relational::RelationalDeclaration, snapshot: &str, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_learn::relational::RelationalFold, antecedent_learn::LearnError>
+pub fn antecedent_learn::relational::fold_on_path(declaration: &antecedent_learn::relational::RelationalDeclaration, snapshot: &str, path: antecedent_learn::relational::FoldPath, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_learn::relational::RelationalFold, antecedent_learn::LearnError>
+pub fn antecedent_learn::relational::open_fold(declaration: &antecedent_learn::relational::RelationalDeclaration, snapshot: &str, path: antecedent_learn::relational::FoldPath, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_learn::relational::RelationalFold, antecedent_learn::LearnError>
+pub fn antecedent_learn::relational::selected_fold(declaration: &antecedent_learn::relational::RelationalDeclaration, snapshot: &str, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_learn::relational::RelationalFold, antecedent_learn::LearnError>
+pub fn antecedent_learn::relational::weighted_fold(declaration: &antecedent_learn::relational::RelationalDeclaration, snapshot: &str, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_learn::relational::RelationalFold, antecedent_learn::LearnError>
 pub fn antecedent_learn::resolve(spec: antecedent_learn::LearnerSpec) -> core::result::Result<alloc::boxed::Box<dyn antecedent_learn::LearnerFactory>, antecedent_learn::LearnError>
 pub fn antecedent_learn::resolve_for(spec: antecedent_learn::LearnerSpec, task: antecedent_learn::PredictionTask) -> core::result::Result<alloc::boxed::Box<dyn antecedent_learn::LearnerFactory>, antecedent_learn::LearnError>
 pub fn antecedent_learn::resolve_propensity_for(spec: antecedent_learn::LearnerSpec, task: antecedent_learn::PredictionTask, admit_boundary_saturation: bool) -> core::result::Result<alloc::boxed::Box<dyn antecedent_learn::LearnerFactory>, antecedent_learn::LearnError>
@@ -1475,6 +1616,7 @@ pub mod antecedent_learn::posterior_prediction
 pub mod antecedent_learn::prior_regression
 pub mod antecedent_learn::recipes
 pub mod antecedent_learn::recipes::execution
+pub mod antecedent_learn::relational
 pub mod antecedent_learn::ridge
 pub mod antecedent_learn::spec
 pub mod antecedent_learn::transform
@@ -1568,6 +1710,15 @@ pub struct antecedent_learn::recipes::execution::RecipeRun<'a>
 pub struct antecedent_learn::recipes::execution::ScoreEstimate
 pub struct antecedent_learn::recipes::execution::ScoreEstimate has private fields
 pub struct antecedent_learn::recipes::execution::SolveOptions
+pub struct antecedent_learn::relational::ColumnRef
+pub struct antecedent_learn::relational::EntityCutoff
+pub struct antecedent_learn::relational::InformationScope
+pub struct antecedent_learn::relational::RelationalDeclaration
+pub struct antecedent_learn::relational::RelationalFold
+pub struct antecedent_learn::relational::RelationalFold has private fields
+pub struct antecedent_learn::relational::RelationalInput
+pub struct antecedent_learn::relational::RelationalReceipt
+pub struct antecedent_learn::relational::Relationship
 pub struct antecedent_learn::transported_effect::FeatureOverlap
 pub struct antecedent_learn::transported_effect::OverlapAssessment
 pub struct antecedent_learn::transported_effect::SelectionShiftDeclaration
@@ -1754,6 +1905,10 @@ pub variant antecedent_learn::recipes::execution::ExecutionError::ScoreIsNotGrad
 pub variant antecedent_learn::recipes::execution::ExecutionError::Singular { iterations: usize }
 pub variant antecedent_learn::recipes::execution::ExecutionError::TooFewRows { what: &'static str, needed: u64, found: u64 }
 pub variant antecedent_learn::recipes::execution::ExecutionError::ZeroEvidence
+pub variant antecedent_learn::relational::FoldPath::Assigned
+pub variant antecedent_learn::relational::FoldPath::CrossFit
+pub variant antecedent_learn::relational::FoldPath::Selected
+pub variant antecedent_learn::relational::FoldPath::Weighted
 pub variant antecedent_learn::transported_effect::TransportedInference::PointOnly
 pub variant antecedent_learn::transported_effect::TransportedRequest::Interval
 pub variant antecedent_learn::transported_effect::TransportedRequest::Law

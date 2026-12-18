@@ -692,10 +692,13 @@ impl core::cmp::Eq for antecedent_model::sparse_equilibrium::SolverBudgetCode
 impl core::cmp::Eq for antecedent_model::typed_mechanism_transport::ResponseFamily
 impl core::cmp::Ord for antecedent_model::compose::CoherenceKind
 impl core::cmp::Ord for antecedent_model::compose::ContextCoordinate
+impl core::cmp::Ord for antecedent_model::compose::InvarianceDeclaration
 impl core::cmp::Ord for antecedent_model::compose::MechanismFamily
 impl core::cmp::Ord for antecedent_model::compose::MechanismOrigin
 impl core::cmp::Ord for antecedent_model::compose::ParameterId
 impl core::cmp::Ord for antecedent_model::compose::ParameterTerm
+impl core::cmp::Ord for antecedent_model::compose::SelectionDiagramDeclaration
+impl core::cmp::Ord for antecedent_model::compose::SelectionNodeDeclaration
 impl core::cmp::Ord for antecedent_model::compose::UncertaintyMeaning
 impl core::cmp::Ord for antecedent_model::discretized_scm::DiscretizationMethod
 impl core::cmp::Ord for antecedent_model::discretized_scm::InferenceParadigm
@@ -1064,10 +1067,13 @@ impl core::cmp::PartialEq for antecedent_model::typed_mechanism_transport::Typed
 impl core::cmp::PartialEq for antecedent_model::typed_mechanism_transport::TypedFunctionalUncertainty
 impl core::cmp::PartialOrd for antecedent_model::compose::CoherenceKind
 impl core::cmp::PartialOrd for antecedent_model::compose::ContextCoordinate
+impl core::cmp::PartialOrd for antecedent_model::compose::InvarianceDeclaration
 impl core::cmp::PartialOrd for antecedent_model::compose::MechanismFamily
 impl core::cmp::PartialOrd for antecedent_model::compose::MechanismOrigin
 impl core::cmp::PartialOrd for antecedent_model::compose::ParameterId
 impl core::cmp::PartialOrd for antecedent_model::compose::ParameterTerm
+impl core::cmp::PartialOrd for antecedent_model::compose::SelectionDiagramDeclaration
+impl core::cmp::PartialOrd for antecedent_model::compose::SelectionNodeDeclaration
 impl core::cmp::PartialOrd for antecedent_model::compose::UncertaintyMeaning
 impl core::cmp::PartialOrd for antecedent_model::discretized_scm::DiscretizationMethod
 impl core::cmp::PartialOrd for antecedent_model::discretized_scm::InferenceParadigm
@@ -4798,11 +4804,7 @@ pub const antecedent_model::basis::SPLINE_KNOT_QUANTILES: [f64; 3]
 pub const antecedent_model::basis::SPLINE_MIN_DISTINCT: usize
 pub const antecedent_model::compose::COMPOSITION_STREAM_DOMAIN: antecedent_core::execution::rng::StreamDomain
 pub const antecedent_model::compose::COVARIANCE_TOLERANCE: f64
-pub const antecedent_model::compose::MAX_COMPOSED_LATENTS: usize
-pub const antecedent_model::compose::MAX_FINITE_STATES: usize
 pub const antecedent_model::compose::MAX_LEVELS_PER_VARIABLE: usize
-pub const antecedent_model::compose::MAX_PARENTS_PER_MECHANISM: usize
-pub const antecedent_model::compose::MAX_SAMPLE_CELLS: usize
 pub const antecedent_model::compose::MECHANISM_DESCRIPTOR_VERSION: u32
 pub const antecedent_model::cyclic_component::DAG_EQUILIBRIUM_ATTEMPT: &str
 pub const antecedent_model::cyclic_component::SCC_COMPILE_ATTEMPT: &str
@@ -5686,11 +5688,6 @@ pub field antecedent_model::statespace::Innovation::row: usize
 pub field antecedent_model::statespace::Innovation::used: bool
 pub field antecedent_model::statespace::Innovation::value: f64
 pub field antecedent_model::statespace::Innovation::variance: f64
-pub field antecedent_model::statespace::PredictiveScope::evidence: alloc::vec::Vec<antecedent_core::identity::SemanticDigest>
-pub field antecedent_model::statespace::PredictiveScope::mechanism_version: antecedent_core::identity::SemanticDigest
-pub field antecedent_model::statespace::PredictiveScope::population: antecedent_core::identity::SemanticDigest
-pub field antecedent_model::statespace::PredictiveScope::regime: antecedent_stats::result_law::coordinates::Regime
-pub field antecedent_model::statespace::PredictiveScope::units: antecedent_core::identity::SemanticDigest
 pub field antecedent_model::statespace::ScalarConflict::period: usize
 pub field antecedent_model::statespace::ScalarConflict::residual: f64
 pub field antecedent_model::statespace::ScalarConflict::row: usize
@@ -6027,8 +6024,10 @@ pub fn <antecedent_model::compose::stacked::StackedDistribution>::fn candidate_p
 pub fn <antecedent_model::compose::stacked::StackedDistribution>::fn levels(&self) -> &[alloc::string::String]
 pub fn <antecedent_model::compose::stacked::StackedDistribution>::fn probabilities(&self) -> &[f64]
 pub fn <antecedent_model::compose::stacked::StackedDistribution>::fn weight_variance(&self) -> &[f64]
+pub fn <antecedent_model::compose::stacked::StackedFinite>::fn and_evidence(self, evidence: antecedent_stats::result_law::obligation::LawEvidence) -> Self
 pub fn <antecedent_model::compose::stacked::StackedFinite>::fn candidates(&self) -> &[antecedent_model::compose::stacked::Candidate<antecedent_model::compose::ComposedFinite>]
 pub fn <antecedent_model::compose::stacked::StackedFinite>::fn event_probability(&self, interventions: &[(&str, &str)], event: &[(&str, &str)], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_model::compose::stacked::StackedProbability, antecedent_model::compose::stacked::StackedError>
+pub fn <antecedent_model::compose::stacked::StackedFinite>::fn evidence(&self) -> antecedent_stats::result_law::obligation::LawEvidence
 pub fn <antecedent_model::compose::stacked::StackedFinite>::fn fit(candidates: alloc::vec::Vec<antecedent_model::compose::stacked::Candidate<antecedent_model::compose::ComposedFinite>>, validation: &antecedent_model::compose::stacked::FiniteValidationRows, options: &antecedent_model::compose::stacked::StackedFitOptions, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_model::compose::stacked::StackedError>
 pub fn <antecedent_model::compose::stacked::StackedFinite>::fn fit_from_log_densities(candidates: alloc::vec::Vec<antecedent_model::compose::stacked::Candidate<antecedent_model::compose::ComposedFinite>>, input: &antecedent_stats::stacking::StackingInput, options: &antecedent_model::compose::stacked::StackedFitOptions, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_model::compose::stacked::StackedError>
 pub fn <antecedent_model::compose::stacked::StackedFinite>::fn new(candidates: alloc::vec::Vec<antecedent_model::compose::stacked::Candidate<antecedent_model::compose::ComposedFinite>>, weights: antecedent_model::compose::stacked::StackedWeights) -> core::result::Result<Self, antecedent_model::compose::stacked::StackedError>
@@ -6049,10 +6048,12 @@ pub fn <antecedent_model::compose::stacked::StackedFunctionalUncertainty>::fn st
 pub fn <antecedent_model::compose::stacked::StackedFunctionalUncertainty>::fn variance(&self) -> f64
 pub fn <antecedent_model::compose::stacked::StackedFunctionalUncertainty>::fn weight_variance(&self) -> f64
 pub fn <antecedent_model::compose::stacked::StackedFunctionalUncertainty>::fn within_variance(&self) -> f64
+pub fn <antecedent_model::compose::stacked::StackedLinearGaussian>::fn and_evidence(self, evidence: antecedent_stats::result_law::obligation::LawEvidence) -> Self
 pub fn <antecedent_model::compose::stacked::StackedLinearGaussian>::fn candidate_mean_contrasts(&self, contrast: &antecedent_model::compose::MeanContrast) -> core::result::Result<alloc::vec::Vec<f64>, antecedent_model::compose::stacked::StackedError>
 pub fn <antecedent_model::compose::stacked::StackedLinearGaussian>::fn candidates(&self) -> &[antecedent_model::compose::stacked::Candidate<antecedent_model::compose::ComposedLinearGaussian>]
 pub fn <antecedent_model::compose::stacked::StackedLinearGaussian>::fn contrast_interval(&self, contrast: &antecedent_model::compose::MeanContrast, level: f64) -> core::result::Result<(f64, f64), antecedent_model::compose::stacked::StackedError>
 pub fn <antecedent_model::compose::stacked::StackedLinearGaussian>::fn contrast_mixture(&self, contrast: &antecedent_model::compose::MeanContrast) -> core::result::Result<antecedent_model::compose::stacked::NormalMixture, antecedent_model::compose::stacked::StackedError>
+pub fn <antecedent_model::compose::stacked::StackedLinearGaussian>::fn evidence(&self) -> antecedent_stats::result_law::obligation::LawEvidence
 pub fn <antecedent_model::compose::stacked::StackedLinearGaussian>::fn fit(candidates: alloc::vec::Vec<antecedent_model::compose::stacked::Candidate<antecedent_model::compose::ComposedLinearGaussian>>, validation: &antecedent_model::compose::SampleTable, options: &antecedent_model::compose::stacked::StackedFitOptions, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_model::compose::stacked::StackedError>
 pub fn <antecedent_model::compose::stacked::StackedLinearGaussian>::fn fit_from_log_densities(candidates: alloc::vec::Vec<antecedent_model::compose::stacked::Candidate<antecedent_model::compose::ComposedLinearGaussian>>, input: &antecedent_stats::stacking::StackingInput, options: &antecedent_model::compose::stacked::StackedFitOptions, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_model::compose::stacked::StackedError>
 pub fn <antecedent_model::compose::stacked::StackedLinearGaussian>::fn mean_contrast_uncertainty(&self, contrast: &antecedent_model::compose::MeanContrast, dependence: antecedent_model::compose::stacked::CandidateDependence) -> core::result::Result<antecedent_model::compose::stacked::StackedFunctionalUncertainty, antecedent_model::compose::stacked::StackedError>
@@ -6561,6 +6562,9 @@ pub fn <antecedent_model::statespace::PredictiveLaw>::fn n_missing(&self) -> usi
 pub fn <antecedent_model::statespace::PredictiveLaw>::fn n_used(&self) -> usize
 pub fn <antecedent_model::statespace::PredictiveLaw>::fn n_zero_information(&self) -> usize
 pub fn <antecedent_model::statespace::PredictiveLaw>::fn names(&self) -> &[alloc::string::String]
+pub fn <antecedent_model::statespace::PredictiveLaw>::fn with_obligations(self, obligations: impl core::iter::traits::collect::IntoIterator<Item = antecedent_stats::result_law::obligation::ObligationRef>) -> Self
+pub fn <antecedent_model::statespace::PredictiveScope>::fn from_coordinates(coordinates: &antecedent_stats::result_law::coordinates::QuantityCoordinates, mechanism_version: antecedent_core::identity::SemanticDigest, evidence: alloc::vec::Vec<antecedent_core::identity::SemanticDigest>) -> Self
+pub fn <antecedent_model::statespace::PredictiveScope>::fn write_identity(&self, writer: &mut antecedent_core::identity::CanonicalWriter)
 pub fn <antecedent_model::statespace::ReplayOutput>::fn observations(&self) -> &[f64]
 pub fn <antecedent_model::statespace::ReplayOutput>::fn state_dim(&self) -> usize
 pub fn <antecedent_model::statespace::ReplayOutput>::fn states(&self) -> &[f64]
@@ -6638,6 +6642,7 @@ pub fn antecedent_model::compose::coherence::is_positive_semidefinite(matrix: &[
 pub fn antecedent_model::compose::coherence::parameter_layout(spec: &antecedent_model::compose::ComposedModelSpec) -> alloc::vec::Vec<antecedent_model::compose::ParameterId>
 pub fn antecedent_model::compose::coherence::parameter_terms(descriptor: &antecedent_model::compose::MechanismDescriptor) -> alloc::vec::Vec<antecedent_model::compose::ParameterTerm>
 pub fn antecedent_model::compose::coherence::uncertainty_findings(spec: &antecedent_model::compose::ComposedModelSpec) -> alloc::vec::Vec<antecedent_model::compose::CoherenceFinding>
+pub fn antecedent_model::compose::descriptor::max_finite_states() -> usize
 pub fn antecedent_model::compose::gaussian_linear::condition_draws_on_intervals(law: &antecedent_stats::result_law::draws::DrawsLaw, evidence: &antecedent_model::aggregate::AggregateOperator, bounds: &[(f64, f64)], targets: &antecedent_model::aggregate::AggregateOperator, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_model::compose::gaussian_linear::WeightedDraws, antecedent_model::compose::gaussian_linear::LinearConditioningError>
 pub fn antecedent_model::compose::gaussian_linear::condition_draws_on_values(law: &antecedent_stats::result_law::draws::DrawsLaw, evidence: &antecedent_model::aggregate::AggregateOperator, values: &[f64], noise_variance: &[f64], targets: &antecedent_model::aggregate::AggregateOperator, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_model::compose::gaussian_linear::WeightedDraws, antecedent_model::compose::gaussian_linear::LinearConditioningError>
 pub fn antecedent_model::compose::gaussian_linear::condition_gaussian_linear(base: &antecedent_stats::result_law::ResultLaw, declaration: &antecedent_stats::result_law::declaration::LawDeclaration, functionals: &antecedent_model::aggregate::AggregateOperator, values: &[f64], noise_variance: core::option::Option<&[f64]>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_model::compose::gaussian_linear::LinearConditioned, antecedent_model::compose::gaussian_linear::LinearConditioningError>
@@ -6655,6 +6660,7 @@ pub fn antecedent_model::compose::stacked::linear_gaussian_held_out_log_density(
 pub fn antecedent_model::compose::stacked::linear_gaussian_held_out_log_density_under(model: &antecedent_model::compose::ComposedLinearGaussian, rows: &antecedent_model::compose::SampleTable, regimes: &[alloc::vec::Vec<(alloc::string::String, f64)>], label: &str, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<alloc::vec::Vec<f64>, antecedent_model::compose::stacked::StackedError>
 pub fn antecedent_model::compose::stacked::linear_gaussian_log_density_matrix(candidates: &[antecedent_model::compose::stacked::Candidate<antecedent_model::compose::ComposedLinearGaussian>], rows: &antecedent_model::compose::SampleTable, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_stats::stacking::StackingInput, antecedent_model::compose::stacked::StackedError>
 pub fn antecedent_model::compose::stacked::linear_gaussian_log_density_matrix_under(candidates: &[antecedent_model::compose::stacked::Candidate<antecedent_model::compose::ComposedLinearGaussian>], rows: &antecedent_model::compose::SampleTable, regimes: &[alloc::vec::Vec<(alloc::string::String, f64)>], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_stats::stacking::StackingInput, antecedent_model::compose::stacked::StackedError>
+pub fn antecedent_model::compose::stacked::mechanisms_law_evidence(mechanisms: &[antecedent_model::compose::MechanismDescriptor]) -> antecedent_stats::result_law::obligation::LawEvidence
 pub fn antecedent_model::compose::uncertainty::assemble_parameter_covariance(spec: &antecedent_model::compose::ComposedModelSpec) -> core::result::Result<antecedent_model::compose::uncertainty::ParameterCovariance, alloc::vec::Vec<antecedent_model::compose::CoherenceFinding>>
 pub fn antecedent_model::cyclic_world::equilibrium_actions(model: &antecedent_model::nonlinear_equilibrium::EquilibriumModel, resolved: &antecedent_model::cyclic_world::ResolvedCyclicWorld) -> core::result::Result<alloc::vec::Vec<antecedent_model::cyclic_actions::EquilibriumAction>, antecedent_model::cyclic_world::CyclicInterventionRefusal>
 pub fn antecedent_model::cyclic_world::evaluate_continuous_time_world(spec: &antecedent_model::cyclic_world::ContinuousTimeSpecification, request: &antecedent_model::cyclic_world::CyclicWorldRequest, policy: antecedent_model::continuous_cyclic::OdePolicy, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_model::cyclic_world::CyclicWorldResult, antecedent_model::cyclic_world::CyclicInterventionRefusal>
@@ -7198,6 +7204,7 @@ pub struct antecedent_model::statespace::Overlay has private fields
 pub struct antecedent_model::statespace::PredictiveLaw
 pub struct antecedent_model::statespace::PredictiveLaw has private fields
 pub struct antecedent_model::statespace::PredictiveScope
+pub struct antecedent_model::statespace::PredictiveScope has private fields
 pub struct antecedent_model::statespace::ReplayOutput
 pub struct antecedent_model::statespace::ReplayOutput has private fields
 pub struct antecedent_model::statespace::ScalarConflict
@@ -7276,11 +7283,8 @@ pub use antecedent_model::compose::descriptor::CrossCovarianceBlock = antecedent
 pub use antecedent_model::compose::descriptor::Domain = antecedent_model::compose::Domain
 pub use antecedent_model::compose::descriptor::InvarianceDeclaration = antecedent_model::compose::InvarianceDeclaration
 pub use antecedent_model::compose::descriptor::LatentDependence = antecedent_model::compose::LatentDependence
-pub use antecedent_model::compose::descriptor::MAX_COMPOSED_LATENTS = antecedent_model::compose::MAX_COMPOSED_LATENTS
 pub use antecedent_model::compose::descriptor::MAX_COMPOSED_MECHANISMS = antecedent_model::compose::MAX_COMPOSED_MECHANISMS
-pub use antecedent_model::compose::descriptor::MAX_FINITE_STATES = antecedent_model::compose::MAX_FINITE_STATES
 pub use antecedent_model::compose::descriptor::MAX_LEVELS_PER_VARIABLE = antecedent_model::compose::MAX_LEVELS_PER_VARIABLE
-pub use antecedent_model::compose::descriptor::MAX_PARENTS_PER_MECHANISM = antecedent_model::compose::MAX_PARENTS_PER_MECHANISM
 pub use antecedent_model::compose::descriptor::MECHANISM_DESCRIPTOR_VERSION = antecedent_model::compose::MECHANISM_DESCRIPTOR_VERSION
 pub use antecedent_model::compose::descriptor::MechanismContext = antecedent_model::compose::MechanismContext
 pub use antecedent_model::compose::descriptor::MechanismDescriptor = antecedent_model::compose::MechanismDescriptor
@@ -7306,6 +7310,7 @@ pub use antecedent_model::compose::gaussian::JointGaussian = antecedent_model::c
 pub use antecedent_model::compose::gaussian::MeanContrast = antecedent_model::compose::MeanContrast
 pub use antecedent_model::compose::gaussian::SampleTable = antecedent_model::compose::SampleTable
 pub use antecedent_model::compose::is_positive_semidefinite = antecedent_model::compose::coherence::is_positive_semidefinite
+pub use antecedent_model::compose::max_finite_states = antecedent_model::compose::descriptor::max_finite_states
 pub use antecedent_model::compose::parameter_layout = antecedent_model::compose::coherence::parameter_layout
 pub use antecedent_model::compose::parameter_terms = antecedent_model::compose::coherence::parameter_terms
 pub use antecedent_model::compose::tabular::ComposedFinite = antecedent_model::compose::ComposedFinite

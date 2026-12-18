@@ -969,6 +969,7 @@ pub fn <antecedent_graph::Dag>::fn directed_edge_pairs_sorted(&self) -> alloc::v
 pub fn <antecedent_graph::Dag>::fn directed_paths_with_budget(&self, from: antecedent_graph::DenseNodeId, to: antecedent_graph::DenseNodeId, max_paths: usize, max_len: usize) -> core::result::Result<(alloc::vec::Vec<alloc::vec::Vec<antecedent_graph::DenseNodeId>>, bool), antecedent_graph::GraphError>
 pub fn <antecedent_graph::Dag>::fn edges(&self) -> impl core::iter::traits::iterator::Iterator<Item = antecedent_graph::MarkedEdge> + '_
 pub fn <antecedent_graph::Dag>::fn empty() -> Self
+pub fn <antecedent_graph::Dag>::fn from_indexed_edges(node_count: u32, edges: &[(antecedent_graph::DenseNodeId, antecedent_graph::DenseNodeId)]) -> core::result::Result<Self, antecedent_graph::GraphError>
 pub fn <antecedent_graph::Dag>::fn from_named_edges(schema: &antecedent_core::schema::CausalSchema, edges: &[(&str, &str)]) -> core::result::Result<Self, antecedent_graph::GraphError>
 pub fn <antecedent_graph::Dag>::fn from_nodes<const N: usize>(nodes: &[antecedent_core::node::NodeRef; N]) -> core::result::Result<Self, antecedent_graph::GraphError>
 pub fn <antecedent_graph::Dag>::fn from_unfolding(indexer: &antecedent_core::temporal::TemporalIndexer) -> core::result::Result<antecedent_graph::AdmittedUnfoldedTemporalGraph, antecedent_graph::GraphError>

@@ -53,6 +53,8 @@
 #[deprecated(since = "3.1.0")] pub fn antecedent_design::preference_decision::evaluate_preference_contract_on_means_with_context(contract: &antecedent_design::preference_contract::PreferenceContract, source: &antecedent_design::decision_eval::MeanSource, measure: core::option::Option<&antecedent_design::preference_decision::PreferenceMeasure>, options: antecedent_design::preference_decision::PreferenceDecisionOptions, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_design::preference_decision::PreferenceDecisionResult, antecedent_design::preference_decision::PreferenceDecisionError>
 #[deprecated(since = "3.1.0")] pub fn antecedent_design::preference_decision::evaluate_preference_structural_with_context(contract: &antecedent_design::preference_contract::PreferenceContract, atoms: &[antecedent_design::decision_structural::StructuralAtom], measure: core::option::Option<&antecedent_design::preference_decision::PreferenceMeasure>, options: antecedent_design::preference_decision::PreferenceDecisionOptions, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_design::preference_decision::StructuralPreferenceResult, antecedent_design::preference_decision::PreferenceDecisionError>
 #[deprecated(since = "3.1.0")] pub fn antecedent_design::winning_design::project_ranking_wire(wire: &antecedent_design::design_ranking_artifact::DesignRankingArtifactWire) -> core::result::Result<antecedent_design::winning_design::WinningDesignDeclaration, antecedent_design::winning_design::WinningDesignError>
+#[doc(hidden)] pub const antecedent_design::composition_bundle::DIGEST_CURRENT: antecedent_design::composition_bundle::DigestMode
+#[doc(hidden)] pub enum antecedent_design::repair_artifact::Rebuilt
 #[doc(hidden)] pub fn <antecedent_design::DesignRanker>::fn rank_kernel<S, A, O>(&self, objective: &S, candidates: &[antecedent_design::CandidateDesign], ctx_eval: &antecedent_design::DesignEvaluationContext<'_, A, O>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_design::ScoredDesignRanking, antecedent_design::DesignError> where A: core::clone::Clone + core::marker::Sync, O: core::clone::Clone + core::marker::Sync, S: antecedent_design::ObjectiveScorer + core::marker::Sync
 #[doc(hidden)] pub fn <antecedent_design::FrontDoorRepairFamily>::fn check_regimes_kernel(&self, regimes: &[antecedent_core::query::transport_catalog::EvidenceRegime], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_design::FamilyVerdict, antecedent_design::repair::RepairCancelled>
 #[doc(hidden)] pub fn <antecedent_design::HedgeRepairFamily>::fn check_regimes_kernel(&self, regimes: &[antecedent_core::query::transport_catalog::EvidenceRegime], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_design::FamilyVerdict, antecedent_design::repair::RepairCancelled>
@@ -79,10 +81,15 @@
 #[doc(hidden)] pub fn <antecedent_design::decision_robust_artifact::RobustResultArtifact>::fn with_method_provenance(self, provenance: antecedent_io_core::method_provenance::MethodProvenanceWire) -> Self
 #[doc(hidden)] pub fn <antecedent_design::intervention_schedule_decision::PreparedIntegratedScheduleDecision>::fn execute_kernel(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_design::intervention_schedule_decision::IntegratedScheduleDecision, antecedent_design::intervention_schedule_decision::ScheduleDecisionError>
 #[doc(hidden)] pub fn <antecedent_design::preference_artifact::PreferenceDecisionArtifact>::fn evaluate_with_context_kernel(contract: antecedent_design::preference_contract::PreferenceContract, source: &antecedent_io_core::distribution_artifact::DistributionArtifact, measure: core::option::Option<antecedent_design::preference_decision::PreferenceMeasure>, options: antecedent_design::preference_evaluation::PreferenceEvaluationOptions, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_design::preference_artifact::PreferenceArtifactError>
+#[doc(hidden)] pub fn <antecedent_design::preference_choice_model::Context<'_>>::fn for_identity(model: &antecedent_design::preference_model::ValueModel, options: antecedent_design::preference_choice_model::ChoiceModelOptions, model_identity: impl core::convert::Into<alloc::string::String>, records_digest: impl core::convert::Into<alloc::string::String>) -> antecedent_design::preference_choice_model::Context<'_>
+#[doc(hidden)] pub fn <antecedent_design::preference_choice_model::Context<'_>>::fn identity(&self, decider: core::option::Option<&str>, kind: antecedent_design::preference_choice_model::CovarianceKind) -> alloc::string::String
+#[doc(hidden)] pub fn <antecedent_design::repair_artifact::Rebuilt>::fn family(&self) -> &dyn antecedent_design::RepairFamily
 #[doc(hidden)] pub fn <antecedent_design::sequential_evaluation::FiniteSequentialModel>::fn identity_hex_v1(&self) -> alloc::string::String
 #[doc(hidden)] pub fn <antecedent_design::sequential_evaluation_artifact::SequentialEvaluationArtifact>::fn new_kernel(model: &antecedent_design::sequential_evaluation::FiniteSequentialModel, policy: &antecedent_design::sequential_evaluation::ContingentPolicy, off_policy: core::option::Option<&antecedent_design::sequential_evaluation_artifact::OffPolicyInput>, rollout: core::option::Option<antecedent_design::sequential_evaluation::RolloutConfig>, limits: antecedent_design::sequential_evaluation::EvaluationLimits, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::error::IoError>
 #[doc(hidden)] pub fn <antecedent_design::source_evidence::SourceEvidence>::fn original_consumption(&self) -> core::result::Result<&antecedent_io_core::contract_section::AnalysisResultConsumption, antecedent_design::source_evidence::SourceEvidenceError>
+#[doc(hidden)] pub fn antecedent_design::adaptive_policy_search::record_identity(problem: [u8; 32], source: &str, families: &[antecedent_design::adaptive_policy_search::FamilySearchResult]) -> [u8; 32]
 #[doc(hidden)] pub fn antecedent_design::cohort_decision_input::cohort_mean_binding(source: &antecedent_io_core::cohort_decision::CohortDecisionSource) -> alloc::string::String
+#[doc(hidden)] pub fn antecedent_design::composition_bundle::node_digest(node: &antecedent_design::composition_bundle::BundleNode, mode: antecedent_design::composition_bundle::DigestMode) -> alloc::string::String
 #[doc(hidden)] pub fn antecedent_design::composition_verifiers::consume_ledger_for_bundle(bytes: &[u8], expected: core::option::Option<&str>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::evidence_ledger_artifact::EvidenceLedgerArtifact, antecedent_design::composition_bundle::NodeFailure>
 #[doc(hidden)] pub fn antecedent_design::composition_verifiers::coordinate_id(quantity: &antecedent_io_core::quantity_wire::ScientificQuantityWire) -> alloc::string::String
 #[doc(hidden)] pub fn antecedent_design::composition_verifiers::describe_checked_distribution(artifact: &antecedent_io_core::distribution_artifact::DistributionArtifact) -> core::result::Result<antecedent_design::composition_verifiers::ArtifactDescription, antecedent_design::composition_bundle::NodeFailure>
@@ -90,9 +97,21 @@
 #[doc(hidden)] pub fn antecedent_design::composition_verifiers::register_standard_verifiers(consumer: antecedent_design::composition_bundle::BundleConsumer) -> antecedent_design::composition_bundle::BundleConsumer
 #[doc(hidden)] pub fn antecedent_design::composition_verifiers::require_compact_model_refit_inputs(bytes: &[u8]) -> core::result::Result<(), antecedent_design::composition_bundle::NodeFailure>
 #[doc(hidden)] pub fn antecedent_design::decision_artifact::bound_mean_result_to_bytes(result: &antecedent_design::decision_eval::DecisionResult, source_binding: &str, artifact_id: &str) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::error::IoError>
+#[doc(hidden)] pub fn antecedent_design::decision_robust_artifact::result_wire(result: &antecedent_design::decision_robustness::RobustDecisionResult) -> antecedent_design::decision_robust_artifact::ResultWire
+#[doc(hidden)] pub fn antecedent_design::design_ranking_artifact::check_signal(candidate: &antecedent_design::design_ranking_artifact::EvsiCandidateWire) -> core::result::Result<(antecedent_design::signal::SignalTrustLabel, antecedent_design::signal::SignalUpdateMode), antecedent_design::design_ranking_artifact::DesignRankingArtifactError>
+#[doc(hidden)] pub fn antecedent_design::design_ranking_artifact::rebuild_ranking(wire: &antecedent_design::design_ranking_artifact::DesignRankingArtifactWire) -> core::result::Result<antecedent_design::ranking::RankingRecord, antecedent_design::design_ranking_artifact::DesignRankingArtifactError>
+#[doc(hidden)] pub fn antecedent_design::design_ranking_artifact::request_wire(request: &antecedent_design::signal::SignalRequest) -> antecedent_design::design_ranking_artifact::SignalRequestWire
+#[doc(hidden)] pub fn antecedent_design::inverse_forward_source::combined_identity(response: &antecedent_design::inverse_forward_source::ComposedResponse) -> alloc::string::String
 #[doc(hidden)] pub fn antecedent_design::inverse_query_artifact::decode_parts(bytes: &[u8]) -> core::result::Result<(antecedent_design::inverse_query_artifact::InverseQueryMeta, alloc::vec::Vec<u8>, alloc::vec::Vec<u8>), antecedent_io_core::error::IoError>
 #[doc(hidden)] pub fn antecedent_design::inverse_query_artifact::encode_parts(meta: &antecedent_design::inverse_query_artifact::InverseQueryMeta, contract: &[u8], data: &[u8], artifact_id: &str) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::error::IoError>
 #[doc(hidden)] pub fn antecedent_design::law_vocabulary::declare_law(law: antecedent_stats::result_law::ResultLaw, names: &[antecedent_contract::quantity::ScientificQuantity], reading: antecedent_stats::result_law::reading::Reading, subject: antecedent_stats::result_law::reading::Subject, basis: antecedent_stats::result_law::reading::Basis, evidence: antecedent_stats::result_law::obligation::LawEvidence) -> core::result::Result<antecedent_stats::result_law::declared::DeclaredLaw, antecedent_design::law_vocabulary::DeclareLawError>
+#[doc(hidden)] pub fn antecedent_design::preference_model::encode_value_relation(relation: &antecedent_design::preference_model::ValueRelation) -> [u8; 32]
+#[doc(hidden)] pub fn antecedent_design::prior_signal::combine(sources: &[&antecedent_design::prior_signal::PriorSourceInput], request: &antecedent_design::prior_signal::PriorSignalRequest, observations_checked: usize) -> (alloc::vec::Vec<f64>, antecedent_design::prior_signal::PriorSignalDiagnostics)
+#[doc(hidden)] pub fn antecedent_design::proposal_receipt::derive_receipt(repair: &antecedent_design::RepairReportArtifact, ranking: &antecedent_design::design_ranking_artifact::DesignRankingArtifactWire, id: &str) -> core::result::Result<antecedent_design::proposal_receipt::ProposalReceipt, antecedent_design::proposal_receipt::ProposalReceiptError>
+#[doc(hidden)] pub fn antecedent_design::proposal_receipt::snapshots_of(scored: &antecedent_design::design_ranking_artifact::EvsiCandidateWire) -> alloc::vec::Vec<alloc::string::String>
+#[doc(hidden)] pub fn antecedent_design::proposal_receipt::sorted(values: &[alloc::string::String]) -> alloc::vec::Vec<alloc::string::String>
+#[doc(hidden)] pub fn antecedent_design::repair::prepare<'a>(candidates: &'a [antecedent_design::DurableStudyCandidate], obligations: &[antecedent_contract::evidence_obligation::EvidenceObligation]) -> (alloc::vec::Vec<(alloc::sync::Arc<str>, &'a antecedent_design::DurableStudyCandidate)>, alloc::vec::Vec<antecedent_design::RepairOutcome>)
+#[doc(hidden)] pub fn antecedent_design::repair_artifact::rebuild(artifact: &antecedent_design::RepairReportArtifact, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_design::repair_artifact::Rebuilt, antecedent_design::RepairArtifactError>
 #[doc(hidden)] pub fn antecedent_design::sequential_evaluation::advance_rollout_policy(model: &antecedent_design::sequential_evaluation::FiniteSequentialModel, policy: &antecedent_design::sequential_evaluation::ContingentPolicy, config: antecedent_design::sequential_evaluation::RolloutConfig, units: &[u64], ctx: &antecedent_core::execution::context::ExecutionContext, finished: impl core::ops::function::FnMut(u64, f64) -> antecedent_design::sequential_evaluation::SequentialResult<()>) -> antecedent_design::sequential_evaluation::SequentialResult<()>
 #[doc(hidden)] pub fn antecedent_design::sequential_evaluation::reduce_rollout_policy(model: &antecedent_design::sequential_evaluation::FiniteSequentialModel, policy: &antecedent_design::sequential_evaluation::ContingentPolicy, config: antecedent_design::sequential_evaluation::RolloutConfig, utilities: alloc::vec::Vec<f64>, ctx: &antecedent_core::execution::context::ExecutionContext) -> antecedent_design::sequential_evaluation::SequentialResult<antecedent_design::sequential_evaluation::RolloutEstimate>
 #[doc(hidden)] pub fn antecedent_design::sequential_evaluation_artifact::model_from_wire_body(wire: &antecedent_design::sequential_evaluation_artifact::ModelWire) -> core::result::Result<antecedent_design::sequential_evaluation::FiniteSequentialModel, antecedent_io_core::error::IoError>
@@ -101,6 +120,9 @@
 #[doc(hidden)] pub fn antecedent_design::sequential_evaluation_artifact::policy_to_wire(policy: &antecedent_design::sequential_evaluation::ContingentPolicy) -> antecedent_design::sequential_evaluation_artifact::PolicyWire
 #[doc(hidden)] pub fn antecedent_design::sequential_evaluation_artifact::trajectories_from_wire(wire: &[antecedent_design::sequential_evaluation_artifact::TrajectoryWire]) -> core::result::Result<alloc::vec::Vec<antecedent_design::sequential_evaluation::LoggedTrajectory>, antecedent_io_core::error::IoError>
 #[doc(hidden)] pub fn antecedent_design::sequential_evaluation_artifact::trajectories_to_wire(log: &[antecedent_design::sequential_evaluation::LoggedTrajectory]) -> alloc::vec::Vec<antecedent_design::sequential_evaluation_artifact::TrajectoryWire>
+#[doc(hidden)] pub struct antecedent_design::composition_bundle::DigestMode
+#[doc(hidden)] pub struct antecedent_design::decision_robust_artifact::ResultWire
+#[doc(hidden)] pub struct antecedent_design::preference_choice_model::Context<'a>
 #[non_exhaustive] pub enum antecedent_design::DesignError
 #[non_exhaustive] pub enum antecedent_design::FailureRoute
 #[non_exhaustive] pub enum antecedent_design::FamilyVerdict
@@ -434,6 +456,7 @@ impl core::clone::Clone for antecedent_design::composition_bundle::ClaimLabel
 impl core::clone::Clone for antecedent_design::composition_bundle::CompositionBundle
 impl core::clone::Clone for antecedent_design::composition_bundle::ConsumedBundle
 impl core::clone::Clone for antecedent_design::composition_bundle::ConsumedNode
+impl core::clone::Clone for antecedent_design::composition_bundle::DigestMode
 impl core::clone::Clone for antecedent_design::composition_bundle::EvidenceRelationship
 impl core::clone::Clone for antecedent_design::composition_bundle::NodeFailure
 impl core::clone::Clone for antecedent_design::composition_bundle::NodeKind
@@ -644,6 +667,7 @@ impl core::clone::Clone for antecedent_design::decision_robust_artifact::Externa
 impl core::clone::Clone for antecedent_design::decision_robust_artifact::ExternalTrustLimit
 impl core::clone::Clone for antecedent_design::decision_robust_artifact::JointScenarioCarrier
 impl core::clone::Clone for antecedent_design::decision_robust_artifact::ReplayReceipt
+impl core::clone::Clone for antecedent_design::decision_robust_artifact::ResultWire
 impl core::clone::Clone for antecedent_design::decision_robust_artifact::RobustResultArtifact
 impl core::clone::Clone for antecedent_design::decision_robust_artifact::ScenarioDecision
 impl core::clone::Clone for antecedent_design::decision_robustness::ActionRobustness
@@ -1236,6 +1260,7 @@ impl core::cmp::Eq for antecedent_design::composition_bundle::BundleError
 impl core::cmp::Eq for antecedent_design::composition_bundle::BundleLimits
 impl core::cmp::Eq for antecedent_design::composition_bundle::BundleStage
 impl core::cmp::Eq for antecedent_design::composition_bundle::ClaimLabel
+impl core::cmp::Eq for antecedent_design::composition_bundle::DigestMode
 impl core::cmp::Eq for antecedent_design::composition_bundle::EvidenceRelationship
 impl core::cmp::Eq for antecedent_design::composition_bundle::NodeFailure
 impl core::cmp::Eq for antecedent_design::composition_bundle::NodeKind
@@ -1691,6 +1716,7 @@ impl core::cmp::PartialEq for antecedent_design::composition_bundle::ClaimLabel
 impl core::cmp::PartialEq for antecedent_design::composition_bundle::CompositionBundle
 impl core::cmp::PartialEq for antecedent_design::composition_bundle::ConsumedBundle
 impl core::cmp::PartialEq for antecedent_design::composition_bundle::ConsumedNode
+impl core::cmp::PartialEq for antecedent_design::composition_bundle::DigestMode
 impl core::cmp::PartialEq for antecedent_design::composition_bundle::EvidenceRelationship
 impl core::cmp::PartialEq for antecedent_design::composition_bundle::NodeFailure
 impl core::cmp::PartialEq for antecedent_design::composition_bundle::NodeKind
@@ -1878,6 +1904,7 @@ impl core::cmp::PartialEq for antecedent_design::decision_robust_artifact::Admis
 impl core::cmp::PartialEq for antecedent_design::decision_robust_artifact::ExternalCallbackReceipt
 impl core::cmp::PartialEq for antecedent_design::decision_robust_artifact::ExternalTrustLimit
 impl core::cmp::PartialEq for antecedent_design::decision_robust_artifact::ReplayReceipt
+impl core::cmp::PartialEq for antecedent_design::decision_robust_artifact::ResultWire
 impl core::cmp::PartialEq for antecedent_design::decision_robust_artifact::RobustResultArtifact
 impl core::cmp::PartialEq for antecedent_design::decision_robustness::ActionRobustness
 impl core::cmp::PartialEq for antecedent_design::decision_robustness::AtomSupport
@@ -2726,6 +2753,7 @@ impl core::fmt::Debug for antecedent_design::composition_bundle::ClaimLabel
 impl core::fmt::Debug for antecedent_design::composition_bundle::CompositionBundle
 impl core::fmt::Debug for antecedent_design::composition_bundle::ConsumedBundle
 impl core::fmt::Debug for antecedent_design::composition_bundle::ConsumedNode
+impl core::fmt::Debug for antecedent_design::composition_bundle::DigestMode
 impl core::fmt::Debug for antecedent_design::composition_bundle::EvidenceRelationship
 impl core::fmt::Debug for antecedent_design::composition_bundle::NodeFailure
 impl core::fmt::Debug for antecedent_design::composition_bundle::NodeKind
@@ -2936,6 +2964,7 @@ impl core::fmt::Debug for antecedent_design::decision_robust_artifact::ExternalC
 impl core::fmt::Debug for antecedent_design::decision_robust_artifact::ExternalTrustLimit
 impl core::fmt::Debug for antecedent_design::decision_robust_artifact::JointScenarioCarrier
 impl core::fmt::Debug for antecedent_design::decision_robust_artifact::ReplayReceipt
+impl core::fmt::Debug for antecedent_design::decision_robust_artifact::ResultWire
 impl core::fmt::Debug for antecedent_design::decision_robust_artifact::RobustResultArtifact
 impl core::fmt::Debug for antecedent_design::decision_robust_artifact::ScenarioDecision
 impl core::fmt::Debug for antecedent_design::decision_robustness::ActionRobustness
@@ -3590,6 +3619,7 @@ impl core::marker::Copy for antecedent_design::composition_boundary::Unsupported
 impl core::marker::Copy for antecedent_design::composition_bundle::BundleLimits
 impl core::marker::Copy for antecedent_design::composition_bundle::BundleStage
 impl core::marker::Copy for antecedent_design::composition_bundle::ClaimLabel
+impl core::marker::Copy for antecedent_design::composition_bundle::DigestMode
 impl core::marker::Copy for antecedent_design::composition_bundle::EvidenceRelationship
 impl core::marker::Copy for antecedent_design::composition_bundle::NodeKind
 impl core::marker::Copy for antecedent_design::composition_verifiers::CompactFittedEffectModelVerifier
@@ -5850,6 +5880,7 @@ impl core::marker::StructuralPartialEq for antecedent_design::composition_bundle
 impl core::marker::StructuralPartialEq for antecedent_design::composition_bundle::CompositionBundle
 impl core::marker::StructuralPartialEq for antecedent_design::composition_bundle::ConsumedBundle
 impl core::marker::StructuralPartialEq for antecedent_design::composition_bundle::ConsumedNode
+impl core::marker::StructuralPartialEq for antecedent_design::composition_bundle::DigestMode
 impl core::marker::StructuralPartialEq for antecedent_design::composition_bundle::EvidenceRelationship
 impl core::marker::StructuralPartialEq for antecedent_design::composition_bundle::NodeFailure
 impl core::marker::StructuralPartialEq for antecedent_design::composition_bundle::NodeKind
@@ -6036,6 +6067,7 @@ impl core::marker::StructuralPartialEq for antecedent_design::decision_robust_ar
 impl core::marker::StructuralPartialEq for antecedent_design::decision_robust_artifact::ExternalCallbackReceipt
 impl core::marker::StructuralPartialEq for antecedent_design::decision_robust_artifact::ExternalTrustLimit
 impl core::marker::StructuralPartialEq for antecedent_design::decision_robust_artifact::ReplayReceipt
+impl core::marker::StructuralPartialEq for antecedent_design::decision_robust_artifact::ResultWire
 impl core::marker::StructuralPartialEq for antecedent_design::decision_robustness::ActionRobustness
 impl core::marker::StructuralPartialEq for antecedent_design::decision_robustness::AtomSupport
 impl core::marker::StructuralPartialEq for antecedent_design::decision_robustness::ClaimProfile
@@ -10309,6 +10341,7 @@ impl serde_core::ser::Serialize for antecedent_design::decision_reliability::Val
 impl serde_core::ser::Serialize for antecedent_design::decision_reliability::ValueLabel
 impl serde_core::ser::Serialize for antecedent_design::decision_reliability::WinnersCurseBound
 impl serde_core::ser::Serialize for antecedent_design::decision_reliability::WithinStreamDependence
+impl serde_core::ser::Serialize for antecedent_design::decision_robust_artifact::ResultWire
 impl serde_core::ser::Serialize for antecedent_design::decision_transported_source::TransportReceipt
 impl serde_core::ser::Serialize for antecedent_design::decision_transported_source::TransportedRepresentation
 impl serde_core::ser::Serialize for antecedent_design::decision_transported_source::TransportedRoute
@@ -10472,6 +10505,8 @@ impl<'a> core::clone::Clone for antecedent_design::RepairFamilyRef<'a>
 impl<'a> core::clone::Clone for antecedent_design::adaptive_trial_transport::AdaptiveTransportRequest<'a>
 impl<'a> core::clone::Clone for antecedent_design::composition_bundle::UpstreamNode<'a>
 impl<'a> core::clone::Clone for antecedent_design::evsi::EvsiEvidence<'a>
+impl<'a> core::clone::Clone for antecedent_design::law_demand::ActionPort<'a>
+impl<'a> core::clone::Clone for antecedent_design::law_demand::OutcomeEvidence<'a>
 impl<'a> core::clone::Clone for antecedent_design::program_search::ProgramSearchSource<'a>
 impl<'a> core::clone::Clone for antecedent_design::temporal_policy_transport::TemporalPolicyRequest<'a>
 impl<'a> core::clone::Clone for antecedent_design::transported_policy::TransportedPolicyRequest<'a>
@@ -10484,6 +10519,8 @@ impl<'a> core::fmt::Debug for antecedent_design::ObjectiveChannel<'a>
 impl<'a> core::fmt::Debug for antecedent_design::RepairFamilyRef<'a>
 impl<'a> core::fmt::Debug for antecedent_design::adaptive_trial_transport::AdaptiveTransportRequest<'a>
 impl<'a> core::fmt::Debug for antecedent_design::composition_bundle::UpstreamNode<'a>
+impl<'a> core::fmt::Debug for antecedent_design::law_demand::ActionPort<'a>
+impl<'a> core::fmt::Debug for antecedent_design::law_demand::OutcomeEvidence<'a>
 impl<'a> core::fmt::Debug for antecedent_design::temporal_policy_transport::TemporalPolicyRequest<'a>
 impl<'a> core::fmt::Debug for antecedent_design::transported_policy::TransportedPolicyRequest<'a>
 impl<'a> core::fmt::Debug for antecedent_design::winning_design::StoredDesignRow<'a>
@@ -10493,6 +10530,8 @@ impl<'a> core::marker::Copy for antecedent_design::RepairFamilyRef<'a>
 impl<'a> core::marker::Copy for antecedent_design::adaptive_trial_transport::AdaptiveTransportRequest<'a>
 impl<'a> core::marker::Copy for antecedent_design::composition_bundle::UpstreamNode<'a>
 impl<'a> core::marker::Copy for antecedent_design::evsi::EvsiEvidence<'a>
+impl<'a> core::marker::Copy for antecedent_design::law_demand::ActionPort<'a>
+impl<'a> core::marker::Copy for antecedent_design::law_demand::OutcomeEvidence<'a>
 impl<'a> core::marker::Copy for antecedent_design::program_search::ProgramSearchSource<'a>
 impl<'a> core::marker::Copy for antecedent_design::temporal_policy_transport::TemporalPolicyRequest<'a>
 impl<'a> core::marker::Copy for antecedent_design::transported_policy::TransportedPolicyRequest<'a>
@@ -10505,7 +10544,9 @@ impl<'a> core::marker::Freeze for antecedent_design::composition_bundle::Upstrea
 impl<'a> core::marker::Freeze for antecedent_design::decision_evaluation::ArtifactDemand<'a> [auto]
 impl<'a> core::marker::Freeze for antecedent_design::decision_evaluation::MeanDemand<'a> [auto]
 impl<'a> core::marker::Freeze for antecedent_design::evsi::EvsiEvidence<'a> [auto]
+impl<'a> core::marker::Freeze for antecedent_design::law_demand::ActionPort<'a> [auto]
 impl<'a> core::marker::Freeze for antecedent_design::law_demand::LawDemand<'a> [auto]
+impl<'a> core::marker::Freeze for antecedent_design::law_demand::OutcomeEvidence<'a> [auto]
 impl<'a> core::marker::Freeze for antecedent_design::program_search::ProgramSearchSource<'a> [auto]
 impl<'a> core::marker::Freeze for antecedent_design::temporal_policy_transport::TemporalPolicyRequest<'a> [auto]
 impl<'a> core::marker::Freeze for antecedent_design::transported_policy::TransportedPolicyRequest<'a> [auto]
@@ -10518,7 +10559,9 @@ impl<'a> core::marker::Send for antecedent_design::composition_bundle::UpstreamN
 impl<'a> core::marker::Send for antecedent_design::decision_evaluation::ArtifactDemand<'a> [auto]
 impl<'a> core::marker::Send for antecedent_design::decision_evaluation::MeanDemand<'a> [auto]
 impl<'a> core::marker::Send for antecedent_design::evsi::EvsiEvidence<'a> [auto]
+impl<'a> core::marker::Send for antecedent_design::law_demand::ActionPort<'a> [auto]
 impl<'a> core::marker::Send for antecedent_design::law_demand::LawDemand<'a> [auto]
+impl<'a> core::marker::Send for antecedent_design::law_demand::OutcomeEvidence<'a> [auto]
 impl<'a> core::marker::Send for antecedent_design::program_search::ProgramSearchSource<'a> [auto]
 impl<'a> core::marker::Send for antecedent_design::temporal_policy_transport::TemporalPolicyRequest<'a> [auto]
 impl<'a> core::marker::Send for antecedent_design::transported_policy::TransportedPolicyRequest<'a> [auto]
@@ -10533,7 +10576,9 @@ impl<'a> core::marker::Sync for antecedent_design::composition_bundle::UpstreamN
 impl<'a> core::marker::Sync for antecedent_design::decision_evaluation::ArtifactDemand<'a> [auto]
 impl<'a> core::marker::Sync for antecedent_design::decision_evaluation::MeanDemand<'a> [auto]
 impl<'a> core::marker::Sync for antecedent_design::evsi::EvsiEvidence<'a> [auto]
+impl<'a> core::marker::Sync for antecedent_design::law_demand::ActionPort<'a> [auto]
 impl<'a> core::marker::Sync for antecedent_design::law_demand::LawDemand<'a> [auto]
+impl<'a> core::marker::Sync for antecedent_design::law_demand::OutcomeEvidence<'a> [auto]
 impl<'a> core::marker::Sync for antecedent_design::program_search::ProgramSearchSource<'a> [auto]
 impl<'a> core::marker::Sync for antecedent_design::temporal_policy_transport::TemporalPolicyRequest<'a> [auto]
 impl<'a> core::marker::Sync for antecedent_design::transported_policy::TransportedPolicyRequest<'a> [auto]
@@ -10546,7 +10591,9 @@ impl<'a> core::marker::Unpin for antecedent_design::composition_bundle::Upstream
 impl<'a> core::marker::Unpin for antecedent_design::decision_evaluation::ArtifactDemand<'a> [auto]
 impl<'a> core::marker::Unpin for antecedent_design::decision_evaluation::MeanDemand<'a> [auto]
 impl<'a> core::marker::Unpin for antecedent_design::evsi::EvsiEvidence<'a> [auto]
+impl<'a> core::marker::Unpin for antecedent_design::law_demand::ActionPort<'a> [auto]
 impl<'a> core::marker::Unpin for antecedent_design::law_demand::LawDemand<'a> [auto]
+impl<'a> core::marker::Unpin for antecedent_design::law_demand::OutcomeEvidence<'a> [auto]
 impl<'a> core::marker::Unpin for antecedent_design::program_search::ProgramSearchSource<'a> [auto]
 impl<'a> core::marker::Unpin for antecedent_design::temporal_policy_transport::TemporalPolicyRequest<'a> [auto]
 impl<'a> core::marker::Unpin for antecedent_design::transported_policy::TransportedPolicyRequest<'a> [auto]
@@ -10559,6 +10606,8 @@ impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent_design::composit
 impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent_design::decision_evaluation::ArtifactDemand<'a> [auto]
 impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent_design::decision_evaluation::MeanDemand<'a> [auto]
 impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent_design::evsi::EvsiEvidence<'a> [auto]
+impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent_design::law_demand::ActionPort<'a> [auto]
+impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent_design::law_demand::OutcomeEvidence<'a> [auto]
 impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent_design::program_search::ProgramSearchSource<'a> [auto]
 impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent_design::temporal_policy_transport::TemporalPolicyRequest<'a> [auto]
 impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent_design::transported_policy::TransportedPolicyRequest<'a> [auto]
@@ -10571,6 +10620,8 @@ impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_design::composition
 impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_design::decision_evaluation::ArtifactDemand<'a> [auto]
 impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_design::decision_evaluation::MeanDemand<'a> [auto]
 impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_design::evsi::EvsiEvidence<'a> [auto]
+impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_design::law_demand::ActionPort<'a> [auto]
+impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_design::law_demand::OutcomeEvidence<'a> [auto]
 impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_design::program_search::ProgramSearchSource<'a> [auto]
 impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_design::temporal_policy_transport::TemporalPolicyRequest<'a> [auto]
 impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_design::transported_policy::TransportedPolicyRequest<'a> [auto]
@@ -10672,6 +10723,7 @@ impl<'de> serde_core::de::Deserialize<'de> for antecedent_design::decision_relia
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_design::decision_reliability::ValueLabel
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_design::decision_reliability::WinnersCurseBound
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_design::decision_reliability::WithinStreamDependence
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_design::decision_robust_artifact::ResultWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_design::decision_transported_source::TransportReceipt
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_design::decision_transported_source::TransportedRepresentation
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_design::decision_transported_source::TransportedRoute
@@ -10939,7 +10991,6 @@ pub const antecedent_design::evidence_plan_artifact::EVIDENCE_PLAN_ARTIFACT_VERS
 pub const antecedent_design::evidence_plan_artifact::MAX_EVIDENCE_PLAN_ARTIFACT_BYTES: usize
 pub const antecedent_design::evidence_plan_artifact::MAX_PLAN_OPTIONS: usize
 pub const antecedent_design::evidence_plan_artifact::MAX_PLAN_ROUTES: usize
-pub const antecedent_design::functional_source::MAX_BYTES: usize
 pub const antecedent_design::inverse_forward_source::DETAIL_COMPOSED_FAMILY: &str
 pub const antecedent_design::inverse_forward_source::DETAIL_COMPOSED_INVALID: &str
 pub const antecedent_design::inverse_forward_source::DETAIL_COMPOSED_LAW: &str
@@ -11022,7 +11073,6 @@ pub const antecedent_design::sequential_evaluation_artifact::MAX_SEQUENTIAL_EVAL
 pub const antecedent_design::sequential_evaluation_artifact::SEQUENTIAL_EVALUATION_ARTIFACT_FEATURE: &str
 pub const antecedent_design::sequential_evaluation_artifact::SEQUENTIAL_EVALUATION_ARTIFACT_VERSION: u16
 pub const antecedent_design::source_evidence::MAX_SOURCE_EVIDENCE_BYTES: usize
-pub const antecedent_design::source_projection_artifact::MAX_SOURCE_PROJECTION_BYTES: usize
 pub const antecedent_design::transport_sensitivity::REFERENCE_ACTION_ID: &str
 pub const antecedent_design::transport_sensitivity::TRANSPORTED_ACTION_ID: &str
 pub const antecedent_design::transport_sensitivity::TRANSPORT_ASSUMPTION_RANGE_INTERPRETATION: &str
@@ -11243,6 +11293,7 @@ pub enum antecedent_design::inverse_query_artifact::SelectionWire
 pub enum antecedent_design::inverse_query_artifact::TailWire
 pub enum antecedent_design::joint_coupling::Action
 pub enum antecedent_design::joint_coupling::CouplingSource
+pub enum antecedent_design::law_demand::OutcomeEvidence<'a>
 pub enum antecedent_design::law_demand::OutcomeWorld
 pub enum antecedent_design::planning::ArmComparison
 pub enum antecedent_design::planning::FactorialContrast
@@ -12993,6 +13044,7 @@ pub field antecedent_design::inverse_query_artifact::InverseQueryMeta::feature: 
 pub field antecedent_design::inverse_query_artifact::InverseQueryMeta::forward_origin: core::option::Option<antecedent_design::inverse_forward_source::ForwardOrigin>
 pub field antecedent_design::inverse_query_artifact::InverseQueryMeta::identity: antecedent_design::inverse_query_artifact::InverseQueryIdentity
 pub field antecedent_design::inverse_query_artifact::InverseQueryMeta::inference_claim: alloc::string::String
+pub field antecedent_design::inverse_query_artifact::InverseQueryMeta::law_evidence: core::option::Option<alloc::vec::Vec<core::option::Option<alloc::vec::Vec<alloc::string::String>>>>
 pub field antecedent_design::inverse_query_artifact::InverseQueryMeta::query: antecedent_design::inverse_query_artifact::InverseQueryWire
 pub field antecedent_design::inverse_query_artifact::InverseQueryMeta::result: antecedent_design::inverse_query_artifact::InverseResultWire
 pub field antecedent_design::inverse_query_artifact::InverseQueryMeta::source_evidence: alloc::vec::Vec<alloc::vec::Vec<u8>>
@@ -13055,6 +13107,13 @@ pub field antecedent_design::law_carriage::SourceLawRecord::draws_identity: ante
 pub field antecedent_design::law_carriage::SourceLawRecord::law_identity: antecedent_core::identity::SemanticDigest
 pub field antecedent_design::law_carriage::SourceLawRecord::operations: antecedent_stats::result_law::declared::OperationSet
 pub field antecedent_design::law_carriage::SourceLawRecord::stream: antecedent_core::identity::SemanticDigest
+pub field antecedent_design::law_demand::ActionPort::column: core::option::Option<usize>
+pub field antecedent_design::law_demand::ActionPort::evidence: antecedent_design::law_demand::OutcomeEvidence<'a>
+pub field antecedent_design::law_demand::ActionPort::held: core::option::Option<&'a antecedent_contract::quantity::ScientificQuantity>
+pub field antecedent_design::law_demand::ActionPort::prior_coupling: core::option::Option<&'a antecedent_core::identity::SemanticDigest>
+pub field antecedent_design::law_demand::ActionPort::target_population: core::option::Option<&'a str>
+pub field antecedent_design::law_demand::ActionPort::wanted: core::option::Option<&'a antecedent_contract::quantity::ScientificQuantity>
+pub field antecedent_design::law_demand::ActionPort::world: antecedent_design::law_demand::OutcomeWorld
 pub field antecedent_design::law_demand::NamedLaw::law: antecedent_stats::result_law::declared::DeclaredLaw
 pub field antecedent_design::law_demand::NamedLaw::names: alloc::vec::Vec<antecedent_contract::quantity::ScientificQuantity>
 pub field antecedent_design::law_demand::OfferedLawInput::law: antecedent_design::law_carriage::OfferedLaw
@@ -14762,6 +14821,7 @@ pub fn <antecedent_design::design_ranking_artifact::AlignedDecisionPriorWire>::f
 pub fn <antecedent_design::design_ranking_artifact::ConsumedCandidate>::const fn natively_replayed(&self) -> bool
 pub fn <antecedent_design::design_ranking_artifact::ConsumedDesignRanking>::fn measurement(&self) -> antecedent_io_core::unit_measurement::Measurement
 pub fn <antecedent_design::design_ranking_artifact::DesignRankingArtifactError>::fn refusal(&self) -> core::option::Option<antecedent_contract::external_refusal::ExternalRefusal>
+pub fn <antecedent_design::design_ranking_artifact::DesignRankingArtifactWire>::fn canonical(&self) -> Self
 pub fn <antecedent_design::design_ranking_artifact::DesignRankingArtifactWire>::fn compute_digest(&self) -> core::result::Result<alloc::string::String, antecedent_io_core::error::IoError>
 pub fn <antecedent_design::design_ranking_artifact::DesignRankingArtifactWire>::fn from_bytes(bytes: &[u8]) -> core::result::Result<Self, antecedent_design::design_ranking_artifact::DesignRankingArtifactError>
 pub fn <antecedent_design::design_ranking_artifact::DesignRankingArtifactWire>::fn from_bytes_expecting(bytes: &[u8], retained: &antecedent_io_core::retained_artifact::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_design::design_ranking_artifact::DesignRankingArtifactError>
@@ -15407,14 +15467,19 @@ pub fn antecedent_design::inverse_query_artifact::recognised_artifact_kind(bytes
 pub fn antecedent_design::inverse_query_artifact::result_to_json(result: &antecedent_design::inverse_query::InverseResult) -> core::result::Result<alloc::string::String, antecedent_io_core::error::IoError>
 pub fn antecedent_design::law_carriage::artifact_of_law(law: &antecedent_stats::result_law::declared::DeclaredLaw, names: &[antecedent_contract::quantity::ScientificQuantity], plan: antecedent_design::law_carriage::DrawPlan, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_design::law_carriage::LawArtifact, antecedent_design::law_carriage::CarriageRefusal>
 pub fn antecedent_design::law_carriage::law_of_artifact(artifact: &antecedent_io_core::distribution_artifact::DistributionArtifact) -> core::result::Result<antecedent_stats::result_law::declared::DeclaredLaw, antecedent_design::law_carriage::CarriageRefusal>
+pub fn antecedent_design::law_demand::admit_action_outcome(port: antecedent_design::law_demand::ActionPort<'_>) -> core::result::Result<(), antecedent_stats::result_law::premise::Unmet>
+pub fn antecedent_design::law_demand::answers_outcome_input(evidence: antecedent_design::law_demand::OutcomeEvidence<'_>) -> bool
 pub fn antecedent_design::law_demand::bind_quantities(named: &antecedent_design::law_demand::NamedLaw) -> core::result::Result<antecedent_design::law_demand::NamedLaw, antecedent_design::law_demand::LawDemandRefusal>
+pub fn antecedent_design::law_demand::carried_decision_standing(input_rank: u32) -> u32
 pub fn antecedent_design::law_demand::decide_over_laws(contract: &antecedent_design::DecisionContract, laws: alloc::vec::Vec<antecedent_design::law_demand::NamedLaw>, plan: antecedent_design::law_carriage::DrawPlan, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_design::decision_eval::DecisionResult, antecedent_design::law_demand::LawDemandRefusal>
 pub fn antecedent_design::law_demand::decide_over_offered_laws(contract: &antecedent_design::DecisionContract, inputs: alloc::vec::Vec<antecedent_design::law_demand::OfferedLawInput>, plan: antecedent_design::law_carriage::DrawPlan, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_design::decision_eval::DecisionResult, antecedent_design::law_demand::LawDemandRefusal>
 pub fn antecedent_design::law_demand::declare_ignorability(named: &antecedent_design::law_demand::NamedLaw, regime_ids: &[&str]) -> core::result::Result<antecedent_design::law_demand::NamedLaw, antecedent_design::law_demand::LawDemandRefusal>
 pub fn antecedent_design::law_demand::meaning_answers_outcome_input(meaning: antecedent_contract::quantity::DistributionMeaning) -> bool
+pub fn antecedent_design::law_demand::outcome_coordinates_match(held: &antecedent_contract::quantity::ScientificQuantity, wanted: &antecedent_contract::quantity::ScientificQuantity) -> bool
 pub fn antecedent_design::law_demand::outcome_input_admission(declaration: &antecedent_stats::result_law::declaration::LawDeclaration, world: antecedent_design::law_demand::OutcomeWorld) -> core::result::Result<(), antecedent_stats::result_law::premise::Unmet>
 pub fn antecedent_design::law_demand::outcome_input_requirement(world: antecedent_design::law_demand::OutcomeWorld) -> antecedent_stats::result_law::premise::ReadingRequirement
 pub fn antecedent_design::law_demand::required_assumption(declaration: &antecedent_stats::result_law::declaration::LawDeclaration, unmet: &antecedent_stats::result_law::premise::Unmet) -> core::option::Option<antecedent_design::law_demand::RequiredAssumption>
+pub fn antecedent_design::law_demand::stored_chain_answers_outcome(reading: &str) -> bool
 pub fn antecedent_design::law_vocabulary::coordinate_of(quantity: &antecedent_contract::quantity::ScientificQuantity) -> core::result::Result<antecedent_stats::result_law::coordinates::ColumnCoordinate, antecedent_design::law_vocabulary::CoordinateRefusal>
 pub fn antecedent_design::law_vocabulary::differing_components(a: &antecedent_stats::result_law::coordinates::ColumnCoordinate, b: &antecedent_stats::result_law::coordinates::ColumnCoordinate) -> alloc::vec::Vec<antecedent_stats::result_law::premise::Component>
 pub fn antecedent_design::law_vocabulary::meaning_declaration(meaning: antecedent_contract::quantity::DistributionMeaning) -> core::result::Result<antecedent_stats::result_law::declaration::LawDeclaration, antecedent_stats::result_law::error::DeclarationError>
@@ -15808,6 +15873,7 @@ pub struct antecedent_design::composition_bundle::CompositionBundle has private 
 pub struct antecedent_design::composition_bundle::ConsumedBundle
 pub struct antecedent_design::composition_bundle::ConsumedBundle has private fields
 pub struct antecedent_design::composition_bundle::ConsumedNode
+pub struct antecedent_design::composition_bundle::DigestMode has private fields
 pub struct antecedent_design::composition_bundle::NodeFailure
 pub struct antecedent_design::composition_bundle::SuppliedData
 pub struct antecedent_design::composition_bundle::SuppliedProducer
@@ -15958,6 +16024,7 @@ pub struct antecedent_design::decision_robust_artifact::ExternalCallbackReceipt
 pub struct antecedent_design::decision_robust_artifact::JointScenarioCarrier
 pub struct antecedent_design::decision_robust_artifact::JointScenarioCarrier has private fields
 pub struct antecedent_design::decision_robust_artifact::ReplayReceipt
+pub struct antecedent_design::decision_robust_artifact::ResultWire has private fields
 pub struct antecedent_design::decision_robust_artifact::RobustResultArtifact
 pub struct antecedent_design::decision_robust_artifact::RobustResultArtifact has private fields
 pub struct antecedent_design::decision_robust_artifact::ScenarioDecision
@@ -16093,6 +16160,7 @@ pub struct antecedent_design::joint_coupling::SupportMarginal
 pub struct antecedent_design::law_carriage::DrawPlan
 pub struct antecedent_design::law_carriage::LawArtifact
 pub struct antecedent_design::law_carriage::SourceLawRecord
+pub struct antecedent_design::law_demand::ActionPort<'a>
 pub struct antecedent_design::law_demand::LawDemand has private fields
 pub struct antecedent_design::law_demand::LawDemand<'a>
 pub struct antecedent_design::law_demand::NamedLaw
@@ -16129,6 +16197,7 @@ pub struct antecedent_design::preference_certified::StructuralCertifiedResult
 pub struct antecedent_design::preference_choice_model::ChoiceModelEstimate
 pub struct antecedent_design::preference_choice_model::ChoiceModelOptions
 pub struct antecedent_design::preference_choice_model::ChoiceModelResult
+pub struct antecedent_design::preference_choice_model::Context has private fields
 pub struct antecedent_design::preference_choice_model::ParameterEstimate
 pub struct antecedent_design::preference_contract::PreferenceAction
 pub struct antecedent_design::preference_contract::PreferenceContract
@@ -17727,6 +17796,9 @@ pub variant antecedent_design::law_demand::LawDemandRefusal::NoDraws
 pub variant antecedent_design::law_demand::LawDemandRefusal::NoLaws
 pub variant antecedent_design::law_demand::LawDemandRefusal::OutcomeInput(antecedent_design::law_demand::OutcomeRefusal)
 pub variant antecedent_design::law_demand::LawDemandRefusal::WeightsNeedOneLaw
+pub variant antecedent_design::law_demand::OutcomeEvidence::Declaration(core::option::Option<&'a antecedent_stats::result_law::declaration::LawDeclaration>)
+pub variant antecedent_design::law_demand::OutcomeEvidence::Facets(antecedent_stats::result_law::reading::LawFacets)
+pub variant antecedent_design::law_demand::OutcomeEvidence::StoredChain { predictive_carrier: bool }
 pub variant antecedent_design::law_demand::OutcomeWorld::Counterfactual
 pub variant antecedent_design::law_demand::OutcomeWorld::Interventional(core::option::Option<antecedent_stats::result_law::coordinates::Regime>)
 pub variant antecedent_design::law_demand::RequiredAssumption::DisturbanceCoupling
@@ -18099,6 +18171,13 @@ pub variant antecedent_design::ranking::RankingError::DuplicateCandidate(alloc::
 pub variant antecedent_design::ranking::RankingError::Empty
 pub variant antecedent_design::ranking::RankingError::SignalMismatch(alloc::string::String)
 pub variant antecedent_design::ranking::RankingError::SourceDigestMismatch
+pub variant antecedent_design::repair_artifact::Rebuilt::Backdoor(alloc::boxed::Box<antecedent_design::BackdoorRepairFamily>)
+pub variant antecedent_design::repair_artifact::Rebuilt::FrontDoor(alloc::boxed::Box<antecedent_design::FrontDoorRepairFamily>)
+pub variant antecedent_design::repair_artifact::Rebuilt::Hedge(alloc::boxed::Box<antecedent_design::HedgeRepairFamily>)
+pub variant antecedent_design::repair_artifact::Rebuilt::Instrument(alloc::boxed::Box<antecedent_design::InstrumentRepairFamily>)
+pub variant antecedent_design::repair_artifact::Rebuilt::Sensitivity(alloc::boxed::Box<antecedent_design::SensitivityRepairFamily>)
+pub variant antecedent_design::repair_artifact::Rebuilt::Transport(alloc::boxed::Box<antecedent_design::TransportRepairFamily>)
+pub variant antecedent_design::repair_artifact::Rebuilt::ZTransport(alloc::boxed::Box<antecedent_design::ZTransportRepairFamily>)
 pub variant antecedent_design::repair_artifact::SensitivityMethodWire::EValue
 pub variant antecedent_design::repair_artifact::SensitivityMethodWire::OmittedVariableBias
 pub variant antecedent_design::repair_artifact::SensitivityMethodWire::Tipping
@@ -18195,6 +18274,7 @@ pub variant antecedent_design::transport_sensitivity::TransportRoute::ZTransport
 pub variant antecedent_design::transport_sensitivity::TransportSensitivityRefusal::BlankIdentity(&'static str)
 pub variant antecedent_design::transport_sensitivity::TransportSensitivityRefusal::InvalidBound
 pub variant antecedent_design::transport_sensitivity::TransportSensitivityRefusal::InvalidGrid { points: usize }
+pub variant antecedent_design::transport_sensitivity::TransportSensitivityRefusal::InvalidQuantity
 pub variant antecedent_design::transport_sensitivity::TransportSensitivityRefusal::NoScalarFamily { route: antecedent_design::transport_sensitivity::TransportRoute }
 pub variant antecedent_design::transport_sensitivity::TransportSensitivityRefusal::NonFinitePoint
 pub variant antecedent_design::transport_sensitivity::TransportSensitivityRefusal::NotTransported

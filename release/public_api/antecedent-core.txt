@@ -13,6 +13,8 @@
 #[doc(hidden)] pub fn <antecedent_core::CanonicalWriter>::const fn has_runtime_callback(&self) -> bool
 #[doc(hidden)] pub fn <antecedent_core::CanonicalWriter>::fn note_runtime_callback(&mut self)
 #[doc(hidden)] pub fn <antecedent_core::ExecutionContext>::fn enter_lowered_dispatch(&self, program: antecedent_core::SemanticDigest) -> Self
+#[doc(hidden)] pub fn <antecedent_core::ExecutionContext>::fn forecast_workspace<T: core::default::Default + core::marker::Send + core::marker::Sync + core::panic::unwind_safe::RefUnwindSafe + core::panic::unwind_safe::UnwindSafe + 'static>(&self) -> core::option::Option<&T>
+#[doc(hidden)] pub fn <antecedent_core::ExecutionContext>::fn inherit_cache(&mut self, owner: &Self)
 #[doc(hidden)] pub fn <antecedent_core::ExecutionContext>::fn record_would_refuse(&self, entry: antecedent_core::WouldRefuse)
 #[doc(hidden)] pub fn <antecedent_core::execution::AdmissionLease>::fn absorb(&self, other: Self) -> core::result::Result<(), Self>
 #[doc(hidden)] pub fn <antecedent_core::execution::AdmissionLease>::fn observe_current(&self)
@@ -23,9 +25,10 @@
 #[doc(hidden)] pub fn <antecedent_core::execution_attempt::OperationGuard>::fn complete(self)
 #[doc(hidden)] pub fn <antecedent_core::physical_choice::RouteWork>::const fn streamed_resident_bytes(self, bytes: u64) -> Self
 #[doc(hidden)] pub fn <antecedent_core::recalc::RecalcPlan>::fn plan_nodes<'a>(previous: &alloc::collections::btree::map::BTreeMap<&str, antecedent_core::recalc::StageIdentity>, requested: impl core::iter::traits::collect::IntoIterator<Item = antecedent_core::recalc::NodeStage<'a>>) -> core::result::Result<alloc::vec::Vec<antecedent_core::recalc::NodeRecalcEntry>, &'a str>
-#[doc(hidden)] pub fn <antecedent_core::recalc::Stage>::fn dependencies_in(self, retarget: antecedent_core::recalc::RetargetSupport, declared: &[&antecedent_core::recalc::StageIdentities]) -> alloc::vec::Vec<Self>
 #[doc(hidden)] pub fn antecedent_core::assignment_probabilities_agree(a: f64, b: f64) -> bool
 #[doc(hidden)] pub fn antecedent_core::assignment_row_totals_one(row: &[f64]) -> bool
+#[doc(hidden)] pub fn antecedent_core::canonical_order::sort_ascending<T: core::cmp::Ord>(items: &mut [T])
+#[doc(hidden)] pub fn antecedent_core::canonical_order::sort_ascending_by_key<T, K: core::cmp::Ord, F: core::ops::function::FnMut(&T) -> K>(items: &mut [T], key: F)
 #[doc(hidden)] pub fn antecedent_core::execution_attempt::record_operations(operation: antecedent_core::execution_attempt::Operation, completed: u64, failed: u64)
 #[doc(hidden)] pub fn antecedent_core::execution_attempt::record_physical(event: antecedent_core::execution_attempt::PhysicalEvent, amount: u64)
 #[doc(hidden)] pub fn antecedent_core::execution_attempt::run_operation<T, E>(operation: antecedent_core::execution_attempt::Operation, execute: impl core::ops::function::FnOnce() -> core::result::Result<T, E>) -> core::result::Result<T, E>
@@ -42,6 +45,7 @@
 #[doc(hidden)] pub fn antecedent_core::numerical_admission::with_context<T>(ctx: &antecedent_core::ExecutionContext, execute: impl core::ops::function::FnOnce() -> T) -> T
 #[doc(hidden)] pub fn antecedent_core::numerical_admission::with_context_and_failure<T>(ctx: &antecedent_core::ExecutionContext, execute: impl core::ops::function::FnOnce() -> T) -> (T, core::option::Option<antecedent_core::execution::AdmissionError>)
 #[doc(hidden)] pub fn antecedent_core::numerical_admission::with_reservation<T>(reservation: alloc::sync::Arc<antecedent_core::execution::AdmissionLease>, execute: impl core::ops::function::FnOnce() -> T) -> T
+#[doc(hidden)] pub mod antecedent_core::canonical_order
 #[doc(hidden)] pub mod antecedent_core::numerical_admission
 #[doc(hidden)] pub struct antecedent_core::execution_attempt::ObservationToken
 #[doc(hidden)] pub struct antecedent_core::execution_attempt::ObservedAdmission
@@ -765,6 +769,8 @@ impl core::clone::Clone for antecedent_core::WorldObservation
 impl core::clone::Clone for antecedent_core::WorldSpec
 impl core::clone::Clone for antecedent_core::WouldRefuse
 impl core::clone::Clone for antecedent_core::adjacency_mask::AdjacencyMask
+impl core::clone::Clone for antecedent_core::canonical_order::DuplicateKey
+impl core::clone::Clone for antecedent_core::canonical_order::TotalReal
 impl core::clone::Clone for antecedent_core::categorical_candidate_contract::CategoricalCandidateSource
 impl core::clone::Clone for antecedent_core::device_reservation::ArithmeticPath
 impl core::clone::Clone for antecedent_core::device_reservation::ComputeSelection
@@ -1267,6 +1273,8 @@ impl core::cmp::Eq for antecedent_core::WorldObservation
 impl core::cmp::Eq for antecedent_core::WorldSpec
 impl core::cmp::Eq for antecedent_core::WouldRefuse
 impl core::cmp::Eq for antecedent_core::adjacency_mask::AdjacencyMask
+impl core::cmp::Eq for antecedent_core::canonical_order::DuplicateKey
+impl core::cmp::Eq for antecedent_core::canonical_order::TotalReal
 impl core::cmp::Eq for antecedent_core::device_reservation::ArithmeticPath
 impl core::cmp::Eq for antecedent_core::device_reservation::ComputeSelection
 impl core::cmp::Eq for antecedent_core::device_reservation::CpuAdmission
@@ -1448,6 +1456,7 @@ impl core::cmp::Ord for antecedent_core::VariableId
 impl core::cmp::Ord for antecedent_core::WorldId
 impl core::cmp::Ord for antecedent_core::WorldObservation
 impl core::cmp::Ord for antecedent_core::adjacency_mask::AdjacencyMask
+impl core::cmp::Ord for antecedent_core::canonical_order::TotalReal
 impl core::cmp::Ord for antecedent_core::identity::DependencyAxis
 impl core::cmp::Ord for antecedent_core::identity::ReusableProduct
 impl core::cmp::Ord for antecedent_core::measurement_model::MeasurementKind
@@ -1870,6 +1879,8 @@ impl core::cmp::PartialEq for antecedent_core::WorldObservation
 impl core::cmp::PartialEq for antecedent_core::WorldSpec
 impl core::cmp::PartialEq for antecedent_core::WouldRefuse
 impl core::cmp::PartialEq for antecedent_core::adjacency_mask::AdjacencyMask
+impl core::cmp::PartialEq for antecedent_core::canonical_order::DuplicateKey
+impl core::cmp::PartialEq for antecedent_core::canonical_order::TotalReal
 impl core::cmp::PartialEq for antecedent_core::device_reservation::ArithmeticPath
 impl core::cmp::PartialEq for antecedent_core::device_reservation::ComputeSelection
 impl core::cmp::PartialEq for antecedent_core::device_reservation::CpuAdmission
@@ -2059,6 +2070,7 @@ impl core::cmp::PartialOrd for antecedent_core::VariableId
 impl core::cmp::PartialOrd for antecedent_core::WorldId
 impl core::cmp::PartialOrd for antecedent_core::WorldObservation
 impl core::cmp::PartialOrd for antecedent_core::adjacency_mask::AdjacencyMask
+impl core::cmp::PartialOrd for antecedent_core::canonical_order::TotalReal
 impl core::cmp::PartialOrd for antecedent_core::identity::DependencyAxis
 impl core::cmp::PartialOrd for antecedent_core::identity::ReusableProduct
 impl core::cmp::PartialOrd for antecedent_core::measurement_model::MeasurementKind
@@ -2664,6 +2676,8 @@ impl core::fmt::Debug for antecedent_core::WorldObservation
 impl core::fmt::Debug for antecedent_core::WorldSpec
 impl core::fmt::Debug for antecedent_core::WouldRefuse
 impl core::fmt::Debug for antecedent_core::adjacency_mask::AdjacencyMask
+impl core::fmt::Debug for antecedent_core::canonical_order::DuplicateKey
+impl core::fmt::Debug for antecedent_core::canonical_order::TotalReal
 impl core::fmt::Debug for antecedent_core::categorical_candidate_contract::CategoricalCandidateSource
 impl core::fmt::Debug for antecedent_core::device_reservation::ArithmeticPath
 impl core::fmt::Debug for antecedent_core::device_reservation::ComputeSelection
@@ -3501,6 +3515,8 @@ impl core::marker::Copy for antecedent_core::VarianceRule
 impl core::marker::Copy for antecedent_core::WorkerId
 impl core::marker::Copy for antecedent_core::WorldId
 impl core::marker::Copy for antecedent_core::WorldObservation
+impl core::marker::Copy for antecedent_core::canonical_order::DuplicateKey
+impl core::marker::Copy for antecedent_core::canonical_order::TotalReal
 impl core::marker::Copy for antecedent_core::device_reservation::ArithmeticPath
 impl core::marker::Copy for antecedent_core::device_reservation::ComputeSelection
 impl core::marker::Copy for antecedent_core::device_reservation::CpuAdmission
@@ -4041,6 +4057,8 @@ impl core::marker::Freeze for antecedent_core::WorldObservation [auto]
 impl core::marker::Freeze for antecedent_core::WorldSpec [auto]
 impl core::marker::Freeze for antecedent_core::WouldRefuse [auto]
 impl core::marker::Freeze for antecedent_core::adjacency_mask::AdjacencyMask [auto]
+impl core::marker::Freeze for antecedent_core::canonical_order::DuplicateKey [auto]
+impl core::marker::Freeze for antecedent_core::canonical_order::TotalReal [auto]
 impl core::marker::Freeze for antecedent_core::categorical_candidate_contract::CategoricalCandidateSource [auto]
 impl core::marker::Freeze for antecedent_core::device_reservation::ArithmeticPath [auto]
 impl core::marker::Freeze for antecedent_core::device_reservation::ComputeSelection [auto]
@@ -4637,6 +4655,8 @@ impl core::marker::Send for antecedent_core::WorldObservation [auto]
 impl core::marker::Send for antecedent_core::WorldSpec [auto]
 impl core::marker::Send for antecedent_core::WouldRefuse [auto]
 impl core::marker::Send for antecedent_core::adjacency_mask::AdjacencyMask [auto]
+impl core::marker::Send for antecedent_core::canonical_order::DuplicateKey [auto]
+impl core::marker::Send for antecedent_core::canonical_order::TotalReal [auto]
 impl core::marker::Send for antecedent_core::categorical_candidate_contract::CategoricalCandidateSource [auto]
 impl core::marker::Send for antecedent_core::device_reservation::ArithmeticPath [auto]
 impl core::marker::Send for antecedent_core::device_reservation::ComputeSelection [auto]
@@ -5217,6 +5237,7 @@ impl core::marker::StructuralPartialEq for antecedent_core::WorldObservation
 impl core::marker::StructuralPartialEq for antecedent_core::WorldSpec
 impl core::marker::StructuralPartialEq for antecedent_core::WouldRefuse
 impl core::marker::StructuralPartialEq for antecedent_core::adjacency_mask::AdjacencyMask
+impl core::marker::StructuralPartialEq for antecedent_core::canonical_order::DuplicateKey
 impl core::marker::StructuralPartialEq for antecedent_core::device_reservation::ArithmeticPath
 impl core::marker::StructuralPartialEq for antecedent_core::device_reservation::ComputeSelection
 impl core::marker::StructuralPartialEq for antecedent_core::device_reservation::CpuAdmission
@@ -5803,6 +5824,8 @@ impl core::marker::Sync for antecedent_core::WorldObservation [auto]
 impl core::marker::Sync for antecedent_core::WorldSpec [auto]
 impl core::marker::Sync for antecedent_core::WouldRefuse [auto]
 impl core::marker::Sync for antecedent_core::adjacency_mask::AdjacencyMask [auto]
+impl core::marker::Sync for antecedent_core::canonical_order::DuplicateKey [auto]
+impl core::marker::Sync for antecedent_core::canonical_order::TotalReal [auto]
 impl core::marker::Sync for antecedent_core::categorical_candidate_contract::CategoricalCandidateSource [auto]
 impl core::marker::Sync for antecedent_core::device_reservation::ArithmeticPath [auto]
 impl core::marker::Sync for antecedent_core::device_reservation::ComputeSelection [auto]
@@ -6403,6 +6426,8 @@ impl core::marker::Unpin for antecedent_core::WorldObservation [auto]
 impl core::marker::Unpin for antecedent_core::WorldSpec [auto]
 impl core::marker::Unpin for antecedent_core::WouldRefuse [auto]
 impl core::marker::Unpin for antecedent_core::adjacency_mask::AdjacencyMask [auto]
+impl core::marker::Unpin for antecedent_core::canonical_order::DuplicateKey [auto]
+impl core::marker::Unpin for antecedent_core::canonical_order::TotalReal [auto]
 impl core::marker::Unpin for antecedent_core::categorical_candidate_contract::CategoricalCandidateSource [auto]
 impl core::marker::Unpin for antecedent_core::device_reservation::ArithmeticPath [auto]
 impl core::marker::Unpin for antecedent_core::device_reservation::ComputeSelection [auto]
@@ -7008,6 +7033,8 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_core::WorldObservati
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_core::WorldSpec [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_core::WouldRefuse [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_core::adjacency_mask::AdjacencyMask [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_core::canonical_order::DuplicateKey [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_core::canonical_order::TotalReal [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_core::categorical_candidate_contract::CategoricalCandidateSource [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_core::device_reservation::ArithmeticPath [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_core::device_reservation::ComputeSelection [auto]
@@ -7607,6 +7634,8 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_core::WorldObservation 
 impl core::panic::unwind_safe::UnwindSafe for antecedent_core::WorldSpec [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_core::WouldRefuse [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_core::adjacency_mask::AdjacencyMask [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_core::canonical_order::DuplicateKey [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_core::canonical_order::TotalReal [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_core::categorical_candidate_contract::CategoricalCandidateSource [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_core::device_reservation::ArithmeticPath [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_core::device_reservation::ComputeSelection [auto]
@@ -7854,6 +7883,7 @@ pub const <antecedent_core::DeclaredSamplingDesign>::ALL: [Self; 3]
 pub const <antecedent_core::DiagnosticScope>::ALL: [Self; 3]
 pub const <antecedent_core::ExecutionContext>::DEFAULT_COMPOSITION_INTERVAL_DRAWS: usize
 pub const <antecedent_core::ExecutionContext>::DEFAULT_COMPOSITION_WORK_LIMIT: u64
+pub const <antecedent_core::ExecutionContext>::DEFAULT_EVENT_DRAW_LIMIT: u64
 pub const <antecedent_core::ExecutionContext>::DEFAULT_EVSI_EXACT_COMPOSITIONS: u64
 pub const <antecedent_core::ExecutionContext>::DEFAULT_EVSI_MONTE_CARLO_DRAWS: usize
 pub const <antecedent_core::ExecutionContext>::DEFAULT_EXACT_FIT_WORK_LIMIT: u64
@@ -11471,6 +11501,7 @@ pub const antecedent_core::reason_details::transport_sensitivity::COORDINATE_OUT
 pub const antecedent_core::reason_details::transport_sensitivity::INTERVAL_NOT_COMPOSED: &str
 pub const antecedent_core::reason_details::transport_sensitivity::INVALID_BOUND: &str
 pub const antecedent_core::reason_details::transport_sensitivity::INVALID_GRID: &str
+pub const antecedent_core::reason_details::transport_sensitivity::INVALID_QUANTITY: &str
 pub const antecedent_core::reason_details::transport_sensitivity::LAW_RESPONSE_NOT_SCALAR: &str
 pub const antecedent_core::reason_details::transport_sensitivity::NON_FINITE_POINT: &str
 pub const antecedent_core::reason_details::transport_sensitivity::NOT_TRANSPORTED: &str
@@ -12451,6 +12482,7 @@ pub field antecedent_core::WorldObservation::world: antecedent_core::WorldId
 pub field antecedent_core::WouldRefuse::code: &'static str
 pub field antecedent_core::WouldRefuse::detail: alloc::string::String
 pub field antecedent_core::WouldRefuse::missing: alloc::vec::Vec<alloc::string::String>
+pub field antecedent_core::canonical_order::TotalReal::0: f64
 pub field antecedent_core::execution::CheckpointEligibility::operation: &'static str
 pub field antecedent_core::execution::CheckpointEligibility::reduction: antecedent_core::execution::ReductionGuarantee
 pub field antecedent_core::execution::CheckpointEligibility::stages: &'static [&'static str]
@@ -12744,21 +12776,36 @@ pub fn <antecedent_core::CanonicalWriter>::fn digest_bytes_hex(tag: &str, bytes:
 pub fn <antecedent_core::CanonicalWriter>::fn digest_multiset(&mut self, digests: alloc::vec::Vec<[u8; 32]>) -> &mut Self
 pub fn <antecedent_core::CanonicalWriter>::fn digest_set(&mut self, digests: alloc::vec::Vec<[u8; 32]>) -> &mut Self
 pub fn <antecedent_core::CanonicalWriter>::fn digests(&mut self, digests: &[[u8; 32]]) -> &mut Self
+pub fn <antecedent_core::CanonicalWriter>::fn encoded_multiset<T>(&mut self, items: &[T], write: impl core::ops::function::FnMut(&mut Self, &T)) -> &mut Self
+pub fn <antecedent_core::CanonicalWriter>::fn encoded_set<T>(&mut self, items: &[T], write: impl core::ops::function::FnMut(&mut Self, &T)) -> &mut Self
 pub fn <antecedent_core::CanonicalWriter>::fn finish(&self) -> [u8; 32]
 pub fn <antecedent_core::CanonicalWriter>::fn finish_hex(&self) -> alloc::string::String
+pub fn <antecedent_core::CanonicalWriter>::fn keyed_multiset<'i, T, K: core::cmp::Ord>(&mut self, items: &'i [T], item_tag: &str, key: impl core::ops::function::Fn(&'i T) -> K, write: impl core::ops::function::FnMut(&mut Self, &T)) -> &mut Self
 pub fn <antecedent_core::CanonicalWriter>::fn new(tag: &str) -> Self
 pub fn <antecedent_core::CanonicalWriter>::fn opt_real(&mut self, value: core::option::Option<f64>) -> &mut Self
 pub fn <antecedent_core::CanonicalWriter>::fn opt_text(&mut self, value: core::option::Option<&str>) -> &mut Self
 pub fn <antecedent_core::CanonicalWriter>::fn opt_word(&mut self, value: core::option::Option<u64>) -> &mut Self
+pub fn <antecedent_core::CanonicalWriter>::fn ordered_items<T>(&mut self, items: &[T], write: impl core::ops::function::FnMut(&mut Self, &T)) -> &mut Self
+pub fn <antecedent_core::CanonicalWriter>::fn ordered_items_uncounted<T>(&mut self, items: &[T], write: impl core::ops::function::FnMut(&mut Self, &T)) -> &mut Self
+pub fn <antecedent_core::CanonicalWriter>::fn ordered_stream<T>(&mut self, count: usize, items: impl core::iter::traits::collect::IntoIterator<Item = T>, write: impl core::ops::function::FnMut(&mut Self, T)) -> &mut Self
 pub fn <antecedent_core::CanonicalWriter>::fn presence(&mut self, present: bool) -> &mut Self
 pub fn <antecedent_core::CanonicalWriter>::fn real(&mut self, value: f64) -> &mut Self
+pub fn <antecedent_core::CanonicalWriter>::fn real_multiset(&mut self, values: &[f64]) -> &mut Self
+pub fn <antecedent_core::CanonicalWriter>::fn real_set(&mut self, values: &[f64]) -> &mut Self
 pub fn <antecedent_core::CanonicalWriter>::fn reals(&mut self, values: &[f64]) -> &mut Self
+pub fn <antecedent_core::CanonicalWriter>::fn sorted_multiset<T: core::cmp::Ord>(&mut self, items: alloc::vec::Vec<T>, write: impl core::ops::function::FnMut(&mut Self, &T)) -> &mut Self
+pub fn <antecedent_core::CanonicalWriter>::fn sorted_set<T: core::cmp::Ord>(&mut self, items: alloc::vec::Vec<T>, write: impl core::ops::function::FnMut(&mut Self, &T)) -> &mut Self
 pub fn <antecedent_core::CanonicalWriter>::fn text(&mut self, text: &str) -> &mut Self
+pub fn <antecedent_core::CanonicalWriter>::fn text_multiset<S: core::convert::AsRef<str>>(&mut self, values: &[S]) -> &mut Self
+pub fn <antecedent_core::CanonicalWriter>::fn text_set<S: core::convert::AsRef<str>>(&mut self, values: &[S]) -> &mut Self
 pub fn <antecedent_core::CanonicalWriter>::fn texts<S: core::convert::AsRef<str>>(&mut self, values: &[S]) -> &mut Self
 pub fn <antecedent_core::CanonicalWriter>::fn try_bytes<E>(&mut self, bytes: &[u8], check: impl core::ops::function::FnMut() -> core::result::Result<(), E>) -> core::result::Result<&mut Self, E>
 pub fn <antecedent_core::CanonicalWriter>::fn u32_multiset(&mut self, values: alloc::vec::Vec<u32>) -> &mut Self
+pub fn <antecedent_core::CanonicalWriter>::fn u32_set(&mut self, values: alloc::vec::Vec<u32>) -> &mut Self
 pub fn <antecedent_core::CanonicalWriter>::fn u32s(&mut self, values: &[u32]) -> &mut Self
 pub fn <antecedent_core::CanonicalWriter>::fn word(&mut self, word: u64) -> &mut Self
+pub fn <antecedent_core::CanonicalWriter>::fn word_multiset(&mut self, values: alloc::vec::Vec<u64>) -> &mut Self
+pub fn <antecedent_core::CanonicalWriter>::fn word_set(&mut self, values: alloc::vec::Vec<u64>) -> &mut Self
 pub fn <antecedent_core::CanonicalWriter>::fn words(&mut self, values: &[u64]) -> &mut Self
 pub fn <antecedent_core::CapabilityAnswer>::const fn capability(&self) -> antecedent_core::ProviderCapability
 pub fn <antecedent_core::CapabilityAnswer>::const fn provider(&self) -> antecedent_core::ProviderId
@@ -13016,6 +13063,7 @@ pub fn <antecedent_core::ExecutionContext>::fn admit_index_bytes(&self, work_ite
 pub fn <antecedent_core::ExecutionContext>::fn admit_scratch(&self, work_items: usize, per_worker_bytes: u64) -> core::result::Result<antecedent_core::ScratchLease, antecedent_core::ScratchRefusal>
 pub fn <antecedent_core::ExecutionContext>::fn composition_interval_draws(&self) -> usize
 pub fn <antecedent_core::ExecutionContext>::fn composition_work_limit(&self) -> u64
+pub fn <antecedent_core::ExecutionContext>::fn event_draw_limit(&self) -> u64
 pub fn <antecedent_core::ExecutionContext>::fn evsi_exact_compositions(&self) -> u64
 pub fn <antecedent_core::ExecutionContext>::fn evsi_monte_carlo_draws(&self) -> usize
 pub fn <antecedent_core::ExecutionContext>::fn exact_fit_work_limit(&self) -> u64
@@ -13045,6 +13093,7 @@ pub fn <antecedent_core::ExecutionContext>::fn with_admission(self, pool: antece
 pub fn <antecedent_core::ExecutionContext>::fn with_composition_interval_draws(&self, draws: usize) -> Self
 pub fn <antecedent_core::ExecutionContext>::fn with_composition_work_limit(&self, limit: u64) -> Self
 pub fn <antecedent_core::ExecutionContext>::fn with_device_access(&self, access: antecedent_core::DeviceAccess) -> Self
+pub fn <antecedent_core::ExecutionContext>::fn with_event_draw_limit(&self, slots: u64) -> Self
 pub fn <antecedent_core::ExecutionContext>::fn with_evsi_exact_compositions(&self, compositions: u64) -> Self
 pub fn <antecedent_core::ExecutionContext>::fn with_evsi_monte_carlo_draws(&self, draws: usize) -> Self
 pub fn <antecedent_core::ExecutionContext>::fn with_exact_fit_work_limit(&self, limit: u64) -> Self
@@ -14226,6 +14275,7 @@ pub fn <antecedent_core::recalc::Revalidation>::fn from_name(name: &str) -> core
 pub fn <antecedent_core::recalc::Revalidation>::fn worst(self, other: Self) -> Self
 pub fn <antecedent_core::recalc::Stage>::const fn is_input(self) -> bool
 pub fn <antecedent_core::recalc::Stage>::const fn is_standing(self) -> bool
+pub fn <antecedent_core::recalc::Stage>::fn dependencies_in(self, retarget: antecedent_core::recalc::RetargetSupport, declared: &[&antecedent_core::recalc::StageIdentities]) -> alloc::vec::Vec<Self>
 pub fn <antecedent_core::recalc::Stage>::fn from_label(label: &str) -> core::option::Option<Self>
 pub fn <antecedent_core::recalc::Stage>::fn label(self) -> alloc::string::String
 pub fn <antecedent_core::recalc::Stage>::fn universe(branches: u32) -> alloc::vec::Vec<Self>
@@ -14304,6 +14354,13 @@ pub fn antecedent_core::adjacency_mask::edge_bit(n: usize, from: usize, to: usiz
 pub fn antecedent_core::adjacency_mask::edge_bits_fit(n: usize) -> bool
 pub fn antecedent_core::admit_temporal_intervention_validation<'a>(interventions: impl core::iter::traits::collect::IntoIterator<Item = &'a antecedent_core::Intervention>, budget: &mut antecedent_core::TemporalBudget, ctx: &antecedent_core::ExecutionContext) -> core::result::Result<antecedent_core::execution::AdmissionLease, antecedent_core::TemporalMaterializationError>
 pub fn antecedent_core::blake3_hex(bytes: &[u8]) -> alloc::string::String
+pub fn antecedent_core::canonical_order::by_unique_key<T, K: core::cmp::Ord>(items: alloc::vec::Vec<T>, key: impl core::ops::function::Fn(&T) -> K) -> core::result::Result<alloc::vec::Vec<T>, antecedent_core::canonical_order::DuplicateKey>
+pub fn antecedent_core::canonical_order::is_multiset<T: core::cmp::Ord>(items: &[T]) -> bool
+pub fn antecedent_core::canonical_order::is_set<T: core::cmp::Ord>(items: &[T]) -> bool
+pub fn antecedent_core::canonical_order::multiset<T: core::cmp::Ord>(items: alloc::vec::Vec<T>) -> alloc::vec::Vec<T>
+pub fn antecedent_core::canonical_order::multiset_by_key<T, K: core::cmp::Ord>(items: alloc::vec::Vec<T>, key: impl core::ops::function::Fn(&T) -> K) -> alloc::vec::Vec<T>
+pub fn antecedent_core::canonical_order::ordered<T>(items: alloc::vec::Vec<T>) -> alloc::vec::Vec<T>
+pub fn antecedent_core::canonical_order::set<T: core::cmp::Ord>(items: alloc::vec::Vec<T>) -> alloc::vec::Vec<T>
 pub fn antecedent_core::categorical_candidate_contract::admission_bytes(rows: usize, levels: usize) -> u64
 pub fn antecedent_core::clip_value(value: f64, lower: f64, upper: f64) -> f64
 pub fn antecedent_core::default_user_threads() -> u32
@@ -15093,6 +15150,8 @@ pub struct antecedent_core::WorldSpec has private fields
 pub struct antecedent_core::WouldRefuse
 pub struct antecedent_core::adjacency_mask::AdjacencyMask
 pub struct antecedent_core::adjacency_mask::AdjacencyMask has private fields
+pub struct antecedent_core::canonical_order::DuplicateKey
+pub struct antecedent_core::canonical_order::TotalReal
 pub struct antecedent_core::categorical_candidate_contract::CategoricalCandidateSource
 pub struct antecedent_core::categorical_candidate_contract::CategoricalCandidateSource has private fields
 pub struct antecedent_core::device_reservation::CpuAdmission

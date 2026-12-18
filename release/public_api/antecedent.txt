@@ -461,6 +461,7 @@
 #[doc(hidden)] pub fn antecedent::support::construction_units() -> alloc::vec::Vec<alloc::string::String>
 #[doc(hidden)] pub fn antecedent::support::declare_unit(kind: &str, id: &str)
 #[doc(hidden)] pub fn antecedent::support::recipe(cell: antecedent::SupportCell) -> core::result::Result<antecedent::support::Recipe, antecedent::support::RecipeRefusal>
+#[doc(hidden)] pub fn antecedent::support::unit_release_refusals(kind: &str, record_id: &str) -> alloc::vec::Vec<&'static str>
 #[doc(hidden)] pub mod antecedent::analysis::adaptive_arrival_adapter
 #[doc(hidden)] pub mod antecedent::analysis::adaptive_choice_arrival
 #[doc(hidden)] pub mod antecedent::support::raw_native
@@ -17908,9 +17909,6 @@ pub const antecedent::analysis::decision_result::MULTI_ARM_RNG_ID: &str
 pub const antecedent::analysis::dependent_policy::INTERVAL_LEVEL: f64
 pub const antecedent::analysis::descriptive_programs::REENTRY_DETAIL: &str
 pub const antecedent::analysis::discovered_transport::TEMPORAL_STRUCTURE_DETAIL: &str
-pub const antecedent::analysis::discovered_transport_estimate::MAX_JOINT_CELLS: u64
-pub const antecedent::analysis::events::MAX_EVENT_TYPES: usize
-pub const antecedent::analysis::events::MAX_PROTOTYPES: usize
 pub const antecedent::analysis::evidence_plan::STUDY_POPULATION: &str
 pub const antecedent::analysis::fallback::NONCAUSAL_NOTICE: &str
 pub const antecedent::analysis::file_table::INTERCEPT_COLUMN: &str
@@ -25666,6 +25664,7 @@ pub fn <antecedent::analysis::joint_law_propagation::PreparedDistributionSummary
 pub fn <antecedent::analysis::joint_law_propagation::PreparedDistributionSummary<T>>::fn run(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<T, antecedent_io_core::error::IoError>
 pub fn <antecedent::analysis::joint_law_propagation::PreparedDistributionSummary<[f64; 4]>>::fn joint_moments(artifact: antecedent_io_core::distribution_artifact::DistributionArtifact) -> core::result::Result<Self, antecedent_io_core::error::IoError>
 pub fn <antecedent::analysis::joint_law_propagation::PreparedDistributionSummary<[f64; 4]>>::fn loaded_joint_moments(bytes: &[u8], expected: &antecedent_io_core::distribution_artifact::DistributionIdentity, retained: core::option::Option<&antecedent_io_core::retained_artifact::RetainedArtifactIdentity>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::error::IoError>
+pub fn <antecedent::analysis::joint_law_propagation::PreparedDistributionSummary<[f64; 4]>>::fn loaded_joint_moments_expecting(bytes: &[u8], expected: &antecedent_io_core::distribution_artifact::DistributionIdentity, retained: &antecedent_io_core::retained_artifact::RetainedArtifactIdentity, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::error::IoError>
 pub fn <antecedent::analysis::joint_law_propagation::PreparedDistributionSummary<[f64; 5]>>::fn aligned_draw_moments(artifact: antecedent_io_core::distribution_artifact::DistributionArtifact, exceedance: (usize, f64)) -> core::result::Result<Self, antecedent_io_core::error::IoError>
 pub fn <antecedent::analysis::joint_law_propagation::PreparedDistributionSummary<f64>>::fn interventional_probability_above(artifact: antecedent_io_core::distribution_artifact::DistributionArtifact, column: usize, threshold: f64) -> core::result::Result<Self, antecedent_io_core::error::IoError>
 pub fn <antecedent::analysis::joint_panel::CheckedReferenceDecomposition>::fn is_identified_reference(&self) -> bool
@@ -27832,7 +27831,6 @@ pub fn antecedent::analysis::conformal_interval::coverage_coordinate(variant: an
 pub fn antecedent::analysis::conformal_interval::declare_conformal_assumption(assumption: antecedent_validate::conformal_admission::ConformalAssumption, calibration: &[antecedent_stats::result_law::declared::DeclaredLaw], test: &[antecedent_stats::result_law::declared::DeclaredLaw]) -> core::result::Result<alloc::vec::Vec<antecedent_stats::result_law::declared::DeclaredLaw>, antecedent::analysis::conformal_interval::ConformalIntervalRefusal>
 pub fn antecedent::analysis::conformal_interval::declared_laws_of_predictor(predictor: &antecedent_validate::predictive_assessment::law::PredictorLaws) -> core::result::Result<alloc::vec::Vec<antecedent_stats::result_law::declared::DeclaredLaw>, antecedent::analysis::conformal_interval::ConformalIntervalRefusal>
 pub fn antecedent::analysis::conformal_interval::provider_digest_from_contract(identity: &antecedent_contract::external::ProviderObjectIdentity) -> antecedent_core::identity::SemanticDigest
-pub fn antecedent::analysis::conformal_interval::provider_identity_from_contract(identity: &antecedent_contract::external::ProviderObjectIdentity) -> antecedent_validate::predictive_assessment::law::ProviderIdentity
 pub fn antecedent::analysis::consume_callback_result(bytes: &[u8], expected_identity: core::option::Option<&str>) -> core::result::Result<antecedent_io_core::callback_result_artifact::CallbackResultArtifact, antecedent_io_core::callback_result_artifact::CallbackResultArtifactError>
 pub fn antecedent::analysis::consume_chain_decision(bytes: &[u8], expected_program: core::option::Option<antecedent_core::identity::SemanticDigest>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::ChainDecisionResult, antecedent::analysis::ChainDecisionError>
 pub fn antecedent::analysis::consume_chain_robust_decision(bytes: &[u8], expected_program: core::option::Option<antecedent_core::identity::SemanticDigest>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::ChainRobustDecisionResult, antecedent::analysis::ChainDecisionError>
@@ -31010,8 +31008,11 @@ pub trait fn fn antecedent::analysis::recalc_external::ExternalMeanProvider::des
 pub trait fn fn antecedent::analysis::recalc_external::ExternalMeanProvider::invoke(&mut self, request: &antecedent::analysis::recalc_external::ExternalCallbackRequest, ctx: &antecedent::analysis::recalc_external::CallbackContext) -> core::result::Result<antecedent_contract::external_binding::ExternalResponse, antecedent::analysis::recalc_external::CallbackFailure>
 pub trait fn fn antecedent::planner::lowered::CanonPut::bytes(&mut self, bytes: &[u8]) -> &mut Self
 pub trait fn fn antecedent::planner::lowered::CanonPut::opt_text(&mut self, value: core::option::Option<&str>) -> &mut Self
+pub trait fn fn antecedent::planner::lowered::CanonPut::ordered_items<T>(&mut self, items: &[T], write: impl core::ops::function::FnMut(&mut Self, &T)) -> &mut Self
 pub trait fn fn antecedent::planner::lowered::CanonPut::real(&mut self, value: f64) -> &mut Self
+pub trait fn fn antecedent::planner::lowered::CanonPut::sorted_set<T: core::cmp::Ord>(&mut self, items: alloc::vec::Vec<T>, write: impl core::ops::function::FnMut(&mut Self, &T)) -> &mut Self
 pub trait fn fn antecedent::planner::lowered::CanonPut::text(&mut self, text: &str) -> &mut Self
+pub trait fn fn antecedent::planner::lowered::CanonPut::text_set<S: core::convert::AsRef<str>>(&mut self, values: &[S]) -> &mut Self
 pub trait fn fn antecedent::planner::lowered::CanonPut::texts<S: core::convert::AsRef<str>>(&mut self, values: &[S]) -> &mut Self
 pub trait fn fn antecedent::planner::lowered::CanonPut::word(&mut self, word: u64) -> &mut Self
 pub type antecedent::DecisionFacadeRefusal = antecedent_contract::external_refusal::ExternalRefusal
@@ -31049,6 +31050,8 @@ pub use antecedent::ChangeAttributionQuery = query::ChangeAttributionQuery
 pub use antecedent::ClaimProbability = super::ClaimProbability
 pub use antecedent::ClaimProfile = super::ClaimProfile
 pub use antecedent::CompiledRobustResult = super::robust_decision::CompiledRobustResult
+pub use antecedent::ComposedError = support::ComposedError
+pub use antecedent::ComposedErrorReason = support::ComposedErrorReason
 pub use antecedent::ConditionalEffectQuery = query::ConditionalEffectQuery
 pub use antecedent::ContinuousDomain = query::ContinuousDomain
 pub use antecedent::CounterfactualQuery = query::CounterfactualQuery
@@ -31067,6 +31070,7 @@ pub use antecedent::DecisionUncertaintyKind = super::DecisionUncertaintyKind
 pub use antecedent::DenseNodeId = graph::DenseNodeId
 pub use antecedent::DerivativeScale = query::DerivativeScale
 pub use antecedent::DerivativeWeighting = query::DerivativeWeighting
+pub use antecedent::DesignMembership = support::DesignMembership
 pub use antecedent::DiscoverQuery = query::DiscoverQuery
 pub use antecedent::DiscoveredEdge = super::DiscoveredEdge
 pub use antecedent::DiscoveredEndpoint = super::DiscoveredEndpoint
@@ -31074,6 +31078,8 @@ pub use antecedent::DiscoveredMark = super::DiscoveredMark
 pub use antecedent::DiscoveredStructureView = super::DiscoveredStructureView
 pub use antecedent::DisturbanceCoupling = super::DisturbanceCoupling
 pub use antecedent::EffectEstimate = estimate::EffectEstimate
+pub use antecedent::ErrorBound = support::ErrorBound
+pub use antecedent::ErrorTreatment = support::ErrorTreatment
 pub use antecedent::ExposureLevel = query::ExposureLevel
 pub use antecedent::ExposureMapping = query::ExposureMapping
 pub use antecedent::ExternalCallbackReceipt = super::ExternalCallbackReceipt
@@ -31094,6 +31100,7 @@ pub use antecedent::IvBoundsPosterior = antecedent_estimate::IvBoundsPosterior
 pub use antecedent::IvBoundsQuery = query::IvBoundsQuery
 pub use antecedent::JointScenarioCarrier = super::robust_decision::JointScenarioCarrier
 pub use antecedent::LawExecutor = super::LawExecutor
+pub use antecedent::LearnError = antecedent_learn::LearnError
 pub use antecedent::LocalPolynomialRatioQuery = query::LocalPolynomialRatioQuery
 pub use antecedent::LongitudinalRegimeQuery = query::LongitudinalRegimeQuery
 pub use antecedent::MAX_COMPILED_ROBUST_ITEMS = super::robust_decision::MAX_COMPILED_ROBUST_ITEMS
@@ -31153,6 +31160,7 @@ pub use antecedent::TemporalEffectQuery = query::TemporalEffectQuery
 pub use antecedent::TemporalPolicy = query::TemporalPolicy
 pub use antecedent::TemporalRegimeMethod = query::TemporalRegimeMethod
 pub use antecedent::TemporalResponseSpec = query::TemporalResponseSpec
+pub use antecedent::TrailEntry = support::TrailEntry
 pub use antecedent::TransportQuery = query::TransportQuery
 pub use antecedent::UncertaintyRequirement = super::UncertaintyRequirement
 pub use antecedent::UnitChangeQuery = query::UnitChangeQuery
@@ -31981,7 +31989,6 @@ pub use antecedent::analysis::bayesian_posterior_row::ResidualPriorWire = antece
 pub use antecedent::analysis::bayesian_posterior_row::posterior_row_calibration = antecedent_io::bayesian_posterior_row_artifact::posterior_row_calibration
 pub use antecedent::analysis::categorical_treatment::AdjacentStepWire = antecedent_io::categorical_treatment_artifact::AdjacentStepWire
 pub use antecedent::analysis::categorical_treatment::CATEGORICAL_DECLARED_ROWS_FORMAT = antecedent_io::categorical_treatment_artifact::CATEGORICAL_DECLARED_ROWS_FORMAT
-pub use antecedent::analysis::categorical_treatment::CATEGORICAL_HC_ROW_CAP = antecedent_io::categorical_treatment_artifact::CATEGORICAL_HC_ROW_CAP
 pub use antecedent::analysis::categorical_treatment::CATEGORICAL_OMNIBUS_NULL = antecedent_estimate::categorical_treatment::CATEGORICAL_OMNIBUS_NULL
 pub use antecedent::analysis::categorical_treatment::CATEGORICAL_TREATMENT_ARTIFACT_VERSION = antecedent_io::categorical_treatment_artifact::CATEGORICAL_TREATMENT_ARTIFACT_VERSION
 pub use antecedent::analysis::categorical_treatment::CalibrationStatus = antecedent_estimate::effect_constancy::CalibrationStatus
@@ -32209,7 +32216,7 @@ pub use antecedent::analysis::conformal_interval::LawDeclaration = antecedent_st
 pub use antecedent::analysis::conformal_interval::LawValues = antecedent_validate::conformal_interval::LawValues
 pub use antecedent::analysis::conformal_interval::ObservationKey = antecedent_validate::predictive_assessment::ObservationKey
 pub use antecedent::analysis::conformal_interval::PredictiveTarget = antecedent_validate::predictive_assessment::PredictiveTarget
-pub use antecedent::analysis::conformal_interval::ProviderIdentity = antecedent_validate::predictive_assessment::ProviderIdentity
+pub use antecedent::analysis::conformal_interval::ProviderObjectIdentity = antecedent_validate::predictive_assessment::ProviderObjectIdentity
 pub use antecedent::analysis::conformal_interval::ResultLaw = antecedent_stats::result_law::ResultLaw
 pub use antecedent::analysis::consume_adaptive_inference_result_artifact = antecedent::analysis::adaptive_inference::consume_adaptive_inference_result_artifact
 pub use antecedent::analysis::consume_adaptive_monitoring_contract_artifact = antecedent::analysis::adaptive_inference::consume_adaptive_monitoring_contract_artifact
@@ -32922,12 +32929,7 @@ pub use antecedent::analysis::mnar_sensitivity::MNAR_DEPARTURE_ASSUMPTION_STATUS
 pub use antecedent::analysis::mnar_sensitivity::MNAR_EMPIRICAL_STATUS = antecedent_validate::mnar_sensitivity::MNAR_EMPIRICAL_STATUS
 pub use antecedent::analysis::mnar_sensitivity::MNAR_FAMILY = antecedent_validate::mnar_sensitivity::MNAR_FAMILY
 pub use antecedent::analysis::mnar_sensitivity::MNAR_INTERPRETATION = antecedent_validate::mnar_sensitivity::MNAR_INTERPRETATION
-pub use antecedent::analysis::mnar_sensitivity::MNAR_MAX_BOOTSTRAP = antecedent_validate::mnar_sensitivity::MNAR_MAX_BOOTSTRAP
-pub use antecedent::analysis::mnar_sensitivity::MNAR_MAX_COVARIATES = antecedent_validate::mnar_sensitivity::MNAR_MAX_COVARIATES
-pub use antecedent::analysis::mnar_sensitivity::MNAR_MAX_DECISIONS = antecedent_validate::mnar_sensitivity::MNAR_MAX_DECISIONS
 pub use antecedent::analysis::mnar_sensitivity::MNAR_MAX_DELTA = antecedent_validate::mnar_sensitivity::MNAR_MAX_DELTA
-pub use antecedent::analysis::mnar_sensitivity::MNAR_MAX_GRID_POINTS = antecedent_validate::mnar_sensitivity::MNAR_MAX_GRID_POINTS
-pub use antecedent::analysis::mnar_sensitivity::MNAR_MAX_ROWS = antecedent_validate::mnar_sensitivity::MNAR_MAX_ROWS
 pub use antecedent::analysis::mnar_sensitivity::MNAR_MAX_TILT = antecedent_validate::mnar_sensitivity::MNAR_MAX_TILT
 pub use antecedent::analysis::mnar_sensitivity::MNAR_MAX_TOLERANCE = antecedent_validate::mnar_sensitivity::MNAR_MAX_TOLERANCE
 pub use antecedent::analysis::mnar_sensitivity::MNAR_METHOD = antecedent_validate::mnar_sensitivity::MNAR_METHOD
@@ -33127,7 +33129,7 @@ pub use antecedent::analysis::predictive_assessment::PredictiveTarget = antecede
 pub use antecedent::analysis::predictive_assessment::PredictorLaws = antecedent_validate::predictive_assessment::PredictorLaws
 pub use antecedent::analysis::predictive_assessment::PredictorScope = antecedent_validate::predictive_assessment::PredictorScope
 pub use antecedent::analysis::predictive_assessment::PreparedPredictiveAssessment = antecedent::PreparedPredictiveAssessment
-pub use antecedent::analysis::predictive_assessment::ProviderIdentity = antecedent_validate::predictive_assessment::ProviderIdentity
+pub use antecedent::analysis::predictive_assessment::ProviderObjectIdentity = antecedent_validate::predictive_assessment::ProviderObjectIdentity
 pub use antecedent::analysis::predictive_assessment::ProviderTrustLabel = antecedent_validate::predictive_assessment::ProviderTrustLabel
 pub use antecedent::analysis::predictive_assessment::RealizedObservations = antecedent_validate::predictive_assessment::RealizedObservations
 pub use antecedent::analysis::predictive_assessment::RetainedPredictiveReplicates = antecedent::RetainedPredictiveReplicates
@@ -33938,7 +33940,6 @@ pub use antecedent::analysis::vector_treatment::TreatmentRequest = antecedent_io
 pub use antecedent::analysis::vector_treatment::VECTOR_TREATMENT_ARTIFACT_VERSION = antecedent_io::vector_treatment_artifact::VECTOR_TREATMENT_ARTIFACT_VERSION
 pub use antecedent::analysis::vector_treatment::VECTOR_TREATMENT_HC_ROW_CAP = antecedent_io::vector_treatment_artifact::VECTOR_TREATMENT_HC_ROW_CAP
 pub use antecedent::analysis::vector_treatment::VECTOR_TREATMENT_INFERENCE_CLAIM = antecedent_estimate::vector_treatment::VECTOR_TREATMENT_INFERENCE_CLAIM
-pub use antecedent::analysis::vector_treatment::VECTOR_TREATMENT_MAX_TREATMENTS = antecedent_estimate::vector_treatment::VECTOR_TREATMENT_MAX_TREATMENTS
 pub use antecedent::analysis::vector_treatment::VECTOR_TREATMENT_NULL = antecedent_estimate::vector_treatment::VECTOR_TREATMENT_NULL
 pub use antecedent::analysis::vector_treatment::VectorCovariance = antecedent_estimate::vector_treatment::VectorCovariance
 pub use antecedent::analysis::vector_treatment::VectorResultWire = antecedent_io::vector_treatment_artifact::VectorResultWire
@@ -33958,6 +33959,7 @@ pub use antecedent::analysis::winning_design::WinningDesignDeclaration = anteced
 pub use antecedent::analysis::winning_design::WinningDesignError = antecedent_design::winning_design::WinningDesignError
 pub use antecedent::analysis::z_transport_sensitivity_program::TerminalError = antecedent::analysis::claim_decision_programs::TerminalError
 pub use antecedent::assess_robustness = super::assess_robustness
+pub use antecedent::canonical_order = antecedent_core::canonical_order
 pub use antecedent::check_derived_treatment = antecedent::analysis::api::check_derived_treatment
 pub use antecedent::class_prior::ClassPrior = antecedent::ClassPrior
 pub use antecedent::classify_inverse_outcome = antecedent::analysis::api::classify_inverse_outcome
@@ -34476,7 +34478,6 @@ pub use antecedent::design::rollout_artifact::RolloutExpectation = antecedent_de
 pub use antecedent::design::scientific_source::ScientificConsumptionScope = antecedent_design::scientific_source::ScientificConsumptionScope
 pub use antecedent::design::scientific_source::ScientificSourcePayload = antecedent_design::scientific_source::ScientificSourcePayload
 pub use antecedent::design::sequential_evaluation_artifact::StepWire = antecedent_design::sequential_evaluation_artifact::StepWire
-pub use antecedent::design::source_projection_artifact::MAX_SOURCE_PROJECTION_BYTES = antecedent_design::source_projection_artifact::MAX_SOURCE_PROJECTION_BYTES
 pub use antecedent::design::source_projection_artifact::ProjectionSource = antecedent_design::source_projection_artifact::ProjectionSource
 pub use antecedent::design::source_projection_artifact::SourceProjection = antecedent_design::source_projection_artifact::SourceProjection
 pub use antecedent::design::source_projection_artifact::SourceProjectionArtifact = antecedent_design::source_projection_artifact::SourceProjectionArtifact
@@ -36113,6 +36114,7 @@ pub use antecedent::query::WorldId = antecedent_core::WorldId
 pub use antecedent::query::WorldSpec = antecedent_core::WorldSpec
 pub use antecedent::reason::reason_code = antecedent_core::reason_code
 pub use antecedent::reason::reason_details = antecedent_core::reason_details
+pub use antecedent::relational = antecedent_learn::relational
 pub use antecedent::result::AnalysisIdentification = antecedent::AnalysisIdentification
 pub use antecedent::result::ContinuousDoseResponseEstimate = antecedent::ContinuousDoseResponseEstimate
 pub use antecedent::result::ExecutedContract = antecedent::ExecutedContract
@@ -36315,6 +36317,11 @@ pub use antecedent::strategy_table::validate_distribution_pair = antecedent::est
 pub use antecedent::strategy_table::validate_path_specific_pair = antecedent::estimate::validate_path_specific_pair
 pub use antecedent::strategy_table::validate_static_pair = antecedent::estimate::validate_static_pair
 pub use antecedent::support::CellStatus = antecedent::CellStatus
+pub use antecedent::support::ComposedError = calibration::ComposedError
+pub use antecedent::support::ComposedErrorReason = calibration::ComposedErrorReason
+pub use antecedent::support::DesignMembership = calibration::DesignMembership
+pub use antecedent::support::ErrorBound = calibration::ErrorBound
+pub use antecedent::support::ErrorTreatment = calibration::ErrorTreatment
 pub use antecedent::support::GraphlessAssignmentSupport = antecedent_io::graphless_support::GraphlessAssignmentSupport
 pub use antecedent::support::GraphlessSupportKey = antecedent_io::graphless_support::GraphlessSupportKey
 pub use antecedent::support::GraphlessSupportStatus = antecedent_io::graphless_support::GraphlessSupportStatus
@@ -36335,6 +36342,7 @@ pub use antecedent::support::SupportQuery = antecedent::SupportQuery
 pub use antecedent::support::SupportRefusal = antecedent::SupportRefusal
 pub use antecedent::support::SupportStructure = antecedent::SupportStructure
 pub use antecedent::support::SupportValidation = antecedent::SupportValidation
+pub use antecedent::support::TrailEntry = calibration::TrailEntry
 pub use antecedent::support::cell_coordinate = antecedent::cell_coordinate
 pub use antecedent::support::classify = antecedent::classify
 pub use antecedent::support::classify_graphless = antecedent_io::graphless_support::classify_graphless
@@ -37316,6 +37324,7 @@ pub variant antecedent::analysis::events::DiagnosticStatus::Withheld
 pub variant antecedent::analysis::events::EventError::BridgeRefused { detail: &'static str, code: &'static str, message: alloc::string::String }
 pub variant antecedent::analysis::events::EventError::Budget
 pub variant antecedent::analysis::events::EventError::Compiler(antecedent::CausalError)
+pub variant antecedent::analysis::events::EventError::DrawLimit { paths: usize, max_events: usize, needed: u64, limit: u64 }
 pub variant antecedent::analysis::events::EventError::Fit(&'static str)
 pub variant antecedent::analysis::events::EventError::IncompleteLaw { path: usize, world: alloc::string::String, detail: alloc::string::String }
 pub variant antecedent::analysis::events::EventError::IntervalUnmeasured

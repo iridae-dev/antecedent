@@ -55,6 +55,7 @@
 #[doc(hidden)] pub fn <antecedent_validate::TargetRefutationPlan>::fn with_outcome_placebo(self) -> Self
 #[doc(hidden)] pub fn <antecedent_validate::mnar_sensitivity::MnarEstimator>::const fn default_for(covariate_count: usize) -> Self
 #[doc(hidden)] pub fn antecedent_validate::apply_conflict_and_compose_kernel(sources: &[antecedent_prob::external_prior::ExternalPriorSource], baseline: &antecedent_prob::prior::PriorSet, policy: &antecedent_validate::ConflictPolicy, signals: &[antecedent_validate::ConflictSignals]) -> core::result::Result<(antecedent_prob::external_prior::ComposedPrior, antecedent_prob::diagnostics::ConflictSummary), antecedent_validate::ValidationError>
+#[doc(hidden)] pub fn antecedent_validate::conformal_interval::fixed_split_values(law: &antecedent_stats::result_law::declared::DeclaredLaw, rows: usize, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_validate::conformal_interval::LawValues, antecedent_validate::conformal_interval::ConformalIntervalError>
 #[doc(hidden)] pub fn antecedent_validate::data_diagnostics::bind_context_unsealed(data: &antecedent_data::dataset::TabularData, report: &mut antecedent_validate::data_diagnostics::DataDiagnosticsReport, context: &antecedent_validate::data_diagnostics::DataDiagnosticContext, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(), antecedent_validate::data_diagnostics::DataDiagnosticsError>
 #[doc(hidden)] pub fn antecedent_validate::data_diagnostics::diagnose_data_unsealed(data: &antecedent_data::dataset::TabularData, policy: &antecedent_validate::data_diagnostics::DataDiagnostics, context: &antecedent_validate::data_diagnostics::DataDiagnosticContext, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_validate::data_diagnostics::DataDiagnosticsReport, antecedent_validate::data_diagnostics::DataDiagnosticsError>
 #[doc(hidden)] pub fn antecedent_validate::functional::refute_path_slots(data: &antecedent_data::dataset::TabularData, query: &antecedent_core::query::distribution::PathSpecificEffectQuery, identification: &antecedent_identify::result::IdentificationResult, estimand: &antecedent_expr::estimand::IdentifiedEstimand, original: f64, slots: usize, ctx: &antecedent_core::execution::context::ExecutionContext, resolve: impl core::ops::function::FnMut(usize, &mut dyn core::ops::function::FnMut() -> core::result::Result<antecedent_validate::RefutationReport, antecedent_validate::ValidationError>) -> core::result::Result<antecedent_validate::RefutationReport, antecedent_validate::ValidationError>) -> core::result::Result<alloc::vec::Vec<antecedent_validate::RefutationReport>, antecedent_validate::ValidationError>
@@ -296,7 +297,6 @@ impl core::clone::Clone for antecedent_validate::predictive_assessment::Predicti
 impl core::clone::Clone for antecedent_validate::predictive_assessment::PredictorAssessment
 impl core::clone::Clone for antecedent_validate::predictive_assessment::PredictorLaws
 impl core::clone::Clone for antecedent_validate::predictive_assessment::PredictorScope
-impl core::clone::Clone for antecedent_validate::predictive_assessment::ProviderIdentity
 impl core::clone::Clone for antecedent_validate::predictive_assessment::ProviderTrustLabel
 impl core::clone::Clone for antecedent_validate::predictive_assessment::RealizedObservations
 impl core::clone::Clone for antecedent_validate::predictive_assessment::ReliabilityBin
@@ -386,7 +386,6 @@ impl core::cmp::Eq for antecedent_validate::predictive_assessment::OverlapStatus
 impl core::cmp::Eq for antecedent_validate::predictive_assessment::PredictiveAssessmentError
 impl core::cmp::Eq for antecedent_validate::predictive_assessment::PredictiveTarget
 impl core::cmp::Eq for antecedent_validate::predictive_assessment::PredictorScope
-impl core::cmp::Eq for antecedent_validate::predictive_assessment::ProviderIdentity
 impl core::cmp::Eq for antecedent_validate::predictive_assessment::ProviderTrustLabel
 impl core::cmp::Eq for antecedent_validate::predictive_assessment::ScopedAssessment
 impl core::cmp::Eq for antecedent_validate::predictive_assessment::ScoreKind
@@ -561,7 +560,6 @@ impl core::cmp::PartialEq for antecedent_validate::predictive_assessment::Predic
 impl core::cmp::PartialEq for antecedent_validate::predictive_assessment::PredictorAssessment
 impl core::cmp::PartialEq for antecedent_validate::predictive_assessment::PredictorLaws
 impl core::cmp::PartialEq for antecedent_validate::predictive_assessment::PredictorScope
-impl core::cmp::PartialEq for antecedent_validate::predictive_assessment::ProviderIdentity
 impl core::cmp::PartialEq for antecedent_validate::predictive_assessment::ProviderTrustLabel
 impl core::cmp::PartialEq for antecedent_validate::predictive_assessment::RealizedObservations
 impl core::cmp::PartialEq for antecedent_validate::predictive_assessment::ReliabilityBin
@@ -857,7 +855,6 @@ impl core::fmt::Debug for antecedent_validate::predictive_assessment::Predictive
 impl core::fmt::Debug for antecedent_validate::predictive_assessment::PredictorAssessment
 impl core::fmt::Debug for antecedent_validate::predictive_assessment::PredictorLaws
 impl core::fmt::Debug for antecedent_validate::predictive_assessment::PredictorScope
-impl core::fmt::Debug for antecedent_validate::predictive_assessment::ProviderIdentity
 impl core::fmt::Debug for antecedent_validate::predictive_assessment::ProviderTrustLabel
 impl core::fmt::Debug for antecedent_validate::predictive_assessment::RealizedObservations
 impl core::fmt::Debug for antecedent_validate::predictive_assessment::ReliabilityBin
@@ -931,7 +928,6 @@ impl core::hash::Hash for antecedent_validate::predictive_assessment::LawSource
 impl core::hash::Hash for antecedent_validate::predictive_assessment::ObservationKey
 impl core::hash::Hash for antecedent_validate::predictive_assessment::OverlapPolicy
 impl core::hash::Hash for antecedent_validate::predictive_assessment::PredictiveTarget
-impl core::hash::Hash for antecedent_validate::predictive_assessment::ProviderIdentity
 impl core::hash::Hash for antecedent_validate::predictive_assessment::ProviderTrustLabel
 impl core::hash::Hash for antecedent_validate::predictive_assessment::ScoreKind
 impl core::hash::Hash for antecedent_validate::target_native::JointStatisticKind
@@ -1225,7 +1221,6 @@ impl core::marker::Freeze for antecedent_validate::predictive_assessment::Predic
 impl core::marker::Freeze for antecedent_validate::predictive_assessment::PredictorAssessment [auto]
 impl core::marker::Freeze for antecedent_validate::predictive_assessment::PredictorLaws [auto]
 impl core::marker::Freeze for antecedent_validate::predictive_assessment::PredictorScope [auto]
-impl core::marker::Freeze for antecedent_validate::predictive_assessment::ProviderIdentity [auto]
 impl core::marker::Freeze for antecedent_validate::predictive_assessment::ProviderTrustLabel [auto]
 impl core::marker::Freeze for antecedent_validate::predictive_assessment::RealizedObservations [auto]
 impl core::marker::Freeze for antecedent_validate::predictive_assessment::ReliabilityBin [auto]
@@ -1457,7 +1452,6 @@ impl core::marker::Send for antecedent_validate::predictive_assessment::Predicti
 impl core::marker::Send for antecedent_validate::predictive_assessment::PredictorAssessment [auto]
 impl core::marker::Send for antecedent_validate::predictive_assessment::PredictorLaws [auto]
 impl core::marker::Send for antecedent_validate::predictive_assessment::PredictorScope [auto]
-impl core::marker::Send for antecedent_validate::predictive_assessment::ProviderIdentity [auto]
 impl core::marker::Send for antecedent_validate::predictive_assessment::ProviderTrustLabel [auto]
 impl core::marker::Send for antecedent_validate::predictive_assessment::RealizedObservations [auto]
 impl core::marker::Send for antecedent_validate::predictive_assessment::ReliabilityBin [auto]
@@ -1643,7 +1637,6 @@ impl core::marker::StructuralPartialEq for antecedent_validate::predictive_asses
 impl core::marker::StructuralPartialEq for antecedent_validate::predictive_assessment::PredictorAssessment
 impl core::marker::StructuralPartialEq for antecedent_validate::predictive_assessment::PredictorLaws
 impl core::marker::StructuralPartialEq for antecedent_validate::predictive_assessment::PredictorScope
-impl core::marker::StructuralPartialEq for antecedent_validate::predictive_assessment::ProviderIdentity
 impl core::marker::StructuralPartialEq for antecedent_validate::predictive_assessment::ProviderTrustLabel
 impl core::marker::StructuralPartialEq for antecedent_validate::predictive_assessment::RealizedObservations
 impl core::marker::StructuralPartialEq for antecedent_validate::predictive_assessment::ReliabilityBin
@@ -1875,7 +1868,6 @@ impl core::marker::Sync for antecedent_validate::predictive_assessment::Predicti
 impl core::marker::Sync for antecedent_validate::predictive_assessment::PredictorAssessment [auto]
 impl core::marker::Sync for antecedent_validate::predictive_assessment::PredictorLaws [auto]
 impl core::marker::Sync for antecedent_validate::predictive_assessment::PredictorScope [auto]
-impl core::marker::Sync for antecedent_validate::predictive_assessment::ProviderIdentity [auto]
 impl core::marker::Sync for antecedent_validate::predictive_assessment::ProviderTrustLabel [auto]
 impl core::marker::Sync for antecedent_validate::predictive_assessment::RealizedObservations [auto]
 impl core::marker::Sync for antecedent_validate::predictive_assessment::ReliabilityBin [auto]
@@ -2109,7 +2101,6 @@ impl core::marker::Unpin for antecedent_validate::predictive_assessment::Predict
 impl core::marker::Unpin for antecedent_validate::predictive_assessment::PredictorAssessment [auto]
 impl core::marker::Unpin for antecedent_validate::predictive_assessment::PredictorLaws [auto]
 impl core::marker::Unpin for antecedent_validate::predictive_assessment::PredictorScope [auto]
-impl core::marker::Unpin for antecedent_validate::predictive_assessment::ProviderIdentity [auto]
 impl core::marker::Unpin for antecedent_validate::predictive_assessment::ProviderTrustLabel [auto]
 impl core::marker::Unpin for antecedent_validate::predictive_assessment::RealizedObservations [auto]
 impl core::marker::Unpin for antecedent_validate::predictive_assessment::ReliabilityBin [auto]
@@ -2332,7 +2323,6 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::predictive
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::predictive_assessment::PredictorAssessment [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::predictive_assessment::PredictorLaws [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::predictive_assessment::PredictorScope [auto]
-impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::predictive_assessment::ProviderIdentity [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::predictive_assessment::ProviderTrustLabel [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::predictive_assessment::RealizedObservations [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::predictive_assessment::ReliabilityBin [auto]
@@ -2555,7 +2545,6 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::predictive_as
 impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::predictive_assessment::PredictorAssessment [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::predictive_assessment::PredictorLaws [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::predictive_assessment::PredictorScope [auto]
-impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::predictive_assessment::ProviderIdentity [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::predictive_assessment::ProviderTrustLabel [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::predictive_assessment::RealizedObservations [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::predictive_assessment::ReliabilityBin [auto]
@@ -2792,15 +2781,9 @@ pub const antecedent_validate::mnar_sensitivity::MNAR_DEPARTURE_ASSUMPTION_STATU
 pub const antecedent_validate::mnar_sensitivity::MNAR_EMPIRICAL_STATUS: &str
 pub const antecedent_validate::mnar_sensitivity::MNAR_FAMILY: &str
 pub const antecedent_validate::mnar_sensitivity::MNAR_INTERPRETATION: &str
-pub const antecedent_validate::mnar_sensitivity::MNAR_MAX_BOOTSTRAP: u32
-pub const antecedent_validate::mnar_sensitivity::MNAR_MAX_COVARIATES: usize
-pub const antecedent_validate::mnar_sensitivity::MNAR_MAX_DECISIONS: usize
 pub const antecedent_validate::mnar_sensitivity::MNAR_MAX_DELTA: f64
-pub const antecedent_validate::mnar_sensitivity::MNAR_MAX_GRID_POINTS: usize
-pub const antecedent_validate::mnar_sensitivity::MNAR_MAX_ROWS: usize
 pub const antecedent_validate::mnar_sensitivity::MNAR_MAX_TILT: f64
 pub const antecedent_validate::mnar_sensitivity::MNAR_MAX_TOLERANCE: f64
-pub const antecedent_validate::mnar_sensitivity::MNAR_MAX_WORK: u64
 pub const antecedent_validate::mnar_sensitivity::MNAR_METHOD: &str
 pub const antecedent_validate::mnar_sensitivity::MNAR_MIN_BOOTSTRAP: u32
 pub const antecedent_validate::mnar_sensitivity::MNAR_MIN_TOLERANCE: f64
@@ -3784,11 +3767,6 @@ pub field antecedent_validate::predictive_assessment::PredictorScope::law_identi
 pub field antecedent_validate::predictive_assessment::PredictorScope::predictor: alloc::string::String
 pub field antecedent_validate::predictive_assessment::PredictorScope::scores: alloc::vec::Vec<antecedent_validate::predictive_assessment::ScoreKind>
 pub field antecedent_validate::predictive_assessment::PredictorScope::target: antecedent_validate::predictive_assessment::PredictiveTarget
-pub field antecedent_validate::predictive_assessment::ProviderIdentity::object_id: alloc::string::String
-pub field antecedent_validate::predictive_assessment::ProviderIdentity::provider_id: alloc::string::String
-pub field antecedent_validate::predictive_assessment::ProviderIdentity::request_id: alloc::string::String
-pub field antecedent_validate::predictive_assessment::ProviderIdentity::snapshot_id: alloc::string::String
-pub field antecedent_validate::predictive_assessment::ProviderIdentity::version_id: alloc::string::String
 pub field antecedent_validate::predictive_assessment::RealizedObservations::ids: alloc::vec::Vec<antecedent_validate::predictive_assessment::ObservationKey>
 pub field antecedent_validate::predictive_assessment::RealizedObservations::outcomes: alloc::vec::Vec<antecedent_validate::predictive_assessment::Outcome>
 pub field antecedent_validate::predictive_assessment::RealizedObservations::target: antecedent_validate::predictive_assessment::PredictiveTarget
@@ -4133,7 +4111,6 @@ pub fn <antecedent_validate::predictive_assessment::PredictiveReplicates>::fn in
 pub fn <antecedent_validate::predictive_assessment::PredictiveReplicates>::fn laws(&self) -> alloc::vec::Vec<antecedent_validate::predictive_assessment::ForecastLaw>
 pub fn <antecedent_validate::predictive_assessment::PredictiveReplicates>::fn new(draws: usize, observations: usize, values: alloc::vec::Vec<f64>) -> core::result::Result<Self, antecedent_validate::predictive_assessment::PredictiveAssessmentError>
 pub fn <antecedent_validate::predictive_assessment::PredictiveTarget>::fn new(quantity: impl core::convert::Into<alloc::string::String>, horizon: antecedent_validate::predictive_assessment::Horizon, population: impl core::convert::Into<alloc::string::String>, units: impl core::convert::Into<alloc::string::String>) -> Self
-pub fn <antecedent_validate::predictive_assessment::ProviderIdentity>::fn digest(&self) -> antecedent_core::identity::SemanticDigest
 pub fn <antecedent_validate::predictive_assessment::ProviderTrustLabel>::const fn name(self) -> &'static str
 pub fn <antecedent_validate::predictive_assessment::ScopedAssessment>::const fn is_bound(&self) -> bool
 pub fn <antecedent_validate::predictive_assessment::ScopedAssessment>::fn assessment_digest(&self) -> &str
@@ -4254,6 +4231,7 @@ pub fn antecedent_validate::predictive_assessment::log_score_gaussian(mean: f64,
 pub fn antecedent_validate::predictive_assessment::pit_available_for(kind: antecedent_validate::predictive_assessment::LawKind) -> bool
 pub fn antecedent_validate::predictive_assessment::predictor_law_declaration(predictor: &antecedent_validate::predictive_assessment::PredictorLaws) -> core::result::Result<antecedent_stats::result_law::declaration::LawDeclaration, antecedent_validate::predictive_assessment::PredictiveAssessmentError>
 pub fn antecedent_validate::predictive_assessment::predictor_law_identity(predictor: &antecedent_validate::predictive_assessment::PredictorLaws) -> core::result::Result<antecedent_core::identity::SemanticDigest, antecedent_validate::predictive_assessment::PredictiveAssessmentError>
+pub fn antecedent_validate::predictive_assessment::provider_identity_digest(identity: &antecedent_contract::external::ProviderObjectIdentity) -> antecedent_core::identity::SemanticDigest
 pub fn antecedent_validate::predictive_assessment::score_case(kind: antecedent_validate::predictive_assessment::ScoreKind, form: antecedent_validate::predictive_assessment::EnsembleCrpsForm, law: &antecedent_validate::predictive_assessment::ForecastLaw, outcome: &antecedent_validate::predictive_assessment::Outcome) -> core::result::Result<f64, antecedent_validate::predictive_assessment::PredictiveAssessmentError>
 pub fn antecedent_validate::predictive_assessment::score_interval_basis(facts: &antecedent_validate::predictive_assessment::IntervalFacts<'_>) -> antecedent_io_core::calibration::CalibrationBasisWire
 pub fn antecedent_validate::predictive_assessment::score_interval_construction(dependence: &str) -> (&'static str, &'static str)
@@ -4490,7 +4468,6 @@ pub struct antecedent_validate::predictive_assessment::PredictiveTarget
 pub struct antecedent_validate::predictive_assessment::PredictorAssessment
 pub struct antecedent_validate::predictive_assessment::PredictorLaws
 pub struct antecedent_validate::predictive_assessment::PredictorScope
-pub struct antecedent_validate::predictive_assessment::ProviderIdentity
 pub struct antecedent_validate::predictive_assessment::RealizedObservations
 pub struct antecedent_validate::predictive_assessment::ReliabilityBin
 pub struct antecedent_validate::predictive_assessment::ReliabilityDiagnostic
@@ -4665,6 +4642,7 @@ pub use antecedent_validate::overlap::OverlapRefuter = antecedent_validate::Over
 pub use antecedent_validate::overlap_rule::OverlapRuleRefuter = antecedent_validate::OverlapRuleRefuter
 pub use antecedent_validate::placebo::PlaceboMode = antecedent_validate::PlaceboMode
 pub use antecedent_validate::placebo::PlaceboTreatment = antecedent_validate::PlaceboTreatment
+pub use antecedent_validate::predictive_assessment::ProviderObjectIdentity = antecedent_contract::ProviderObjectIdentity
 pub use antecedent_validate::rcc::RandomCommonCause = antecedent_validate::RandomCommonCause
 pub use antecedent_validate::residual_correlation = antecedent_validate::mediation_sensitivity::residual_correlation
 pub use antecedent_validate::riesz::RieszSensitivity = antecedent_validate::RieszSensitivity
@@ -5002,7 +4980,7 @@ pub variant antecedent_validate::predictive_assessment::LawKind::JointSample
 pub variant antecedent_validate::predictive_assessment::LawKind::PointEvaluated
 pub variant antecedent_validate::predictive_assessment::LawSource::Callback { description: alloc::string::String }
 pub variant antecedent_validate::predictive_assessment::LawSource::Native { model: alloc::string::String }
-pub variant antecedent_validate::predictive_assessment::LawSource::Provider { identity: antecedent_validate::predictive_assessment::ProviderIdentity, trust: antecedent_validate::predictive_assessment::ProviderTrustLabel }
+pub variant antecedent_validate::predictive_assessment::LawSource::Provider { identity: antecedent_contract::external::ProviderObjectIdentity, trust: antecedent_validate::predictive_assessment::ProviderTrustLabel }
 pub variant antecedent_validate::predictive_assessment::Outcome::Category(u32)
 pub variant antecedent_validate::predictive_assessment::Outcome::Real(f64)
 pub variant antecedent_validate::predictive_assessment::Outcome::Vector(alloc::vec::Vec<f64>)

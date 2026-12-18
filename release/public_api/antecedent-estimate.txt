@@ -108,6 +108,7 @@
 #[doc(hidden)] pub fn <antecedent_estimate::AipwAte>::fn fit_checked_point_kernel(&self, checked: &antecedent_estimate::CheckedAipwPreparation, workspace: &mut antecedent_estimate::AipwWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
 #[doc(hidden)] pub fn <antecedent_estimate::AipwAte>::fn fit_kernel(&self, problem: &antecedent_estimate::PreparedPropensityProblem, workspace: &mut antecedent_estimate::AipwWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
 #[doc(hidden)] pub fn <antecedent_estimate::AipwAte>::fn fit_with_factories_kernel(&self, problem: &antecedent_estimate::PreparedPropensityProblem, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet, outcome: &dyn antecedent_learn::learner::LearnerFactory, treatment: &dyn antecedent_learn::learner::LearnerFactory) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::AipwAte>::fn streamed_fold_workspace_bytes(rows: u64) -> core::option::Option<u64>
 #[doc(hidden)] pub fn <antecedent_estimate::CausalForest>::fn fit_kernel(&self, problem: &antecedent_estimate::PreparedPropensityProblem, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
 #[doc(hidden)] pub fn <antecedent_estimate::CausalForest>::fn fit_with_factories_kernel(&self, problem: &antecedent_estimate::PreparedPropensityProblem, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet, outcome: &dyn antecedent_learn::learner::LearnerFactory, treatment: &dyn antecedent_learn::learner::LearnerFactory) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
 #[doc(hidden)] pub fn <antecedent_estimate::CausalForest>::fn score_table_kernel(&self, problem: &antecedent_estimate::PreparedPropensityProblem, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<core::option::Option<antecedent_estimate::ScoreTable>, antecedent_estimate::EstimationError>
@@ -13680,7 +13681,6 @@ pub const antecedent_estimate::counterfactual_transport_sampled::STRUCTURAL_ENVE
 pub const antecedent_estimate::counterfactual_transport_sampled::UNCALIBRATED_STANDARD_ERROR: &str
 pub const antecedent_estimate::dose_basis_regression::MIN_BASIS_DRAWS: usize
 pub const antecedent_estimate::effect_constancy::EFFECT_CONSTANCY_INFERENCE_CLAIM: &str
-pub const antecedent_estimate::effect_constancy::EFFECT_CONSTANCY_MAX_PARTITIONS: usize
 pub const antecedent_estimate::effect_constancy::EFFECT_CONSTANCY_NULL: &str
 pub const antecedent_estimate::effect_constancy::NON_REJECTION_CAVEAT: &str
 pub const antecedent_estimate::effect_constancy::POWER_CAVEAT: &str
@@ -13792,7 +13792,6 @@ pub const antecedent_estimate::scenario_covariance::COVARIANCE_INTERPRETATION: &
 pub const antecedent_estimate::scenario_covariance::EXACT_ENUMERATION_HARD_CAP: u64
 pub const antecedent_estimate::scenario_covariance::MAX_EXACT_ROWS: usize
 pub const antecedent_estimate::scenario_covariance::MAX_REPLICATES: usize
-pub const antecedent_estimate::scenario_covariance::MAX_SCENARIOS: usize
 pub const antecedent_estimate::scores::MIN_THRESHOLD_EVENTS: f64
 pub const antecedent_estimate::sequential_crossfit::MIN_PROBABILITY: &str
 pub const antecedent_estimate::smoothed_dose::SMOOTHED_DOSE_BLOCK_FOLD_SCHEME: &str
@@ -13837,7 +13836,6 @@ pub const antecedent_estimate::transport_scenarios::SCENARIO_EXACT_PROVIDER: &st
 pub const antecedent_estimate::transport_scenarios::SCENARIO_STATUSES: [&str; 7]
 pub const antecedent_estimate::transport_scenarios::STRUCTURAL_ENVELOPE_INTERPRETATION: &str
 pub const antecedent_estimate::vector_treatment::VECTOR_TREATMENT_INFERENCE_CLAIM: &str
-pub const antecedent_estimate::vector_treatment::VECTOR_TREATMENT_MAX_TREATMENTS: usize
 pub const antecedent_estimate::vector_treatment::VECTOR_TREATMENT_NULL: &str
 pub const antecedent_estimate::white_innovation_posterior::WHITE_INNOVATION_ASSUMPTION_ID: &str
 pub const antecedent_estimate::white_innovation_posterior::WHITE_INNOVATION_NOTE_PREFIX: &str
@@ -18840,7 +18838,6 @@ pub fn <antecedent_estimate::AipwAte>::fn new() -> Self
 pub fn <antecedent_estimate::AipwAte>::fn prepare(&self, data: &antecedent_data::dataset::TabularData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::average::AverageEffectQuery) -> core::result::Result<antecedent_estimate::PreparedPropensityProblem, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::AipwAte>::fn prepare_checked(&self, data: &antecedent_data::dataset::TabularData, identification: &antecedent_identify::result::IdentificationResult, estimand_index: usize) -> core::result::Result<antecedent_estimate::CheckedAipwPreparation, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::AipwAte>::fn rebind_checked(&self, checked: &antecedent_estimate::CheckedAipwPreparation, data: &antecedent_data::dataset::TabularData) -> core::result::Result<antecedent_estimate::CheckedAipwPreparation, antecedent_estimate::EstimationError>
-pub fn <antecedent_estimate::AipwAte>::fn streamed_fold_workspace_bytes(rows: u64) -> core::option::Option<u64>
 pub fn <antecedent_estimate::AipwAte>::fn supports_streamed_reduction(&self) -> bool
 pub fn <antecedent_estimate::AipwAte>::fn unit_labels(&self, row_index: &[antecedent_data::global_index::GlobalId]) -> core::result::Result<(core::option::Option<alloc::vec::Vec<u32>>, core::option::Option<alloc::vec::Vec<u32>>), antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::AipwAte>::fn with_cluster_ids(self, cluster_ids: alloc::vec::Vec<u32>) -> Self
@@ -19994,10 +19991,13 @@ pub fn <antecedent_estimate::response::PreparedJointLinear>::fn inference(&self)
 pub fn <antecedent_estimate::response::PreparedJointLinear>::fn new(problem: antecedent_estimate::PreparedBayesianProblem, inference: antecedent_estimate::response::JointLinearInference, kernel: antecedent_core::execution::budget::KernelPolicy) -> core::result::Result<Self, antecedent_estimate::response::JointLinearError>
 pub fn <antecedent_estimate::response::PreparedJointLinear>::fn problem(&self) -> &antecedent_estimate::PreparedBayesianProblem
 pub fn <antecedent_estimate::response::PreparedJointLinear>::fn unadjusted_world_support(&self, assignments: &[(usize, f64)]) -> bool
+pub fn <antecedent_estimate::rollout_resampling::DesignEffect>::const fn declared_law_reason() -> &'static str
 pub fn <antecedent_estimate::rollout_resampling::DesignEffect>::const fn point(kind: antecedent_estimate::rollout_resampling::DesignEffectKind, estimate: f64) -> Self
 pub fn <antecedent_estimate::rollout_resampling::DesignEffect>::fn attach(&mut self, quantity: &antecedent_estimate::rollout_resampling::ReplicateQuantity)
 pub fn <antecedent_estimate::rollout_resampling::DesignEffect>::fn attach_posterior(&mut self, quantity: core::option::Option<&antecedent_estimate::rollout_resampling::PosteriorQuantity>)
 pub fn <antecedent_estimate::rollout_resampling::DesignEffectKind>::const fn as_str(self) -> &'static str
+pub fn <antecedent_estimate::rollout_resampling::PosteriorSummary>::const fn declared_law_reason() -> &'static str
+pub fn <antecedent_estimate::rollout_resampling::ReplicateSummary>::const fn declared_law_reason() -> &'static str
 pub fn <antecedent_estimate::rollout_resampling::UnitWeighting>::const fn as_str(self) -> &'static str
 pub fn <antecedent_estimate::scenario_covariance::BootstrapUnits<'a>>::const fn replicates(&self) -> usize
 pub fn <antecedent_estimate::scenario_covariance::BootstrapUnits<'a>>::const fn width(&self) -> usize

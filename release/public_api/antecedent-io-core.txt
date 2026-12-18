@@ -133,6 +133,8 @@
 #[doc(hidden)] pub fn antecedent_io_core::calibration::calibration_slot_from_owned_records(basis: &antecedent_io_core::calibration::CalibrationBasisWire, candidates: &[antecedent_io_core::coverage_records_data::CoverageRecord], owned: &[alloc::string::String], attests: impl core::ops::function::Fn(&antecedent_io_core::coverage_records_data::CoverageRecord) -> bool) -> antecedent_io_core::CalibrationSlotWire
 #[doc(hidden)] pub fn antecedent_io_core::calibration::historical_slot_matches(slot: &antecedent_io_core::CalibrationSlotWire) -> bool
 #[doc(hidden)] pub fn antecedent_io_core::capacity_account::quote_borrowed_weighted_capacity(ncols: usize, batch_rows: usize, input_ownership_bytes: u64) -> core::result::Result<antecedent_io_core::capacity_account::CeilingCharges, antecedent_io_core::capacity_account::WeightedCapacityError>
+#[doc(hidden)] pub fn antecedent_io_core::compiled_study::open_expecting_with_source(bytes: &[u8], retained: &antecedent_io_core::RetainedArtifactIdentity, resolve: &dyn core::ops::function::Fn(&str) -> core::option::Option<alloc::vec::Vec<u8>>, caller_supplied: bool) -> core::result::Result<(antecedent_io_core::compiled_study::OpenedStudy, core::option::Option<antecedent_data::storage::OwnedColumnarStorage>), antecedent_io_core::IoError>
+#[doc(hidden)] pub fn antecedent_io_core::compiled_study::open_with_source(bytes: &[u8], expected_identity: &str, resolve: &dyn core::ops::function::Fn(&str) -> core::option::Option<alloc::vec::Vec<u8>>, caller_supplied: bool) -> core::result::Result<(antecedent_io_core::compiled_study::OpenedStudy, core::option::Option<antecedent_data::storage::OwnedColumnarStorage>), antecedent_io_core::IoError>
 #[doc(hidden)] pub fn antecedent_io_core::counterfactual_id_artifact::counterfactual_id_data_digest(law: &antecedent_io_core::counterfactual_id_artifact::CounterfactualIdLawWire) -> core::result::Result<alloc::string::String, antecedent_io_core::IoError>
 #[doc(hidden)] pub fn antecedent_io_core::counterfactual_transport_wire::counterfactual_transport_data_digest(catalog: &antecedent_io_core::transport_catalog_wire::EvidenceCatalogWire, laws: &[antecedent_io_core::exact_law_wire::ExactLawWire]) -> core::result::Result<alloc::string::String, antecedent_io_core::IoError>
 #[doc(hidden)] pub fn antecedent_io_core::cross_world_artifact::cross_world_data_digest(names: &[alloc::string::String], columns: &[alloc::vec::Vec<f64>]) -> core::result::Result<alloc::string::String, antecedent_io_core::IoError>
@@ -146,11 +148,9 @@
 #[doc(hidden)] pub fn antecedent_io_core::graphless_support::incidence_calibration_functional(query: &antecedent_io_core::query_wire::SurvivalQueryWire, minimum_event_risk_set: core::option::Option<usize>, minimum_horizon_risk_set: core::option::Option<usize>, replicates_requested: core::option::Option<u32>, replicates_ok: core::option::Option<u32>, assignment_counts: core::option::Option<[usize; 2]>) -> core::option::Option<alloc::string::String>
 #[doc(hidden)] pub fn antecedent_io_core::graphless_support::release_admits_snapshot_row(status: &str, candidate: core::option::Option<bool>) -> bool
 #[doc(hidden)] pub fn antecedent_io_core::graphless_support::survival_band_calibration_functional(query: &antecedent_io_core::query_wire::SurvivalQueryWire, assignment_counts: core::option::Option<[usize; 2]>, requested: core::option::Option<u32>, completed: u32, times: &[f64]) -> core::option::Option<alloc::string::String>
-#[doc(hidden)] pub fn antecedent_io_core::identity::canonical_label_order(labels: &[antecedent_io_core::identity::IdentityNodeWire], order: &mut [usize], position: &mut [u32]) -> core::option::Option<()>
 #[doc(hidden)] pub fn antecedent_io_core::identity::canonical_pair(position: &[u32], (a, b): (u32, u32), orient: bool) -> core::option::Option<(u32, u32)>
 #[doc(hidden)] pub fn antecedent_io_core::identity::digest_wire_hex<T: serde_core::ser::Serialize>(domain: antecedent_core::identity::IdentityDomain, value: &T) -> core::result::Result<alloc::string::String, antecedent_io_core::IoError>
 #[doc(hidden)] pub fn antecedent_io_core::identity::schema_aligned(nodes: &[antecedent_io_core::identity::IdentityNodeWire]) -> bool
-#[doc(hidden)] pub fn antecedent_io_core::identity::sort_identity_pairs(pairs: &[(u32, u32)], scratch: &mut [(u32, u32)], sorted: &mut [(u32, u32)], counts: &mut [usize])
 #[doc(hidden)] pub fn antecedent_io_core::identity::temporal_observation_binding_matches(binding: &serde_json::value::Value, periods: usize, subject_ids: &[alloc::string::String], censoring_probabilities: &[f64], outcome_observed: &[bool], observation_history: &[bool]) -> bool
 #[doc(hidden)] pub fn antecedent_io_core::identity::temporal_sequential_binding_matches(declaration: &serde_json::value::Value, outcome: &str, first_treatment: &str, second_treatment: &str, baseline: &[&str], intermediate: &[&str]) -> bool
 #[doc(hidden)] pub fn antecedent_io_core::identity::temporal_survival_binding_matches(declaration: &serde_json::value::Value, duration: &str, event: &str, treatment: &str, tau: f64, delayed_entry: bool) -> bool
@@ -160,7 +160,9 @@
 #[doc(hidden)] pub fn antecedent_io_core::nowcast_artifact::reconcile_law(law: &antecedent_stats::result_law::ResultLaw, declaration: &antecedent_stats::result_law::declaration::LawDeclaration, names: &[alloc::string::String], plan: &antecedent_io_core::nowcast_artifact::ReconciliationDeclaration, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::nowcast_artifact::Reconciliation, antecedent_io_core::nowcast_artifact::NowcastRefusal>
 #[doc(hidden)] pub fn antecedent_io_core::observation_query_artifact::bayes_factor_range_status(factor: f64) -> &'static str
 #[doc(hidden)] pub fn antecedent_io_core::recalc_receipt_artifact::decode_parts(bytes: &[u8]) -> core::result::Result<antecedent_io_core::recalc_receipt_artifact::RecalcReceiptMeta, antecedent_io_core::recalc_receipt_artifact::RecalcReceiptArtifactError>
+#[doc(hidden)] pub fn antecedent_io_core::unit_support::unit_measurement_refusals(kind: &str, record_id: &str) -> alloc::vec::Vec<&'static str>
 #[doc(hidden)] pub mod antecedent_io_core::unit_support
+#[doc(hidden)] pub struct antecedent_io_core::compiled_study::VerifiedSourceBody
 #[doc(hidden)] pub struct antecedent_io_core::graphless_support::GraphlessRouteRow
 #[doc(hidden)] pub struct antecedent_io_core::graphless_support::GraphlessThresholds
 #[doc(hidden)] pub struct antecedent_io_core::nowcast_artifact::CompiledReconciliation
@@ -221,6 +223,10 @@
 #[non_exhaustive] pub enum antecedent_io_core::transport_handoff_artifact::TransportHandoffArtifactError
 #[non_exhaustive] pub enum antecedent_io_core::transport_revalidation_artifact::TransportRevalidationArtifactError
 #[non_exhaustive] pub enum antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualArtifactError
+#[non_exhaustive] pub enum antecedent_io_core::unit_measurement::ComposedError
+#[non_exhaustive] pub enum antecedent_io_core::unit_measurement::ComposedErrorReason
+#[non_exhaustive] pub enum antecedent_io_core::unit_measurement::DesignMembership
+#[non_exhaustive] pub enum antecedent_io_core::unit_measurement::ErrorTreatment
 #[non_exhaustive] pub enum antecedent_io_core::unit_measurement::MeasurementCurrency
 #[non_exhaustive] pub enum antecedent_io_core::unit_measurement::MeasurementKind
 #[non_exhaustive] pub enum antecedent_io_core::unit_measurement::NotMeasuredReason
@@ -1230,11 +1236,17 @@ impl core::clone::Clone for antecedent_io_core::transported_counterfactual_artif
 impl core::clone::Clone for antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualResultWire
 impl core::clone::Clone for antecedent_io_core::transported_counterfactual_artifact::UnitContrastWire
 impl core::clone::Clone for antecedent_io_core::unit_calibration::PerformanceEvidence
+impl core::clone::Clone for antecedent_io_core::unit_measurement::ComposedError
+impl core::clone::Clone for antecedent_io_core::unit_measurement::ComposedErrorReason
+impl core::clone::Clone for antecedent_io_core::unit_measurement::DesignMembership
+impl core::clone::Clone for antecedent_io_core::unit_measurement::ErrorBound
+impl core::clone::Clone for antecedent_io_core::unit_measurement::ErrorTreatment
 impl core::clone::Clone for antecedent_io_core::unit_measurement::Measurement
 impl core::clone::Clone for antecedent_io_core::unit_measurement::MeasurementCurrency
 impl core::clone::Clone for antecedent_io_core::unit_measurement::MeasurementKind
 impl core::clone::Clone for antecedent_io_core::unit_measurement::NotMeasuredReason
 impl core::clone::Clone for antecedent_io_core::unit_measurement::ProductMeasurement
+impl core::clone::Clone for antecedent_io_core::unit_measurement::TrailEntry
 impl core::clone::Clone for antecedent_io_core::wire::GraphCpdagWire
 impl core::clone::Clone for antecedent_io_core::wire::ScalarTypeWire
 impl core::cmp::Eq for antecedent_io_core::AdaptiveBudgetWire
@@ -1752,6 +1764,7 @@ impl core::cmp::Eq for antecedent_io_core::transported_counterfactual_artifact::
 impl core::cmp::Eq for antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualIdentity
 impl core::cmp::Eq for antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualLimits
 impl core::cmp::Eq for antecedent_io_core::unit_calibration::PerformanceEvidence
+impl core::cmp::Eq for antecedent_io_core::unit_measurement::ComposedErrorReason
 impl core::cmp::Eq for antecedent_io_core::unit_measurement::MeasurementCurrency
 impl core::cmp::Eq for antecedent_io_core::unit_measurement::MeasurementKind
 impl core::cmp::Eq for antecedent_io_core::unit_measurement::NotMeasuredReason
@@ -1760,13 +1773,39 @@ impl core::cmp::Eq for antecedent_io_core::wire::ScalarTypeWire
 impl core::cmp::Ord for antecedent_io_core::CaveatKind
 impl core::cmp::Ord for antecedent_io_core::CaveatWire
 impl core::cmp::Ord for antecedent_io_core::CitedForWire
+impl core::cmp::Ord for antecedent_io_core::EndpointWire
+impl core::cmp::Ord for antecedent_io_core::MarkedEdgeWire
+impl core::cmp::Ord for antecedent_io_core::MeasuredSlotWire
 impl core::cmp::Ord for antecedent_io_core::ProvenanceRole
+impl core::cmp::Ord for antecedent_io_core::RetainedMechanismWire
+impl core::cmp::Ord for antecedent_io_core::bridge_artifact::AssumptionWire
+impl core::cmp::Ord for antecedent_io_core::callback_result_artifact::InputWire
 impl core::cmp::Ord for antecedent_io_core::compact_export::TermSpec
+impl core::cmp::Ord for antecedent_io_core::composition_verification_artifact::SharedDataWire
+impl core::cmp::Ord for antecedent_io_core::cross_world_execution_artifact::UnitWire
 impl core::cmp::Ord for antecedent_io_core::dependency_key::DependencyClass
 impl core::cmp::Ord for antecedent_io_core::dependency_key::ReusableProduct
+impl core::cmp::Ord for antecedent_io_core::identity::IdentityMarkedEdgeWire
 impl core::cmp::Ord for antecedent_io_core::identity::IdentityNodeWire
+impl core::cmp::Ord for antecedent_io_core::interface_contract_artifact::CalibrationWire
+impl core::cmp::Ord for antecedent_io_core::interface_contract_artifact::ConsumedPortWire
+impl core::cmp::Ord for antecedent_io_core::interface_contract_artifact::EvidenceWire
+impl core::cmp::Ord for antecedent_io_core::interface_contract_artifact::ProducedPortWire
+impl core::cmp::Ord for antecedent_io_core::interface_contract_artifact::SupportWire
+impl core::cmp::Ord for antecedent_io_core::interface_contract_artifact::UncertaintyWire
+impl core::cmp::Ord for antecedent_io_core::measurement_model_wire::MeasurementModelWire
 impl core::cmp::Ord for antecedent_io_core::mechanism_composition_artifact::ParameterIdWire
 impl core::cmp::Ord for antecedent_io_core::mechanism_composition_artifact::TermWire
+impl core::cmp::Ord for antecedent_io_core::observation_query_artifact::AggregateEvidenceWire
+impl core::cmp::Ord for antecedent_io_core::observation_query_artifact::AggregateRowWire
+impl core::cmp::Ord for antecedent_io_core::propagation_chain_record::ChainDeclaredBlockWire
+impl core::cmp::Ord for antecedent_io_core::quantity_wire::QuantityConditionWire
+impl core::cmp::Ord for antecedent_io_core::quantity_wire::ScientificQuantityWire
+impl core::cmp::Ord for antecedent_io_core::transport_revalidation_artifact::SceneCalibrationWire
+impl core::cmp::Ord for antecedent_io_core::transport_revalidation_artifact::SceneClaimWire
+impl core::cmp::Ord for antecedent_io_core::transport_revalidation_artifact::SceneSourceWire
+impl core::cmp::Ord for antecedent_io_core::transported_counterfactual_artifact::EvidenceWire
+impl core::cmp::Ord for antecedent_io_core::transported_counterfactual_artifact::SelectionWire
 impl core::cmp::PartialEq for antecedent_io_core::AdaptiveBudgetWire
 impl core::cmp::PartialEq for antecedent_io_core::AdjustedFitReuseIdentityWire
 impl core::cmp::PartialEq for antecedent_io_core::AdmgJson
@@ -2673,11 +2712,17 @@ impl core::cmp::PartialEq for antecedent_io_core::transported_counterfactual_art
 impl core::cmp::PartialEq for antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualResultWire
 impl core::cmp::PartialEq for antecedent_io_core::transported_counterfactual_artifact::UnitContrastWire
 impl core::cmp::PartialEq for antecedent_io_core::unit_calibration::PerformanceEvidence
+impl core::cmp::PartialEq for antecedent_io_core::unit_measurement::ComposedError
+impl core::cmp::PartialEq for antecedent_io_core::unit_measurement::ComposedErrorReason
+impl core::cmp::PartialEq for antecedent_io_core::unit_measurement::DesignMembership
+impl core::cmp::PartialEq for antecedent_io_core::unit_measurement::ErrorBound
+impl core::cmp::PartialEq for antecedent_io_core::unit_measurement::ErrorTreatment
 impl core::cmp::PartialEq for antecedent_io_core::unit_measurement::Measurement
 impl core::cmp::PartialEq for antecedent_io_core::unit_measurement::MeasurementCurrency
 impl core::cmp::PartialEq for antecedent_io_core::unit_measurement::MeasurementKind
 impl core::cmp::PartialEq for antecedent_io_core::unit_measurement::NotMeasuredReason
 impl core::cmp::PartialEq for antecedent_io_core::unit_measurement::ProductMeasurement
+impl core::cmp::PartialEq for antecedent_io_core::unit_measurement::TrailEntry
 impl core::cmp::PartialEq for antecedent_io_core::wire::GraphCpdagWire
 impl core::cmp::PartialEq for antecedent_io_core::wire::ScalarTypeWire
 impl core::cmp::PartialEq<&str> for antecedent_io_core::CalibrationStatus
@@ -2686,13 +2731,39 @@ impl core::cmp::PartialEq<str> for antecedent_io_core::ContractReason
 impl core::cmp::PartialOrd for antecedent_io_core::CaveatKind
 impl core::cmp::PartialOrd for antecedent_io_core::CaveatWire
 impl core::cmp::PartialOrd for antecedent_io_core::CitedForWire
+impl core::cmp::PartialOrd for antecedent_io_core::EndpointWire
+impl core::cmp::PartialOrd for antecedent_io_core::MarkedEdgeWire
+impl core::cmp::PartialOrd for antecedent_io_core::MeasuredSlotWire
 impl core::cmp::PartialOrd for antecedent_io_core::ProvenanceRole
+impl core::cmp::PartialOrd for antecedent_io_core::RetainedMechanismWire
+impl core::cmp::PartialOrd for antecedent_io_core::bridge_artifact::AssumptionWire
+impl core::cmp::PartialOrd for antecedent_io_core::callback_result_artifact::InputWire
 impl core::cmp::PartialOrd for antecedent_io_core::compact_export::TermSpec
+impl core::cmp::PartialOrd for antecedent_io_core::composition_verification_artifact::SharedDataWire
+impl core::cmp::PartialOrd for antecedent_io_core::cross_world_execution_artifact::UnitWire
 impl core::cmp::PartialOrd for antecedent_io_core::dependency_key::DependencyClass
 impl core::cmp::PartialOrd for antecedent_io_core::dependency_key::ReusableProduct
+impl core::cmp::PartialOrd for antecedent_io_core::identity::IdentityMarkedEdgeWire
 impl core::cmp::PartialOrd for antecedent_io_core::identity::IdentityNodeWire
+impl core::cmp::PartialOrd for antecedent_io_core::interface_contract_artifact::CalibrationWire
+impl core::cmp::PartialOrd for antecedent_io_core::interface_contract_artifact::ConsumedPortWire
+impl core::cmp::PartialOrd for antecedent_io_core::interface_contract_artifact::EvidenceWire
+impl core::cmp::PartialOrd for antecedent_io_core::interface_contract_artifact::ProducedPortWire
+impl core::cmp::PartialOrd for antecedent_io_core::interface_contract_artifact::SupportWire
+impl core::cmp::PartialOrd for antecedent_io_core::interface_contract_artifact::UncertaintyWire
+impl core::cmp::PartialOrd for antecedent_io_core::measurement_model_wire::MeasurementModelWire
 impl core::cmp::PartialOrd for antecedent_io_core::mechanism_composition_artifact::ParameterIdWire
 impl core::cmp::PartialOrd for antecedent_io_core::mechanism_composition_artifact::TermWire
+impl core::cmp::PartialOrd for antecedent_io_core::observation_query_artifact::AggregateEvidenceWire
+impl core::cmp::PartialOrd for antecedent_io_core::observation_query_artifact::AggregateRowWire
+impl core::cmp::PartialOrd for antecedent_io_core::propagation_chain_record::ChainDeclaredBlockWire
+impl core::cmp::PartialOrd for antecedent_io_core::quantity_wire::QuantityConditionWire
+impl core::cmp::PartialOrd for antecedent_io_core::quantity_wire::ScientificQuantityWire
+impl core::cmp::PartialOrd for antecedent_io_core::transport_revalidation_artifact::SceneCalibrationWire
+impl core::cmp::PartialOrd for antecedent_io_core::transport_revalidation_artifact::SceneClaimWire
+impl core::cmp::PartialOrd for antecedent_io_core::transport_revalidation_artifact::SceneSourceWire
+impl core::cmp::PartialOrd for antecedent_io_core::transported_counterfactual_artifact::EvidenceWire
+impl core::cmp::PartialOrd for antecedent_io_core::transported_counterfactual_artifact::SelectionWire
 impl core::convert::AsRef<[u8]> for antecedent_io_core::MappedSection
 impl core::convert::AsRef<str> for antecedent_io_core::ContractReason
 impl core::convert::From<&antecedent_contract::external::ProviderObjectIdentity> for antecedent_io_core::provider_verification_artifact::ProviderIdentityWire
@@ -3862,11 +3933,17 @@ impl core::fmt::Debug for antecedent_io_core::transported_counterfactual_artifac
 impl core::fmt::Debug for antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualResultWire
 impl core::fmt::Debug for antecedent_io_core::transported_counterfactual_artifact::UnitContrastWire
 impl core::fmt::Debug for antecedent_io_core::unit_calibration::PerformanceEvidence
+impl core::fmt::Debug for antecedent_io_core::unit_measurement::ComposedError
+impl core::fmt::Debug for antecedent_io_core::unit_measurement::ComposedErrorReason
+impl core::fmt::Debug for antecedent_io_core::unit_measurement::DesignMembership
+impl core::fmt::Debug for antecedent_io_core::unit_measurement::ErrorBound
+impl core::fmt::Debug for antecedent_io_core::unit_measurement::ErrorTreatment
 impl core::fmt::Debug for antecedent_io_core::unit_measurement::Measurement
 impl core::fmt::Debug for antecedent_io_core::unit_measurement::MeasurementCurrency
 impl core::fmt::Debug for antecedent_io_core::unit_measurement::MeasurementKind
 impl core::fmt::Debug for antecedent_io_core::unit_measurement::NotMeasuredReason
 impl core::fmt::Debug for antecedent_io_core::unit_measurement::ProductMeasurement
+impl core::fmt::Debug for antecedent_io_core::unit_measurement::TrailEntry
 impl core::fmt::Debug for antecedent_io_core::wire::GraphCpdagWire
 impl core::fmt::Debug for antecedent_io_core::wire::ScalarTypeWire
 impl core::fmt::Display for antecedent_io_core::ArtifactCheckError
@@ -3928,6 +4005,7 @@ impl core::fmt::Display for antecedent_io_core::transport_errors::ZTransportArti
 impl core::fmt::Display for antecedent_io_core::transport_handoff_artifact::TransportHandoffArtifactError
 impl core::fmt::Display for antecedent_io_core::transport_revalidation_artifact::TransportRevalidationArtifactError
 impl core::fmt::Display for antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualArtifactError
+impl core::fmt::Display for antecedent_io_core::unit_measurement::ComposedErrorReason
 impl core::fmt::Display for antecedent_io_core::unit_measurement::Measurement
 impl core::fmt::Display for antecedent_io_core::unit_measurement::MeasurementCurrency
 impl core::fmt::Display for antecedent_io_core::unit_measurement::MeasurementKind
@@ -3950,6 +4028,7 @@ impl core::hash::Hash for antecedent_io_core::dependency_key::DependencyClass
 impl core::hash::Hash for antecedent_io_core::dependency_key::ReusableProduct
 impl core::hash::Hash for antecedent_io_core::quantity_wire::QuantityConditionWire
 impl core::hash::Hash for antecedent_io_core::sensitivity_artifact::PointSupport
+impl core::hash::Hash for antecedent_io_core::unit_measurement::ComposedErrorReason
 impl core::hash::Hash for antecedent_io_core::unit_measurement::MeasurementCurrency
 impl core::hash::Hash for antecedent_io_core::unit_measurement::MeasurementKind
 impl core::hash::Hash for antecedent_io_core::unit_measurement::NotMeasuredReason
@@ -4095,6 +4174,8 @@ impl core::marker::Copy for antecedent_io_core::sensitivity_artifact::Sensitivit
 impl core::marker::Copy for antecedent_io_core::transported_counterfactual_artifact::PremisesWire
 impl core::marker::Copy for antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualLimits
 impl core::marker::Copy for antecedent_io_core::unit_calibration::PerformanceEvidence
+impl core::marker::Copy for antecedent_io_core::unit_measurement::ComposedErrorReason
+impl core::marker::Copy for antecedent_io_core::unit_measurement::ErrorBound
 impl core::marker::Copy for antecedent_io_core::unit_measurement::MeasurementCurrency
 impl core::marker::Copy for antecedent_io_core::unit_measurement::MeasurementKind
 impl core::marker::Copy for antecedent_io_core::unit_measurement::NotMeasuredReason
@@ -5077,11 +5158,17 @@ impl core::marker::Freeze for antecedent_io_core::transported_counterfactual_art
 impl core::marker::Freeze for antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualResultWire [auto]
 impl core::marker::Freeze for antecedent_io_core::transported_counterfactual_artifact::UnitContrastWire [auto]
 impl core::marker::Freeze for antecedent_io_core::unit_calibration::PerformanceEvidence [auto]
+impl core::marker::Freeze for antecedent_io_core::unit_measurement::ComposedError [auto]
+impl core::marker::Freeze for antecedent_io_core::unit_measurement::ComposedErrorReason [auto]
+impl core::marker::Freeze for antecedent_io_core::unit_measurement::DesignMembership [auto]
+impl core::marker::Freeze for antecedent_io_core::unit_measurement::ErrorBound [auto]
+impl core::marker::Freeze for antecedent_io_core::unit_measurement::ErrorTreatment [auto]
 impl core::marker::Freeze for antecedent_io_core::unit_measurement::Measurement [auto]
 impl core::marker::Freeze for antecedent_io_core::unit_measurement::MeasurementCurrency [auto]
 impl core::marker::Freeze for antecedent_io_core::unit_measurement::MeasurementKind [auto]
 impl core::marker::Freeze for antecedent_io_core::unit_measurement::NotMeasuredReason [auto]
 impl core::marker::Freeze for antecedent_io_core::unit_measurement::ProductMeasurement [auto]
+impl core::marker::Freeze for antecedent_io_core::unit_measurement::TrailEntry [auto]
 impl core::marker::Freeze for antecedent_io_core::wire::GraphCpdagWire [auto]
 impl core::marker::Freeze for antecedent_io_core::wire::ScalarTypeWire [auto]
 impl core::marker::Send for antecedent_io_core::AdaptiveBudgetWire [auto]
@@ -6069,11 +6156,17 @@ impl core::marker::Send for antecedent_io_core::transported_counterfactual_artif
 impl core::marker::Send for antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualResultWire [auto]
 impl core::marker::Send for antecedent_io_core::transported_counterfactual_artifact::UnitContrastWire [auto]
 impl core::marker::Send for antecedent_io_core::unit_calibration::PerformanceEvidence [auto]
+impl core::marker::Send for antecedent_io_core::unit_measurement::ComposedError [auto]
+impl core::marker::Send for antecedent_io_core::unit_measurement::ComposedErrorReason [auto]
+impl core::marker::Send for antecedent_io_core::unit_measurement::DesignMembership [auto]
+impl core::marker::Send for antecedent_io_core::unit_measurement::ErrorBound [auto]
+impl core::marker::Send for antecedent_io_core::unit_measurement::ErrorTreatment [auto]
 impl core::marker::Send for antecedent_io_core::unit_measurement::Measurement [auto]
 impl core::marker::Send for antecedent_io_core::unit_measurement::MeasurementCurrency [auto]
 impl core::marker::Send for antecedent_io_core::unit_measurement::MeasurementKind [auto]
 impl core::marker::Send for antecedent_io_core::unit_measurement::NotMeasuredReason [auto]
 impl core::marker::Send for antecedent_io_core::unit_measurement::ProductMeasurement [auto]
+impl core::marker::Send for antecedent_io_core::unit_measurement::TrailEntry [auto]
 impl core::marker::Send for antecedent_io_core::wire::GraphCpdagWire [auto]
 impl core::marker::Send for antecedent_io_core::wire::ScalarTypeWire [auto]
 impl core::marker::StructuralPartialEq for antecedent_io_core::AdaptiveBudgetWire
@@ -6979,11 +7072,17 @@ impl core::marker::StructuralPartialEq for antecedent_io_core::transported_count
 impl core::marker::StructuralPartialEq for antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualResultWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::transported_counterfactual_artifact::UnitContrastWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::unit_calibration::PerformanceEvidence
+impl core::marker::StructuralPartialEq for antecedent_io_core::unit_measurement::ComposedError
+impl core::marker::StructuralPartialEq for antecedent_io_core::unit_measurement::ComposedErrorReason
+impl core::marker::StructuralPartialEq for antecedent_io_core::unit_measurement::DesignMembership
+impl core::marker::StructuralPartialEq for antecedent_io_core::unit_measurement::ErrorBound
+impl core::marker::StructuralPartialEq for antecedent_io_core::unit_measurement::ErrorTreatment
 impl core::marker::StructuralPartialEq for antecedent_io_core::unit_measurement::Measurement
 impl core::marker::StructuralPartialEq for antecedent_io_core::unit_measurement::MeasurementCurrency
 impl core::marker::StructuralPartialEq for antecedent_io_core::unit_measurement::MeasurementKind
 impl core::marker::StructuralPartialEq for antecedent_io_core::unit_measurement::NotMeasuredReason
 impl core::marker::StructuralPartialEq for antecedent_io_core::unit_measurement::ProductMeasurement
+impl core::marker::StructuralPartialEq for antecedent_io_core::unit_measurement::TrailEntry
 impl core::marker::StructuralPartialEq for antecedent_io_core::wire::GraphCpdagWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::wire::ScalarTypeWire
 impl core::marker::Sync for antecedent_io_core::AdaptiveBudgetWire [auto]
@@ -7971,11 +8070,17 @@ impl core::marker::Sync for antecedent_io_core::transported_counterfactual_artif
 impl core::marker::Sync for antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualResultWire [auto]
 impl core::marker::Sync for antecedent_io_core::transported_counterfactual_artifact::UnitContrastWire [auto]
 impl core::marker::Sync for antecedent_io_core::unit_calibration::PerformanceEvidence [auto]
+impl core::marker::Sync for antecedent_io_core::unit_measurement::ComposedError [auto]
+impl core::marker::Sync for antecedent_io_core::unit_measurement::ComposedErrorReason [auto]
+impl core::marker::Sync for antecedent_io_core::unit_measurement::DesignMembership [auto]
+impl core::marker::Sync for antecedent_io_core::unit_measurement::ErrorBound [auto]
+impl core::marker::Sync for antecedent_io_core::unit_measurement::ErrorTreatment [auto]
 impl core::marker::Sync for antecedent_io_core::unit_measurement::Measurement [auto]
 impl core::marker::Sync for antecedent_io_core::unit_measurement::MeasurementCurrency [auto]
 impl core::marker::Sync for antecedent_io_core::unit_measurement::MeasurementKind [auto]
 impl core::marker::Sync for antecedent_io_core::unit_measurement::NotMeasuredReason [auto]
 impl core::marker::Sync for antecedent_io_core::unit_measurement::ProductMeasurement [auto]
+impl core::marker::Sync for antecedent_io_core::unit_measurement::TrailEntry [auto]
 impl core::marker::Sync for antecedent_io_core::wire::GraphCpdagWire [auto]
 impl core::marker::Sync for antecedent_io_core::wire::ScalarTypeWire [auto]
 impl core::marker::Unpin for antecedent_io_core::AdaptiveBudgetWire [auto]
@@ -8963,11 +9068,17 @@ impl core::marker::Unpin for antecedent_io_core::transported_counterfactual_arti
 impl core::marker::Unpin for antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualResultWire [auto]
 impl core::marker::Unpin for antecedent_io_core::transported_counterfactual_artifact::UnitContrastWire [auto]
 impl core::marker::Unpin for antecedent_io_core::unit_calibration::PerformanceEvidence [auto]
+impl core::marker::Unpin for antecedent_io_core::unit_measurement::ComposedError [auto]
+impl core::marker::Unpin for antecedent_io_core::unit_measurement::ComposedErrorReason [auto]
+impl core::marker::Unpin for antecedent_io_core::unit_measurement::DesignMembership [auto]
+impl core::marker::Unpin for antecedent_io_core::unit_measurement::ErrorBound [auto]
+impl core::marker::Unpin for antecedent_io_core::unit_measurement::ErrorTreatment [auto]
 impl core::marker::Unpin for antecedent_io_core::unit_measurement::Measurement [auto]
 impl core::marker::Unpin for antecedent_io_core::unit_measurement::MeasurementCurrency [auto]
 impl core::marker::Unpin for antecedent_io_core::unit_measurement::MeasurementKind [auto]
 impl core::marker::Unpin for antecedent_io_core::unit_measurement::NotMeasuredReason [auto]
 impl core::marker::Unpin for antecedent_io_core::unit_measurement::ProductMeasurement [auto]
+impl core::marker::Unpin for antecedent_io_core::unit_measurement::TrailEntry [auto]
 impl core::marker::Unpin for antecedent_io_core::wire::GraphCpdagWire [auto]
 impl core::marker::Unpin for antecedent_io_core::wire::ScalarTypeWire [auto]
 impl core::ops::deref::Deref for antecedent_io_core::CborFailure
@@ -9955,11 +10066,17 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::transported
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualResultWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::transported_counterfactual_artifact::UnitContrastWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::unit_calibration::PerformanceEvidence [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::unit_measurement::ComposedError [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::unit_measurement::ComposedErrorReason [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::unit_measurement::DesignMembership [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::unit_measurement::ErrorBound [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::unit_measurement::ErrorTreatment [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::unit_measurement::Measurement [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::unit_measurement::MeasurementCurrency [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::unit_measurement::MeasurementKind [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::unit_measurement::NotMeasuredReason [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::unit_measurement::ProductMeasurement [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::unit_measurement::TrailEntry [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::wire::GraphCpdagWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::wire::ScalarTypeWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::AdaptiveBudgetWire [auto]
@@ -10946,11 +11063,17 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::transported_co
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualResultWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::transported_counterfactual_artifact::UnitContrastWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::unit_calibration::PerformanceEvidence [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::unit_measurement::ComposedError [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::unit_measurement::ComposedErrorReason [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::unit_measurement::DesignMembership [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::unit_measurement::ErrorBound [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::unit_measurement::ErrorTreatment [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::unit_measurement::Measurement [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::unit_measurement::MeasurementCurrency [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::unit_measurement::MeasurementKind [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::unit_measurement::NotMeasuredReason [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::unit_measurement::ProductMeasurement [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::unit_measurement::TrailEntry [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::wire::GraphCpdagWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::wire::ScalarTypeWire [auto]
 impl serde_core::ser::Serialize for antecedent_io_core::AdaptiveBudgetWire
@@ -12828,6 +12951,7 @@ pub const antecedent_io_core::policy_program_artifact::POLICY_PROGRAM_MAX_INTERV
 pub const antecedent_io_core::policy_program_artifact::POLICY_PROGRAM_RECOVERABLE_VERSION: u16
 pub const antecedent_io_core::policy_program_artifact::POLICY_PROGRAM_SUPPORTED_VERSIONS: &[u16]
 pub const antecedent_io_core::policy_program_artifact::POLICY_PROGRAM_VERSION: u16
+pub const antecedent_io_core::posterior::UNEVALUABLE_MASS_FORMAT: antecedent_io_core::FormatVersion
 pub const antecedent_io_core::propagation_chain_record::DEFERRED_MOMENT_MATCHED_NORMAL: &str
 pub const antecedent_io_core::propagation_chain_record::DEFERRED_SOURCE_UNBOUND: &str
 pub const antecedent_io_core::propagation_chain_record::MAX_PROPAGATION_CHAIN_CELLS: usize
@@ -12863,7 +12987,6 @@ pub const antecedent_io_core::recalc_receipt_artifact::RECALC_RECEIPT_REMOVAL_FI
 pub const antecedent_io_core::retained_artifact::ARTIFACT_IDENTITY_DOMAIN: &str
 pub const antecedent_io_core::retained_artifact::RETAINED_ARTIFACT_REFUSAL: &str
 pub const antecedent_io_core::scientific_target_wire::SCIENTIFIC_TARGET_WIRE_VERSION: u16
-pub const antecedent_io_core::selective_discovery_artifact::MAX_STRUCTURE_ITEMS: usize
 pub const antecedent_io_core::selective_discovery_artifact::SELECTIVE_DISCOVERY_ARTIFACT_FEATURE: &str
 pub const antecedent_io_core::selective_discovery_artifact::SELECTIVE_DISCOVERY_ARTIFACT_TAG: &str
 pub const antecedent_io_core::selective_discovery_artifact::SELECTIVE_DISCOVERY_ARTIFACT_VERSION: u16
@@ -12904,12 +13027,8 @@ pub const antecedent_io_core::transport_handoff_artifact::MAX_TRANSPORT_HANDOFF_
 pub const antecedent_io_core::transport_handoff_artifact::TRANSPORT_HANDOFF_ARTIFACT_FEATURE: &str
 pub const antecedent_io_core::transport_handoff_artifact::TRANSPORT_HANDOFF_ARTIFACT_TAG: &str
 pub const antecedent_io_core::transport_handoff_artifact::TRANSPORT_HANDOFF_ARTIFACT_VERSION: u16
-pub const antecedent_io_core::transport_revalidation_artifact::MAX_TRANSPORT_REVALIDATION_ITEMS: usize
 pub const antecedent_io_core::transport_revalidation_artifact::TRANSPORT_REVALIDATION_ARTIFACT_FEATURE: &str
 pub const antecedent_io_core::transport_revalidation_artifact::TRANSPORT_REVALIDATION_ARTIFACT_VERSION: u16
-pub const antecedent_io_core::transported_counterfactual_artifact::MAX_DECLARATIONS: usize
-pub const antecedent_io_core::transported_counterfactual_artifact::MAX_MECHANISMS: usize
-pub const antecedent_io_core::transported_counterfactual_artifact::MAX_SUPPORT_POINTS: usize
 pub const antecedent_io_core::transported_counterfactual_artifact::TRANSPORTED_COUNTERFACTUAL_ARTIFACT_FEATURE: &str
 pub const antecedent_io_core::transported_counterfactual_artifact::TRANSPORTED_COUNTERFACTUAL_ARTIFACT_VERSION: u16
 pub const antecedent_io_core::transported_counterfactual_artifact::TRANSPORTED_COUNTERFACTUAL_INFERENCE_CLAIM: &str
@@ -13355,6 +13474,7 @@ pub field antecedent_io_core::CausalPosteriorWire::quantities: alloc::vec::Vec<a
 pub field antecedent_io_core::CausalPosteriorWire::sd: alloc::vec::Vec<f64>
 pub field antecedent_io_core::CausalPosteriorWire::subsampled_out_mass: f64
 pub field antecedent_io_core::CausalPosteriorWire::treatment_contrast: core::option::Option<f64>
+pub field antecedent_io_core::CausalPosteriorWire::unevaluable_mass: core::option::Option<f64>
 pub field antecedent_io_core::CausalPosteriorWire::unidentified_mass: f64
 pub field antecedent_io_core::CausalResponseWire::assumptions: alloc::vec::Vec<antecedent_io_core::AssumptionRecordWire>
 pub field antecedent_io_core::CausalResponseWire::coordinates: core::option::Option<alloc::vec::Vec<antecedent_io_core::quantity_wire::ScientificQuantityWire>>
@@ -14708,6 +14828,7 @@ pub field antecedent_io_core::TransportFactorView::snapshot_identity: core::opti
 pub field antecedent_io_core::TransportFactorView::supplied_by: core::option::Option<antecedent_core::ids::RegimeId>
 pub field antecedent_io_core::TransportFactorView::variables: alloc::vec::Vec<antecedent_core::ids::VariableId>
 pub field antecedent_io_core::TransportIdentityWire::selection_graph: core::option::Option<antecedent_io_core::AdmgWire>
+pub field antecedent_io_core::TransportIdentityWire::selection_nodes: core::option::Option<alloc::vec::Vec<u32>>
 pub field antecedent_io_core::TransportIdentityWire::selection_probability: core::option::Option<u32>
 pub field antecedent_io_core::TransportIdentityWire::selection_targets: alloc::vec::Vec<u32>
 pub field antecedent_io_core::TransportIdentityWire::treatment_probability: core::option::Option<u32>
@@ -17395,6 +17516,7 @@ pub fn <antecedent_io_core::CalibrationSlotWire>::fn with_basis(self, basis: &an
 pub fn <antecedent_io_core::CalibrationSlotWire>::fn with_reason(self, reason: &str) -> Self
 pub fn <antecedent_io_core::CalibrationStatus>::const fn as_str(self) -> &'static str
 pub fn <antecedent_io_core::CausalPayloadWire>::const fn kind(&self) -> antecedent_io_core::CausalPayloadKind
+pub fn <antecedent_io_core::CausalPosteriorWire>::fn has_complete_mass(&self) -> bool
 pub fn <antecedent_io_core::CausalQueryWire>::fn target_population(&self) -> core::option::Option<&antecedent_io_core::TargetPopulationWire>
 pub fn <antecedent_io_core::CausalQueryWire>::fn target_population_mut(&mut self) -> core::option::Option<&mut antecedent_io_core::TargetPopulationWire>
 pub fn <antecedent_io_core::CausalResponseWire>::fn with_coordinates(self, coordinates: alloc::vec::Vec<antecedent_io_core::quantity_wire::ScientificQuantityWire>) -> Self
@@ -17417,6 +17539,7 @@ pub fn <antecedent_io_core::ChainOpWire>::fn pool(dependent: bool) -> Self
 pub fn <antecedent_io_core::ChainOpWire>::fn preposterior(noise_sd: f64, sample_size: f64, reference_utility: f64, noise: &[f64]) -> Self
 pub fn <antecedent_io_core::ChainOpWire>::fn reweight(weights: &[f64]) -> Self
 pub fn <antecedent_io_core::ChainOpWire>::fn unary(function: antecedent_io_core::ChainUnaryWire) -> Self
+pub fn <antecedent_io_core::ChainSourceWire>::const fn declared_law_reason() -> &'static str
 pub fn <antecedent_io_core::ChainSourceWire>::fn draws(id: &str, meaning: antecedent_contract::propagation_chain::LawMeaning, alignment: &str, values: &[f64]) -> Self
 pub fn <antecedent_io_core::ChainSourceWire>::fn interval(id: &str, lower: f64, upper: f64) -> Self
 pub fn <antecedent_io_core::ChainSourceWire>::fn point(id: &str, value: f64) -> Self
@@ -17450,8 +17573,11 @@ pub fn <antecedent_io_core::ConsumedJointLawPropagation>::fn n_rows(&self) -> co
 pub fn <antecedent_io_core::ConsumedJointLawPropagation>::fn value(&self, name: &str) -> core::option::Option<f64>
 pub fn <antecedent_io_core::ConsumedJointLawPropagation>::fn values(&self) -> alloc::vec::Vec<(&'static str, f64)>
 pub fn <antecedent_io_core::ConsumedJointLawPropagation>::fn verdict(&self) -> core::option::Option<antecedent_stats::joint_law::projection::DecisionVerdict>
+pub fn <antecedent_io_core::ConsumedPropagationChain>::const fn declared_law_reason() -> &'static str
 pub fn <antecedent_io_core::ConsumedPropagationChain>::fn answer(&self) -> core::option::Option<&antecedent_io_core::ChainStageResultWire>
 pub fn <antecedent_io_core::ConsumedPropagationChain>::fn stage(&self, id: &str) -> core::option::Option<&antecedent_io_core::ChainStageResultWire>
+pub fn <antecedent_io_core::ContainerLimits>::const fn for_byte_ceiling(ceiling: usize) -> Self
+pub fn <antecedent_io_core::ContainerLimits>::const fn untrusted() -> Self
 pub fn <antecedent_io_core::ContainerLimits>::const fn with_max_section_bytes(max_section_bytes: usize) -> Self
 pub fn <antecedent_io_core::ContractReason>::const fn as_str(self) -> &'static str
 pub fn <antecedent_io_core::ContractReason>::const fn omitted_when_encoding(self) -> bool
@@ -17605,6 +17731,7 @@ pub fn <antecedent_io_core::PriorSourceRef>::fn from_meta(meta: antecedent_io_co
 pub fn <antecedent_io_core::PriorSourceRef>::fn with_bytes(meta: antecedent_io_core::PriorSourceMeta, bytes: impl core::convert::Into<alloc::sync::Arc<[u8]>>) -> Self
 pub fn <antecedent_io_core::PriorSourceRef>::fn with_path(meta: antecedent_io_core::PriorSourceMeta, path: impl core::convert::Into<std::path::PathBuf>) -> Self
 pub fn <antecedent_io_core::PropagationChainError>::fn to_refusal(&self) -> antecedent_contract::propagation_chain::ChainRefusal
+pub fn <antecedent_io_core::PropagationChainRecordWire>::const fn declared_law_reason() -> &'static str
 pub fn <antecedent_io_core::PropagationChainRecordWire>::fn attach_to(&self, artifact: &mut antecedent_io_core::EncodedArtifact) -> core::result::Result<(), antecedent_io_core::PropagationChainError>
 pub fn <antecedent_io_core::PropagationChainRecordWire>::fn consume(&self, expected_identity: core::option::Option<&str>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::ConsumedPropagationChain, antecedent_io_core::PropagationChainError>
 pub fn <antecedent_io_core::PropagationChainRecordWire>::fn consume_within(&self, expected_identity: core::option::Option<&str>, ctx: &antecedent_core::execution::context::ExecutionContext, limits: &antecedent_io_core::propagation_chain_record::PropagationChainLimits) -> core::result::Result<antecedent_io_core::ConsumedPropagationChain, antecedent_io_core::PropagationChainError>
@@ -17765,6 +17892,7 @@ pub fn <antecedent_io_core::bridge_distribution::BridgedDistribution>::fn chain_
 pub fn <antecedent_io_core::bridge_distribution::BridgedDistribution>::fn mapped_column(&self) -> alloc::vec::Vec<f64>
 pub fn <antecedent_io_core::bridge_distribution::BridgedDistribution>::fn source_column(&self) -> alloc::vec::Vec<f64>
 pub fn <antecedent_io_core::bridge_distribution::BridgedDistribution>::fn source_envelope(&self) -> antecedent_contract::claim::ClaimEnvelope
+pub fn <antecedent_io_core::bridge_distribution::BridgedDistribution>::fn weighted_chain_stage(&self, stage_id: &str) -> core::result::Result<(antecedent_io_core::bridge_distribution::BridgeChainStage, core::option::Option<alloc::vec::Vec<f64>>), antecedent_contract::bridge::refusal::BridgeRefusal>
 pub fn <antecedent_io_core::bridge_image_artifact::BridgeImageError>::fn is_cancelled(&self) -> bool
 pub fn <antecedent_io_core::bridge_image_artifact::BridgeImageError>::fn is_resource_refusal(&self) -> bool
 pub fn <antecedent_io_core::bridge_image_artifact::BridgeImageReplayBinding>::fn verify(&self, program: antecedent_core::identity::SemanticDigest, result: &antecedent_io_core::bridge_image_artifact::BridgeImageResult) -> core::result::Result<(), antecedent_io_core::bridge_image_artifact::BridgeImageError>
@@ -17935,6 +18063,8 @@ pub fn <antecedent_io_core::compiled_identification_wire::CompiledIdentification
 pub fn <antecedent_io_core::compiled_study::StudyInvariant>::fn decode(bytes: &[u8]) -> core::result::Result<core::option::Option<Self>, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::compiled_study::StudyInvariant>::fn decode_expecting(bytes: &[u8], retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<core::option::Option<Self>, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::compiled_study::StudyInvariant>::fn encode(&self) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::IoError>
+pub fn <antecedent_io_core::compiled_study::VerifiedSourceBody>::fn rebuild(body: antecedent_io_core::compiled_study::StudyBody) -> core::result::Result<(Self, antecedent_data::storage::OwnedColumnarStorage), antecedent_io_core::IoError>
+pub fn <antecedent_io_core::compiled_study::VerifiedSourceBody>::fn write(&self, invariant: &[u8], claim: core::option::Option<&[u8]>) -> core::result::Result<antecedent_io_core::compiled_study::WrittenStudy, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::composition_verification_artifact::CompositionVerificationArtifact>::const fn current(&self) -> &antecedent_contract::composition_verification::graph::CompositionGraph
 pub fn <antecedent_io_core::composition_verification_artifact::CompositionVerificationArtifact>::const fn effects(&self) -> &alloc::collections::btree::map::BTreeMap<alloc::string::String, antecedent_contract::composition_verification::revalidate::ObservedEffect>
 pub fn <antecedent_io_core::composition_verification_artifact::CompositionVerificationArtifact>::const fn ledger_state(&self) -> core::option::Option<antecedent_core::identity::SemanticDigest>
@@ -18012,6 +18142,7 @@ pub fn <antecedent_io_core::cross_world_artifact::CrossWorldArtifactWire>::fn ex
 pub fn <antecedent_io_core::cross_world_artifact::CrossWorldArtifactWire>::fn sealed(self) -> core::result::Result<Self, antecedent_io_core::cross_world_artifact::CrossWorldArtifactError>
 pub fn <antecedent_io_core::cross_world_artifact::CrossWorldQueryWire>::fn from_query(query: &antecedent_core::query::cross_world::CrossWorldQuery) -> Self
 pub fn <antecedent_io_core::cross_world_artifact::CrossWorldQueryWire>::fn to_query(&self) -> core::result::Result<antecedent_core::query::cross_world::CrossWorldQuery, antecedent_io_core::cross_world_artifact::CrossWorldArtifactError>
+pub fn <antecedent_io_core::cross_world_execution_artifact::CrossWorldExecutionArtifact>::const fn declared_law_reason() -> &'static str
 pub fn <antecedent_io_core::cross_world_execution_artifact::CrossWorldExecutionArtifact>::fn executor_mut(&mut self) -> &mut antecedent_counterfactual::selective::finite_executor::FiniteScmExecutor
 pub fn <antecedent_io_core::cross_world_execution_artifact::CrossWorldExecutionArtifact>::fn from_bytes(bytes: &[u8], expected: core::option::Option<&antecedent_io_core::cross_world_execution_artifact::CrossWorldExecutionIdentity>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::cross_world_execution_artifact::CrossWorldExecutionArtifactError>
 pub fn <antecedent_io_core::cross_world_execution_artifact::CrossWorldExecutionArtifact>::fn from_bytes_expecting(bytes: &[u8], expected: core::option::Option<&antecedent_io_core::cross_world_execution_artifact::CrossWorldExecutionIdentity>, ctx: &antecedent_core::execution::context::ExecutionContext, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::cross_world_execution_artifact::CrossWorldExecutionArtifactError>
@@ -18030,6 +18161,7 @@ pub fn <antecedent_io_core::dependency_key::DependencyClass>::const fn as_str(se
 pub fn <antecedent_io_core::dependency_key::ReusableProduct>::const fn as_str(self) -> &'static str
 pub fn <antecedent_io_core::dependency_key::ReusableProduct>::const fn declared(self) -> &'static [antecedent_io_core::dependency_key::DependencyClass]
 pub fn <antecedent_io_core::dependency_key::ReusableProduct>::const fn declares(self, class: antecedent_io_core::dependency_key::DependencyClass) -> bool
+pub fn <antecedent_io_core::distribution_artifact::DistributionArtifact>::const fn evidence(&self) -> &antecedent_stats::result_law::obligation::LawEvidence
 pub fn <antecedent_io_core::distribution_artifact::DistributionArtifact>::const fn method_provenance(&self) -> core::option::Option<&antecedent_io_core::MethodProvenanceWire>
 pub fn <antecedent_io_core::distribution_artifact::DistributionArtifact>::fn alignment_identity(&self) -> core::result::Result<alloc::string::String, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::distribution_artifact::DistributionArtifact>::fn axes(&self) -> [&str; 2]
@@ -18055,6 +18187,7 @@ pub fn <antecedent_io_core::distribution_artifact::DistributionArtifact>::fn sem
 pub fn <antecedent_io_core::distribution_artifact::DistributionArtifact>::fn shape(&self) -> [usize; 2]
 pub fn <antecedent_io_core::distribution_artifact::DistributionArtifact>::fn to_bytes(&self, artifact_id: &str) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::distribution_artifact::DistributionArtifact>::fn to_bytes_within(&self, artifact_id: &str, limits: &antecedent_io_core::distribution_artifact::DistributionIntakeLimits) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::IoError>
+pub fn <antecedent_io_core::distribution_artifact::DistributionArtifact>::fn with_evidence(self, evidence: antecedent_stats::result_law::obligation::LawEvidence) -> Self
 pub fn <antecedent_io_core::distribution_artifact::DistributionIdentity>::fn new(semantic: antecedent_io_core::quantity_wire::DistributionMeaningWire, quantities: &[antecedent_contract::quantity::ScientificQuantity], alignment: antecedent_io_core::distribution_artifact::DrawAlignment, provenance: antecedent_io_core::distribution_artifact::DistributionProvenance) -> core::result::Result<Self, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::distribution_artifact::DistributionIntakeLimits>::fn from_byte_ceiling(max_bytes: usize) -> Self
 pub fn <antecedent_io_core::distribution_artifact::DistributionIntakeLimits>::fn in_context(ctx: &antecedent_core::execution::context::ExecutionContext) -> Self
@@ -18268,6 +18401,7 @@ pub fn <antecedent_io_core::patient_surrogate::StoredPatientSurrogate>::fn open_
 pub fn <antecedent_io_core::patient_surrogate::StoredPatientSurrogate>::fn open_expecting_in(bytes: &[u8], program: antecedent_core::identity::SemanticDigest, result: antecedent_core::identity::SemanticDigest, retained: &antecedent_io_core::RetainedArtifactIdentity, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::patient_surrogate::PatientSurrogateError>
 pub fn <antecedent_io_core::patient_surrogate::StoredPatientSurrogate>::fn open_in(bytes: &[u8], program: antecedent_core::identity::SemanticDigest, result: antecedent_core::identity::SemanticDigest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::patient_surrogate::PatientSurrogateError>
 pub fn <antecedent_io_core::patient_surrogate::StoredPatientSurrogate>::fn verify(&self, program: antecedent_core::identity::SemanticDigest, result: &antecedent_io_core::patient_surrogate::PatientSurrogateResult) -> core::result::Result<(), antecedent_io_core::patient_surrogate::PatientSurrogateError>
+pub fn <antecedent_io_core::propagation_chain_record::ChainDeferredTableWire>::const fn declared_law_reason() -> &'static str
 pub fn <antecedent_io_core::propagation_chain_record::GraphSlots<'a>>::fn get(&self, name: &str) -> core::option::Option<usize>
 pub fn <antecedent_io_core::propagation_chain_record::GraphSlots<'a>>::fn new(names: impl core::iter::traits::collect::IntoIterator<Item = &'a str>) -> core::result::Result<Self, &'a str>
 pub fn <antecedent_io_core::propagation_chain_record::PreparedChainRecord>::const fn draft(&self) -> &alloc::sync::Arc<antecedent_io_core::PropagationChainRecordWire>
@@ -18395,6 +18529,8 @@ pub fn <antecedent_io_core::staleness_artifact::StalenessBaselineWire>::fn expec
 pub fn <antecedent_io_core::staleness_artifact::StalenessBaselineWire>::fn export(&self) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::staleness_artifact::StalenessBaselineWire>::fn sealed(self) -> core::result::Result<Self, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::staleness_artifact::StalenessBaselineWire>::fn verify(&self) -> core::result::Result<(), antecedent_io_core::IoError>
+pub fn <antecedent_io_core::temporal_counterfactual_artifact::SelectiveTemporalReport>::const fn declared_law_reason() -> &'static str
+pub fn <antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfactualArtifact>::const fn declared_law_reason() -> &'static str
 pub fn <antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfactualArtifact>::fn from_bytes(bytes: &[u8], expected: core::option::Option<&antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfactualIdentity>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfactualArtifactError>
 pub fn <antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfactualArtifact>::fn from_bytes_expecting(bytes: &[u8], expected: core::option::Option<&antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfactualIdentity>, ctx: &antecedent_core::execution::context::ExecutionContext, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfactualArtifactError>
 pub fn <antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfactualArtifact>::fn from_bytes_expecting_in(bytes: &[u8], expected: core::option::Option<&antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfactualIdentity>, retained: &antecedent_io_core::RetainedArtifactIdentity, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfactualArtifactError>
@@ -18409,6 +18545,7 @@ pub fn <antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfac
 pub fn <antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfactualArtifact>::fn seal(request: &antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfactualRequestWire, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfactualArtifactError>
 pub fn <antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfactualArtifact>::fn to_bytes(&self, artifact_id: &str) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfactualArtifactError>
 pub fn <antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfactualArtifactError>::fn refusal(&self) -> core::option::Option<antecedent_io_core::temporal_counterfactual_artifact::RefusalWire>
+pub fn <antecedent_io_core::temporal_counterfactual_general_artifact::GeneralTemporalCounterfactualArtifact>::const fn declared_law_reason() -> &'static str
 pub fn <antecedent_io_core::temporal_counterfactual_general_artifact::GeneralTemporalCounterfactualArtifact>::fn from_bytes(bytes: &[u8], expected: core::option::Option<&antecedent_io_core::temporal_counterfactual_general_artifact::GeneralTemporalIdentity>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::temporal_counterfactual_general_artifact::GeneralTemporalCounterfactualArtifactError>
 pub fn <antecedent_io_core::temporal_counterfactual_general_artifact::GeneralTemporalCounterfactualArtifact>::fn from_bytes_expecting(bytes: &[u8], expected: core::option::Option<&antecedent_io_core::temporal_counterfactual_general_artifact::GeneralTemporalIdentity>, ctx: &antecedent_core::execution::context::ExecutionContext, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::temporal_counterfactual_general_artifact::GeneralTemporalCounterfactualArtifactError>
 pub fn <antecedent_io_core::temporal_counterfactual_general_artifact::GeneralTemporalCounterfactualArtifact>::fn from_bytes_expecting_in(bytes: &[u8], expected: core::option::Option<&antecedent_io_core::temporal_counterfactual_general_artifact::GeneralTemporalIdentity>, retained: &antecedent_io_core::RetainedArtifactIdentity, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::temporal_counterfactual_general_artifact::GeneralTemporalCounterfactualArtifactError>
@@ -18521,14 +18658,24 @@ pub fn <antecedent_io_core::transported_counterfactual_artifact::TransportedCoun
 pub fn <antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualArtifact>::fn to_bytes_within(&self, artifact_id: &str, max_bytes: usize) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualArtifactError>
 pub fn <antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualArtifactError>::fn refusal(&self) -> core::option::Option<antecedent_io_core::transported_counterfactual_artifact::RefusalWire>
 pub fn <antecedent_io_core::unit_calibration::PerformanceEvidence>::const fn as_str(self) -> &'static str
-pub fn <antecedent_io_core::unit_measurement::Measurement>::const fn is_measured(&self) -> bool
-pub fn <antecedent_io_core::unit_measurement::Measurement>::const fn not_measured_reason(&self) -> core::option::Option<antecedent_io_core::unit_measurement::NotMeasuredReason>
-pub fn <antecedent_io_core::unit_measurement::Measurement>::const fn without_unit() -> Self
+pub fn <antecedent_io_core::unit_measurement::ComposedErrorReason>::const fn as_str(self) -> &'static str
+pub fn <antecedent_io_core::unit_measurement::DesignMembership>::const fn as_str(&self) -> &'static str
+pub fn <antecedent_io_core::unit_measurement::ErrorBound>::const fn confidence(&self) -> f64
+pub fn <antecedent_io_core::unit_measurement::ErrorBound>::const fn error(&self) -> f64
+pub fn <antecedent_io_core::unit_measurement::ErrorBound>::const fn exceedance(&self) -> f64
+pub fn <antecedent_io_core::unit_measurement::ErrorBound>::const fn new(error: f64, exceedance: f64, confidence: f64) -> Self
+pub fn <antecedent_io_core::unit_measurement::ErrorTreatment>::const fn as_str(&self) -> &'static str
+pub fn <antecedent_io_core::unit_measurement::Measurement>::const fn composed_error(&self) -> core::option::Option<&antecedent_io_core::unit_measurement::ComposedError>
+pub fn <antecedent_io_core::unit_measurement::Measurement>::fn entries(&self) -> &[antecedent_io_core::unit_measurement::TrailEntry]
+pub fn <antecedent_io_core::unit_measurement::Measurement>::fn from_entries(entries: alloc::vec::Vec<antecedent_io_core::unit_measurement::TrailEntry>, composed: core::option::Option<antecedent_io_core::unit_measurement::ComposedError>) -> Self
 pub fn <antecedent_io_core::unit_measurement::Measurement>::fn is_complete(&self) -> bool
+pub fn <antecedent_io_core::unit_measurement::Measurement>::fn is_measured(&self) -> bool
+pub fn <antecedent_io_core::unit_measurement::Measurement>::fn not_measured_reason(&self) -> core::option::Option<antecedent_io_core::unit_measurement::NotMeasuredReason>
 pub fn <antecedent_io_core::unit_measurement::Measurement>::fn of_unit(kind: &str, id: &str) -> Self
 pub fn <antecedent_io_core::unit_measurement::Measurement>::fn product(&self, product: &str) -> impl core::iter::traits::iterator::Iterator<Item = &antecedent_io_core::unit_measurement::ProductMeasurement> + '_
 pub fn <antecedent_io_core::unit_measurement::Measurement>::fn products(&self) -> &[antecedent_io_core::unit_measurement::ProductMeasurement]
 pub fn <antecedent_io_core::unit_measurement::Measurement>::fn unit(&self) -> core::option::Option<&str>
+pub fn <antecedent_io_core::unit_measurement::Measurement>::fn without_unit() -> Self
 pub fn <antecedent_io_core::unit_measurement::MeasurementCurrency>::const fn as_str(self) -> &'static str
 pub fn <antecedent_io_core::unit_measurement::MeasurementKind>::const fn as_str(self) -> &'static str
 pub fn <antecedent_io_core::unit_measurement::NotMeasuredReason>::const fn as_str(self) -> &'static str
@@ -18546,6 +18693,21 @@ pub fn <antecedent_io_core::unit_measurement::ProductMeasurement>::fn product(&s
 pub fn <antecedent_io_core::unit_measurement::ProductMeasurement>::fn record_id(&self) -> &'static str
 pub fn <antecedent_io_core::unit_measurement::ProductMeasurement>::fn replicates(&self) -> core::option::Option<u32>
 pub fn <antecedent_io_core::unit_measurement::ProductMeasurement>::fn target(&self) -> core::option::Option<f64>
+pub fn <antecedent_io_core::unit_measurement::TrailEntry>::const fn design(&self) -> core::option::Option<&antecedent_io_core::unit_measurement::DesignMembership>
+pub fn <antecedent_io_core::unit_measurement::TrailEntry>::const fn is_measured(&self) -> bool
+pub fn <antecedent_io_core::unit_measurement::TrailEntry>::const fn not_measured_reason(&self) -> core::option::Option<antecedent_io_core::unit_measurement::NotMeasuredReason>
+pub fn <antecedent_io_core::unit_measurement::TrailEntry>::const fn running_bound(&self) -> core::option::Option<antecedent_io_core::unit_measurement::ErrorBound>
+pub fn <antecedent_io_core::unit_measurement::TrailEntry>::const fn treatment(&self) -> &antecedent_io_core::unit_measurement::ErrorTreatment
+pub fn <antecedent_io_core::unit_measurement::TrailEntry>::fn from_measurement(operation: impl core::convert::Into<alloc::string::String>, measurement: &antecedent_io_core::unit_measurement::Measurement) -> Self
+pub fn <antecedent_io_core::unit_measurement::TrailEntry>::fn is_complete(&self) -> bool
+pub fn <antecedent_io_core::unit_measurement::TrailEntry>::fn of_unit(operation: impl core::convert::Into<alloc::string::String>, kind: &str, id: &str) -> Self
+pub fn <antecedent_io_core::unit_measurement::TrailEntry>::fn operation(&self) -> core::option::Option<&str>
+pub fn <antecedent_io_core::unit_measurement::TrailEntry>::fn product(&self, product: &str) -> impl core::iter::traits::iterator::Iterator<Item = &antecedent_io_core::unit_measurement::ProductMeasurement> + '_
+pub fn <antecedent_io_core::unit_measurement::TrailEntry>::fn products(&self) -> &[antecedent_io_core::unit_measurement::ProductMeasurement]
+pub fn <antecedent_io_core::unit_measurement::TrailEntry>::fn unit(&self) -> core::option::Option<&str>
+pub fn <antecedent_io_core::unit_measurement::TrailEntry>::fn with_design(self, design: antecedent_io_core::unit_measurement::DesignMembership) -> Self
+pub fn <antecedent_io_core::unit_measurement::TrailEntry>::fn with_running_bound(self, bound: antecedent_io_core::unit_measurement::ErrorBound) -> Self
+pub fn <antecedent_io_core::unit_measurement::TrailEntry>::fn with_treatment(self, treatment: antecedent_io_core::unit_measurement::ErrorTreatment) -> Self
 pub fn antecedent_io_core::accept_claim_expecting(bytes: &[u8], profile: &antecedent_contract::claim::ConsumerProfile, expected: &antecedent_io_core::RetainedClaimIdentity) -> core::result::Result<(antecedent_io_core::AnalysisResultConsumption, antecedent_contract::claim::HandoffReceipt), antecedent_io_core::IoError>
 pub fn antecedent_io_core::adaptive_monitoring_contract_artifact::contract_boundaries(contract: &antecedent_contract::adaptive_design::declaration::AdaptiveDesignContract) -> core::result::Result<core::option::Option<antecedent_stats::adaptive_inference::group_sequential::Boundaries>, antecedent_io_core::adaptive_monitoring_contract_artifact::AdaptiveMonitoringContractError>
 pub fn antecedent_io_core::adaptive_monitoring_contract_artifact::declaration_from_wire(wire: &antecedent_io_core::adaptive_monitoring_contract_artifact::DeclarationWire) -> core::result::Result<antecedent_contract::adaptive_design::declaration::AdaptiveDesignDeclaration, antecedent_io_core::adaptive_monitoring_contract_artifact::AdaptiveMonitoringContractError>
@@ -18895,6 +19057,8 @@ pub fn antecedent_io_core::identity::prior_set_identity(prior: &antecedent_prob:
 pub fn antecedent_io_core::identity::program_digest(wire: &antecedent_io_core::ProgramIdentityWire) -> core::result::Result<antecedent_core::identity::SemanticDigest, antecedent_io_core::IoError>
 pub fn antecedent_io_core::identity::resolve_nested_digest(domain: antecedent_core::identity::IdentityDomain, nested: &antecedent_io_core::identity::NestedDigestBytes) -> core::result::Result<(), antecedent_io_core::IoError>
 pub fn antecedent_io_core::identity::score_reuse_digest(wire: &antecedent_io_core::ScoreReuseIdentityWire) -> core::result::Result<antecedent_core::identity::SemanticDigest, antecedent_io_core::IoError>
+pub fn antecedent_io_core::identity::sealed_body_digest(body: &antecedent_io_core::AnalysisResultWire) -> core::result::Result<[u8; 32], antecedent_io_core::IoError>
+pub fn antecedent_io_core::identity::target_digest(target: &antecedent_io_core::TargetIdentityWire) -> core::result::Result<antecedent_core::identity::SemanticDigest, antecedent_io_core::IoError>
 pub fn antecedent_io_core::identity::target_weights_digest(wire: &antecedent_io_core::TargetWeightsIdentityWire) -> core::result::Result<antecedent_core::identity::SemanticDigest, antecedent_io_core::IoError>
 pub fn antecedent_io_core::identity::temporal_admg_identity(graph: &antecedent_graph::temporal_admg::TemporalAdmg) -> core::result::Result<antecedent_io_core::GraphIdentityWire, antecedent_io_core::IoError>
 pub fn antecedent_io_core::identity::temporal_cpdag_identity(graph: &antecedent_graph::cpdag::TemporalCpdag) -> core::result::Result<antecedent_io_core::GraphIdentityWire, antecedent_io_core::IoError>
@@ -18959,6 +19123,7 @@ pub fn antecedent_io_core::policy_program_artifact::policy_program_identity(inte
 pub fn antecedent_io_core::policy_program_artifact::value_expression_identity(expr: &antecedent_core::value_expr::ValueExpr) -> core::result::Result<[u8; 32], antecedent_io_core::IoError>
 pub fn antecedent_io_core::posterior::validate_posterior_meta(meta: &antecedent_io_core::CausalPosteriorWire, draws: core::option::Option<&[f64]>) -> core::result::Result<(), antecedent_io_core::IoError>
 pub fn antecedent_io_core::posterior_has_named_effect(wire: &antecedent_io_core::CausalPosteriorWire) -> bool
+pub fn antecedent_io_core::prior_bank::identification_ok_for_prior(identification: &str, allow_unidentified: bool) -> bool
 pub fn antecedent_io_core::propagation_chain_identity(record: &antecedent_io_core::PropagationChainRecordWire) -> core::result::Result<alloc::string::String, antecedent_io_core::PropagationChainError>
 pub fn antecedent_io_core::propagation_chain_record::propagation_chain_draft_identity(draft: &antecedent_io_core::propagation_chain_record::PropagationChainDraftWire) -> core::result::Result<alloc::string::String, antecedent_io_core::PropagationChainError>
 pub fn antecedent_io_core::provenance_from_wire(w: &antecedent_io_core::ProvenanceGraphWire) -> antecedent_contract::provenance::ProvenanceGraph
@@ -19029,7 +19194,6 @@ pub fn antecedent_io_core::unit_calibration::unqualified_performance_evidence(ki
 pub fn antecedent_io_core::unit_support::capability_status(id: &str) -> core::option::Option<(bool, alloc::vec::Vec<&'static str>)>
 pub fn antecedent_io_core::unit_support::construction_status(id: &str) -> core::option::Option<(bool, alloc::vec::Vec<&'static str>)>
 pub fn antecedent_io_core::unit_support::require_capability(ctx: &antecedent_core::execution::context::ExecutionContext, capability: &'static str, detail: &'static str) -> core::result::Result<(), antecedent_core::support_gate::NotSupported>
-pub fn antecedent_io_core::unit_support::unit_release_refusals(kind: &str, record_id: &str) -> alloc::vec::Vec<&'static str>
 pub mod antecedent_io_core::adaptive_monitoring_contract_artifact
 pub mod antecedent_io_core::admitted_json
 pub mod antecedent_io_core::analysis_result_artifact
@@ -19581,6 +19745,7 @@ pub struct antecedent_io_core::compiled_study::StudyBody
 pub struct antecedent_io_core::compiled_study::StudyInvariant
 pub struct antecedent_io_core::compiled_study::StudyParts<'a>
 pub struct antecedent_io_core::compiled_study::UnresolvedBody
+pub struct antecedent_io_core::compiled_study::VerifiedSourceBody has private fields
 pub struct antecedent_io_core::compiled_study::WrittenStudy
 pub struct antecedent_io_core::composition_verification_artifact::CalibrationDeclarationWire
 pub struct antecedent_io_core::composition_verification_artifact::ClaimWire
@@ -19993,10 +20158,14 @@ pub struct antecedent_io_core::transported_counterfactual_artifact::TransportedC
 pub struct antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualRequestWire
 pub struct antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualResultWire
 pub struct antecedent_io_core::transported_counterfactual_artifact::UnitContrastWire
+pub struct antecedent_io_core::unit_measurement::ErrorBound
+pub struct antecedent_io_core::unit_measurement::ErrorBound has private fields
 pub struct antecedent_io_core::unit_measurement::Measurement
 pub struct antecedent_io_core::unit_measurement::Measurement has private fields
 pub struct antecedent_io_core::unit_measurement::ProductMeasurement
 pub struct antecedent_io_core::unit_measurement::ProductMeasurement has private fields
+pub struct antecedent_io_core::unit_measurement::TrailEntry
+pub struct antecedent_io_core::unit_measurement::TrailEntry has private fields
 pub struct antecedent_io_core::wire::GraphCpdagWire
 pub trait antecedent_io_core::artifact_codec::ArtifactFamilyError: core::marker::Sized + core::convert::From<antecedent_io_core::IoError>
 pub trait antecedent_io_core::artifact_codec::VersionWord: core::marker::Copy + core::cmp::Eq + serde_core::de::DeserializeOwned + antecedent_io_core::artifact_codec::private::Sealed
@@ -20878,6 +21047,7 @@ pub variant antecedent_io_core::CodecError::MissingArtifactId
 pub variant antecedent_io_core::CodecError::SectionsTooLarge
 pub variant antecedent_io_core::CompatibilityRejectReason::ArtifactUnreadable { message: alloc::string::String }
 pub variant antecedent_io_core::CompatibilityRejectReason::EstimandMismatch { source: antecedent_io_core::EstimandFingerprint, target: antecedent_io_core::EstimandFingerprint }
+pub variant antecedent_io_core::CompatibilityRejectReason::IncompletePosterior
 pub variant antecedent_io_core::CompatibilityRejectReason::MappingNamesUnknown { missing: alloc::vec::Vec<alloc::string::String> }
 pub variant antecedent_io_core::CompatibilityRejectReason::MissingCoreVariables { missing: alloc::vec::Vec<alloc::string::String> }
 pub variant antecedent_io_core::CompatibilityRejectReason::TagMismatch { key: alloc::string::String, expected: alloc::string::String, observed: alloc::string::String }
@@ -21670,7 +21840,7 @@ pub variant antecedent_io_core::calibration::RangeResolution::OutsideMeasuredRan
 pub variant antecedent_io_core::calibration::RangeResolution::Recovered(antecedent_io_core::calibration::ConfirmedRegion)
 pub variant antecedent_io_core::calibration::RangeResolution::Unconfirmed { n_min: u64, n_max: u64 }
 pub variant antecedent_io_core::callback_result_artifact::CallbackOutcome::Computed { output: antecedent_contract::callback_protocol::query::ValidatedOutput, invocations: u64, state_identity: core::option::Option<alloc::string::String> }
-pub variant antecedent_io_core::callback_result_artifact::CallbackOutcome::Unavailable { reason: alloc::string::String }
+pub variant antecedent_io_core::callback_result_artifact::CallbackOutcome::Unavailable { reason: alloc::string::String, invocations: u64 }
 pub variant antecedent_io_core::callback_result_artifact::CallbackResultArtifactError::Container(antecedent_io_core::IoError)
 pub variant antecedent_io_core::callback_result_artifact::CallbackResultArtifactError::Decode(alloc::string::String)
 pub variant antecedent_io_core::callback_result_artifact::CallbackResultArtifactError::Encode(alloc::string::String)
@@ -22313,6 +22483,20 @@ pub variant antecedent_io_core::unit_calibration::PerformanceEvidence::Current
 pub variant antecedent_io_core::unit_calibration::PerformanceEvidence::Flagged
 pub variant antecedent_io_core::unit_calibration::PerformanceEvidence::NotApplicable
 pub variant antecedent_io_core::unit_calibration::PerformanceEvidence::Owed
+pub variant antecedent_io_core::unit_measurement::ComposedError::Bound(antecedent_io_core::unit_measurement::ErrorBound)
+pub variant antecedent_io_core::unit_measurement::ComposedError::NotReturned { reason: antecedent_io_core::unit_measurement::ComposedErrorReason, operation: alloc::string::String, quantity: core::option::Option<alloc::string::String> }
+pub variant antecedent_io_core::unit_measurement::ComposedErrorReason::NoConditioningFactor
+pub variant antecedent_io_core::unit_measurement::ComposedErrorReason::NoRecord
+pub variant antecedent_io_core::unit_measurement::ComposedErrorReason::OutsideDesign
+pub variant antecedent_io_core::unit_measurement::ComposedErrorReason::StatementNotCovered
+pub variant antecedent_io_core::unit_measurement::DesignMembership::DeterminedAtRun
+pub variant antecedent_io_core::unit_measurement::DesignMembership::Inside
+pub variant antecedent_io_core::unit_measurement::DesignMembership::Outside { observable: alloc::string::String }
+pub variant antecedent_io_core::unit_measurement::ErrorTreatment::Amplifying { factor: core::option::Option<f64>, quantities: alloc::vec::Vec<alloc::string::String> }
+pub variant antecedent_io_core::unit_measurement::ErrorTreatment::Exact
+pub variant antecedent_io_core::unit_measurement::ErrorTreatment::NoErrorClaim
+pub variant antecedent_io_core::unit_measurement::ErrorTreatment::NonExpansive
+pub variant antecedent_io_core::unit_measurement::ErrorTreatment::Reset
 pub variant antecedent_io_core::unit_measurement::MeasurementCurrency::Current
 pub variant antecedent_io_core::unit_measurement::MeasurementCurrency::NotMeasured
 pub variant antecedent_io_core::unit_measurement::MeasurementCurrency::OwedAfterChange

@@ -120,6 +120,8 @@ impl core::clone::Clone for antecedent_identify::ConditionalTransportQuery
 impl core::clone::Clone for antecedent_identify::ConditionalTransportRecord
 impl core::clone::Clone for antecedent_identify::ConditionalWitnessCheck
 impl core::clone::Clone for antecedent_identify::ConditionalWitnessRecord
+impl core::clone::Clone for antecedent_identify::Consumption
+impl core::clone::Clone for antecedent_identify::ConsumptionFacts
 impl core::clone::Clone for antecedent_identify::CounterfactualCitedRegime
 impl core::clone::Clone for antecedent_identify::CounterfactualFactor
 impl core::clone::Clone for antecedent_identify::CounterfactualFunctional
@@ -171,6 +173,7 @@ impl core::clone::Clone for antecedent_identify::IdcIdentifier
 impl core::clone::Clone for antecedent_identify::IdentificationBudget
 impl core::clone::Clone for antecedent_identify::IdentificationClaimClass
 impl core::clone::Clone for antecedent_identify::IdentificationError
+impl core::clone::Clone for antecedent_identify::IdentificationObligation
 impl core::clone::Clone for antecedent_identify::IdentificationOutcome
 impl core::clone::Clone for antecedent_identify::IdentificationPerformanceRecord
 impl core::clone::Clone for antecedent_identify::IdentificationResult
@@ -260,6 +263,7 @@ impl core::clone::Clone for antecedent_identify::StudyProposalDerivation
 impl core::clone::Clone for antecedent_identify::StudyRepair
 impl core::clone::Clone for antecedent_identify::StudySubsetOutcome
 impl core::clone::Clone for antecedent_identify::StudySubsetRecord
+impl core::clone::Clone for antecedent_identify::TargetStructure
 impl core::clone::Clone for antecedent_identify::TemporalAdmgAdjustment
 impl core::clone::Clone for antecedent_identify::TemporalBackdoorIdentifier
 impl core::clone::Clone for antecedent_identify::TemporalClassEnvelope
@@ -309,7 +313,6 @@ impl core::clone::Clone for antecedent_identify::ZTransportResult
 impl core::clone::Clone for antecedent_identify::ZTransportSourceSpec
 impl core::clone::Clone for antecedent_identify::ZTransportTerminalRecord
 impl core::clone::Clone for antecedent_identify::backdoor::CheckedJointAdjustment
-impl core::clone::Clone for antecedent_identify::compiled_product::IdentificationObligation
 impl core::clone::Clone for antecedent_identify::counterfactual_id::CfSymbol
 impl core::clone::Clone for antecedent_identify::counterfactual_id::CfTerm
 impl core::clone::Clone for antecedent_identify::counterfactual_id::CfValue
@@ -444,6 +447,8 @@ impl core::cmp::Eq for antecedent_identify::ConditionalStageRecord
 impl core::cmp::Eq for antecedent_identify::ConditionalTransportQuery
 impl core::cmp::Eq for antecedent_identify::ConditionalWitnessCheck
 impl core::cmp::Eq for antecedent_identify::ConditionalWitnessRecord
+impl core::cmp::Eq for antecedent_identify::Consumption
+impl core::cmp::Eq for antecedent_identify::ConsumptionFacts
 impl core::cmp::Eq for antecedent_identify::CounterfactualCitedRegime
 impl core::cmp::Eq for antecedent_identify::CounterfactualFactor
 impl core::cmp::Eq for antecedent_identify::CounterfactualFunctional
@@ -484,6 +489,7 @@ impl core::cmp::Eq for antecedent_identify::HedgeProblem
 impl core::cmp::Eq for antecedent_identify::IdentificationBudget
 impl core::cmp::Eq for antecedent_identify::IdentificationClaimClass
 impl core::cmp::Eq for antecedent_identify::IdentificationError
+impl core::cmp::Eq for antecedent_identify::IdentificationObligation
 impl core::cmp::Eq for antecedent_identify::IdentificationOutcome
 impl core::cmp::Eq for antecedent_identify::IdentificationPerformanceRecord
 impl core::cmp::Eq for antecedent_identify::MetaSource
@@ -542,6 +548,7 @@ impl core::cmp::Eq for antecedent_identify::StudyProposalDerivation
 impl core::cmp::Eq for antecedent_identify::StudyRepair
 impl core::cmp::Eq for antecedent_identify::StudySubsetOutcome
 impl core::cmp::Eq for antecedent_identify::StudySubsetRecord
+impl core::cmp::Eq for antecedent_identify::TargetStructure
 impl core::cmp::Eq for antecedent_identify::TransportCertificate
 impl core::cmp::Eq for antecedent_identify::TransportFormula
 impl core::cmp::Eq for antecedent_identify::TransportIdentification
@@ -560,7 +567,6 @@ impl core::cmp::Eq for antecedent_identify::ZTransportBudgetKind
 impl core::cmp::Eq for antecedent_identify::ZTransportLimitsReceipt
 impl core::cmp::Eq for antecedent_identify::ZTransportNotCertifiedInspection
 impl core::cmp::Eq for antecedent_identify::ZTransportNotCertifiedKind
-impl core::cmp::Eq for antecedent_identify::compiled_product::IdentificationObligation
 impl core::cmp::Eq for antecedent_identify::counterfactual_id::CfSymbol
 impl core::cmp::Eq for antecedent_identify::counterfactual_id::CfValue
 impl core::cmp::Eq for antecedent_identify::counterfactual_id::CounterfactualGraphRecord
@@ -659,6 +665,8 @@ impl core::cmp::PartialEq for antecedent_identify::ConditionalStageRecord
 impl core::cmp::PartialEq for antecedent_identify::ConditionalTransportQuery
 impl core::cmp::PartialEq for antecedent_identify::ConditionalWitnessCheck
 impl core::cmp::PartialEq for antecedent_identify::ConditionalWitnessRecord
+impl core::cmp::PartialEq for antecedent_identify::Consumption
+impl core::cmp::PartialEq for antecedent_identify::ConsumptionFacts
 impl core::cmp::PartialEq for antecedent_identify::CounterfactualCitedRegime
 impl core::cmp::PartialEq for antecedent_identify::CounterfactualFactor
 impl core::cmp::PartialEq for antecedent_identify::CounterfactualFunctional
@@ -700,6 +708,7 @@ impl core::cmp::PartialEq for antecedent_identify::HedgeProblem
 impl core::cmp::PartialEq for antecedent_identify::IdentificationBudget
 impl core::cmp::PartialEq for antecedent_identify::IdentificationClaimClass
 impl core::cmp::PartialEq for antecedent_identify::IdentificationError
+impl core::cmp::PartialEq for antecedent_identify::IdentificationObligation
 impl core::cmp::PartialEq for antecedent_identify::IdentificationOutcome
 impl core::cmp::PartialEq for antecedent_identify::IdentificationPerformanceRecord
 impl core::cmp::PartialEq for antecedent_identify::MetaSource
@@ -766,6 +775,7 @@ impl core::cmp::PartialEq for antecedent_identify::StudyProposalDerivation
 impl core::cmp::PartialEq for antecedent_identify::StudyRepair
 impl core::cmp::PartialEq for antecedent_identify::StudySubsetOutcome
 impl core::cmp::PartialEq for antecedent_identify::StudySubsetRecord
+impl core::cmp::PartialEq for antecedent_identify::TargetStructure
 impl core::cmp::PartialEq for antecedent_identify::TransportCertificate
 impl core::cmp::PartialEq for antecedent_identify::TransportFormula
 impl core::cmp::PartialEq for antecedent_identify::TransportIdentification
@@ -794,7 +804,6 @@ impl core::cmp::PartialEq for antecedent_identify::ZTransportProofInspection
 impl core::cmp::PartialEq for antecedent_identify::ZTransportQuery
 impl core::cmp::PartialEq for antecedent_identify::ZTransportSourceSpec
 impl core::cmp::PartialEq for antecedent_identify::ZTransportTerminalRecord
-impl core::cmp::PartialEq for antecedent_identify::compiled_product::IdentificationObligation
 impl core::cmp::PartialEq for antecedent_identify::counterfactual_id::CfSymbol
 impl core::cmp::PartialEq for antecedent_identify::counterfactual_id::CfTerm
 impl core::cmp::PartialEq for antecedent_identify::counterfactual_id::CfValue
@@ -1000,6 +1009,8 @@ impl core::fmt::Debug for antecedent_identify::ConditionalTransportQuery
 impl core::fmt::Debug for antecedent_identify::ConditionalTransportRecord
 impl core::fmt::Debug for antecedent_identify::ConditionalWitnessCheck
 impl core::fmt::Debug for antecedent_identify::ConditionalWitnessRecord
+impl core::fmt::Debug for antecedent_identify::Consumption
+impl core::fmt::Debug for antecedent_identify::ConsumptionFacts
 impl core::fmt::Debug for antecedent_identify::CounterfactualCitedRegime
 impl core::fmt::Debug for antecedent_identify::CounterfactualFactor
 impl core::fmt::Debug for antecedent_identify::CounterfactualFunctional
@@ -1051,6 +1062,7 @@ impl core::fmt::Debug for antecedent_identify::IdcIdentifier
 impl core::fmt::Debug for antecedent_identify::IdentificationBudget
 impl core::fmt::Debug for antecedent_identify::IdentificationClaimClass
 impl core::fmt::Debug for antecedent_identify::IdentificationError
+impl core::fmt::Debug for antecedent_identify::IdentificationObligation
 impl core::fmt::Debug for antecedent_identify::IdentificationOutcome
 impl core::fmt::Debug for antecedent_identify::IdentificationPerformanceRecord
 impl core::fmt::Debug for antecedent_identify::IdentificationResult
@@ -1140,6 +1152,7 @@ impl core::fmt::Debug for antecedent_identify::StudyProposalDerivation
 impl core::fmt::Debug for antecedent_identify::StudyRepair
 impl core::fmt::Debug for antecedent_identify::StudySubsetOutcome
 impl core::fmt::Debug for antecedent_identify::StudySubsetRecord
+impl core::fmt::Debug for antecedent_identify::TargetStructure
 impl core::fmt::Debug for antecedent_identify::TemporalAdmgAdjustment
 impl core::fmt::Debug for antecedent_identify::TemporalBackdoorIdentifier
 impl core::fmt::Debug for antecedent_identify::TemporalClassEnvelope
@@ -1189,7 +1202,6 @@ impl core::fmt::Debug for antecedent_identify::ZTransportResult
 impl core::fmt::Debug for antecedent_identify::ZTransportSourceSpec
 impl core::fmt::Debug for antecedent_identify::ZTransportTerminalRecord
 impl core::fmt::Debug for antecedent_identify::backdoor::CheckedJointAdjustment
-impl core::fmt::Debug for antecedent_identify::compiled_product::IdentificationObligation
 impl core::fmt::Debug for antecedent_identify::counterfactual_id::CfSymbol
 impl core::fmt::Debug for antecedent_identify::counterfactual_id::CfTerm
 impl core::fmt::Debug for antecedent_identify::counterfactual_id::CfValue
@@ -1334,6 +1346,8 @@ impl core::fmt::Display for antecedent_identify::sid::temporal_sequence::Tempora
 impl core::hash::Hash for antecedent_identify::ChainPartial
 impl core::hash::Hash for antecedent_identify::ChainRecoveryDetail
 impl core::hash::Hash for antecedent_identify::ClampExogeneity
+impl core::hash::Hash for antecedent_identify::Consumption
+impl core::hash::Hash for antecedent_identify::ConsumptionFacts
 impl core::hash::Hash for antecedent_identify::CounterfactualLevel
 impl core::hash::Hash for antecedent_identify::CounterfactualLevelIndex
 impl core::hash::Hash for antecedent_identify::CounterfactualSymbol
@@ -1358,6 +1372,7 @@ impl core::hash::Hash for antecedent_identify::RegimeAssumption
 impl core::hash::Hash for antecedent_identify::RegimeRefusal
 impl core::hash::Hash for antecedent_identify::RegimeRefusalReason
 impl core::hash::Hash for antecedent_identify::SourceIdentity
+impl core::hash::Hash for antecedent_identify::TargetStructure
 impl core::hash::Hash for antecedent_identify::WeakStability
 impl core::hash::Hash for antecedent_identify::counterfactual_id::CfSymbol
 impl core::hash::Hash for antecedent_identify::counterfactual_id::CfValue
@@ -1380,6 +1395,8 @@ impl core::marker::Copy for antecedent_identify::ChainRecoveryDetail
 impl core::marker::Copy for antecedent_identify::ChainRecoveryQuery
 impl core::marker::Copy for antecedent_identify::ClampExogeneity
 impl core::marker::Copy for antecedent_identify::ComponentFactorization
+impl core::marker::Copy for antecedent_identify::Consumption
+impl core::marker::Copy for antecedent_identify::ConsumptionFacts
 impl core::marker::Copy for antecedent_identify::CounterfactualItem
 impl core::marker::Copy for antecedent_identify::CounterfactualItemSource
 impl core::marker::Copy for antecedent_identify::CounterfactualLevel
@@ -1414,6 +1431,7 @@ impl core::marker::Copy for antecedent_identify::SharpRdConfig
 impl core::marker::Copy for antecedent_identify::SidLimits
 impl core::marker::Copy for antecedent_identify::SourceIdentity
 impl core::marker::Copy for antecedent_identify::StudyPlanLimits
+impl core::marker::Copy for antecedent_identify::TargetStructure
 impl core::marker::Copy for antecedent_identify::WeakStability
 impl core::marker::Copy for antecedent_identify::ZTransportBudgetKind
 impl core::marker::Copy for antecedent_identify::ZTransportNotCertifiedKind
@@ -1488,6 +1506,8 @@ impl core::marker::Freeze for antecedent_identify::ConditionalTransportQuery [au
 impl core::marker::Freeze for antecedent_identify::ConditionalTransportRecord [auto]
 impl core::marker::Freeze for antecedent_identify::ConditionalWitnessCheck [auto]
 impl core::marker::Freeze for antecedent_identify::ConditionalWitnessRecord [auto]
+impl core::marker::Freeze for antecedent_identify::Consumption [auto]
+impl core::marker::Freeze for antecedent_identify::ConsumptionFacts [auto]
 impl core::marker::Freeze for antecedent_identify::CounterfactualCitedRegime [auto]
 impl core::marker::Freeze for antecedent_identify::CounterfactualFactor [auto]
 impl core::marker::Freeze for antecedent_identify::CounterfactualFunctional [auto]
@@ -1539,6 +1559,7 @@ impl core::marker::Freeze for antecedent_identify::IdcIdentifier [auto]
 impl core::marker::Freeze for antecedent_identify::IdentificationBudget [auto]
 impl core::marker::Freeze for antecedent_identify::IdentificationClaimClass [auto]
 impl core::marker::Freeze for antecedent_identify::IdentificationError [auto]
+impl core::marker::Freeze for antecedent_identify::IdentificationObligation [auto]
 impl core::marker::Freeze for antecedent_identify::IdentificationOutcome [auto]
 impl core::marker::Freeze for antecedent_identify::IdentificationPerformanceRecord [auto]
 impl core::marker::Freeze for antecedent_identify::IdentificationResult [auto]
@@ -1628,6 +1649,7 @@ impl core::marker::Freeze for antecedent_identify::StudyProposalDerivation [auto
 impl core::marker::Freeze for antecedent_identify::StudyRepair [auto]
 impl core::marker::Freeze for antecedent_identify::StudySubsetOutcome [auto]
 impl core::marker::Freeze for antecedent_identify::StudySubsetRecord [auto]
+impl core::marker::Freeze for antecedent_identify::TargetStructure [auto]
 impl core::marker::Freeze for antecedent_identify::TemporalAdmgAdjustment [auto]
 impl core::marker::Freeze for antecedent_identify::TemporalBackdoorIdentifier [auto]
 impl core::marker::Freeze for antecedent_identify::TemporalClassEnvelope [auto]
@@ -1677,7 +1699,6 @@ impl core::marker::Freeze for antecedent_identify::ZTransportResult [auto]
 impl core::marker::Freeze for antecedent_identify::ZTransportSourceSpec [auto]
 impl core::marker::Freeze for antecedent_identify::ZTransportTerminalRecord [auto]
 impl core::marker::Freeze for antecedent_identify::backdoor::CheckedJointAdjustment [auto]
-impl core::marker::Freeze for antecedent_identify::compiled_product::IdentificationObligation [auto]
 impl core::marker::Freeze for antecedent_identify::counterfactual_id::CfSymbol [auto]
 impl core::marker::Freeze for antecedent_identify::counterfactual_id::CfTerm [auto]
 impl core::marker::Freeze for antecedent_identify::counterfactual_id::CfValue [auto]
@@ -1839,6 +1860,8 @@ impl core::marker::Send for antecedent_identify::ConditionalTransportQuery [auto
 impl core::marker::Send for antecedent_identify::ConditionalTransportRecord [auto]
 impl core::marker::Send for antecedent_identify::ConditionalWitnessCheck [auto]
 impl core::marker::Send for antecedent_identify::ConditionalWitnessRecord [auto]
+impl core::marker::Send for antecedent_identify::Consumption [auto]
+impl core::marker::Send for antecedent_identify::ConsumptionFacts [auto]
 impl core::marker::Send for antecedent_identify::CounterfactualCitedRegime [auto]
 impl core::marker::Send for antecedent_identify::CounterfactualFactor [auto]
 impl core::marker::Send for antecedent_identify::CounterfactualFunctional [auto]
@@ -1890,6 +1913,7 @@ impl core::marker::Send for antecedent_identify::IdcIdentifier [auto]
 impl core::marker::Send for antecedent_identify::IdentificationBudget [auto]
 impl core::marker::Send for antecedent_identify::IdentificationClaimClass [auto]
 impl core::marker::Send for antecedent_identify::IdentificationError [auto]
+impl core::marker::Send for antecedent_identify::IdentificationObligation [auto]
 impl core::marker::Send for antecedent_identify::IdentificationOutcome [auto]
 impl core::marker::Send for antecedent_identify::IdentificationPerformanceRecord [auto]
 impl core::marker::Send for antecedent_identify::IdentificationResult [auto]
@@ -1979,6 +2003,7 @@ impl core::marker::Send for antecedent_identify::StudyProposalDerivation [auto]
 impl core::marker::Send for antecedent_identify::StudyRepair [auto]
 impl core::marker::Send for antecedent_identify::StudySubsetOutcome [auto]
 impl core::marker::Send for antecedent_identify::StudySubsetRecord [auto]
+impl core::marker::Send for antecedent_identify::TargetStructure [auto]
 impl core::marker::Send for antecedent_identify::TemporalAdmgAdjustment [auto]
 impl core::marker::Send for antecedent_identify::TemporalBackdoorIdentifier [auto]
 impl core::marker::Send for antecedent_identify::TemporalClassEnvelope [auto]
@@ -2028,7 +2053,6 @@ impl core::marker::Send for antecedent_identify::ZTransportResult [auto]
 impl core::marker::Send for antecedent_identify::ZTransportSourceSpec [auto]
 impl core::marker::Send for antecedent_identify::ZTransportTerminalRecord [auto]
 impl core::marker::Send for antecedent_identify::backdoor::CheckedJointAdjustment [auto]
-impl core::marker::Send for antecedent_identify::compiled_product::IdentificationObligation [auto]
 impl core::marker::Send for antecedent_identify::counterfactual_id::CfSymbol [auto]
 impl core::marker::Send for antecedent_identify::counterfactual_id::CfTerm [auto]
 impl core::marker::Send for antecedent_identify::counterfactual_id::CfValue [auto]
@@ -2169,6 +2193,8 @@ impl core::marker::StructuralPartialEq for antecedent_identify::ConditionalStage
 impl core::marker::StructuralPartialEq for antecedent_identify::ConditionalTransportQuery
 impl core::marker::StructuralPartialEq for antecedent_identify::ConditionalWitnessCheck
 impl core::marker::StructuralPartialEq for antecedent_identify::ConditionalWitnessRecord
+impl core::marker::StructuralPartialEq for antecedent_identify::Consumption
+impl core::marker::StructuralPartialEq for antecedent_identify::ConsumptionFacts
 impl core::marker::StructuralPartialEq for antecedent_identify::CounterfactualCitedRegime
 impl core::marker::StructuralPartialEq for antecedent_identify::CounterfactualFactor
 impl core::marker::StructuralPartialEq for antecedent_identify::CounterfactualFunctional
@@ -2276,6 +2302,7 @@ impl core::marker::StructuralPartialEq for antecedent_identify::StudyProposalDer
 impl core::marker::StructuralPartialEq for antecedent_identify::StudyRepair
 impl core::marker::StructuralPartialEq for antecedent_identify::StudySubsetOutcome
 impl core::marker::StructuralPartialEq for antecedent_identify::StudySubsetRecord
+impl core::marker::StructuralPartialEq for antecedent_identify::TargetStructure
 impl core::marker::StructuralPartialEq for antecedent_identify::TransportCertificate
 impl core::marker::StructuralPartialEq for antecedent_identify::TransportFormula
 impl core::marker::StructuralPartialEq for antecedent_identify::TransportIdentification
@@ -2432,6 +2459,8 @@ impl core::marker::Sync for antecedent_identify::ConditionalTransportQuery [auto
 impl core::marker::Sync for antecedent_identify::ConditionalTransportRecord [auto]
 impl core::marker::Sync for antecedent_identify::ConditionalWitnessCheck [auto]
 impl core::marker::Sync for antecedent_identify::ConditionalWitnessRecord [auto]
+impl core::marker::Sync for antecedent_identify::Consumption [auto]
+impl core::marker::Sync for antecedent_identify::ConsumptionFacts [auto]
 impl core::marker::Sync for antecedent_identify::CounterfactualCitedRegime [auto]
 impl core::marker::Sync for antecedent_identify::CounterfactualFactor [auto]
 impl core::marker::Sync for antecedent_identify::CounterfactualFunctional [auto]
@@ -2483,6 +2512,7 @@ impl core::marker::Sync for antecedent_identify::IdcIdentifier [auto]
 impl core::marker::Sync for antecedent_identify::IdentificationBudget [auto]
 impl core::marker::Sync for antecedent_identify::IdentificationClaimClass [auto]
 impl core::marker::Sync for antecedent_identify::IdentificationError [auto]
+impl core::marker::Sync for antecedent_identify::IdentificationObligation [auto]
 impl core::marker::Sync for antecedent_identify::IdentificationOutcome [auto]
 impl core::marker::Sync for antecedent_identify::IdentificationPerformanceRecord [auto]
 impl core::marker::Sync for antecedent_identify::IdentificationResult [auto]
@@ -2572,6 +2602,7 @@ impl core::marker::Sync for antecedent_identify::StudyProposalDerivation [auto]
 impl core::marker::Sync for antecedent_identify::StudyRepair [auto]
 impl core::marker::Sync for antecedent_identify::StudySubsetOutcome [auto]
 impl core::marker::Sync for antecedent_identify::StudySubsetRecord [auto]
+impl core::marker::Sync for antecedent_identify::TargetStructure [auto]
 impl core::marker::Sync for antecedent_identify::TemporalAdmgAdjustment [auto]
 impl core::marker::Sync for antecedent_identify::TemporalBackdoorIdentifier [auto]
 impl core::marker::Sync for antecedent_identify::TemporalClassEnvelope [auto]
@@ -2621,7 +2652,6 @@ impl core::marker::Sync for antecedent_identify::ZTransportResult [auto]
 impl core::marker::Sync for antecedent_identify::ZTransportSourceSpec [auto]
 impl core::marker::Sync for antecedent_identify::ZTransportTerminalRecord [auto]
 impl core::marker::Sync for antecedent_identify::backdoor::CheckedJointAdjustment [auto]
-impl core::marker::Sync for antecedent_identify::compiled_product::IdentificationObligation [auto]
 impl core::marker::Sync for antecedent_identify::counterfactual_id::CfSymbol [auto]
 impl core::marker::Sync for antecedent_identify::counterfactual_id::CfTerm [auto]
 impl core::marker::Sync for antecedent_identify::counterfactual_id::CfValue [auto]
@@ -2783,6 +2813,8 @@ impl core::marker::Unpin for antecedent_identify::ConditionalTransportQuery [aut
 impl core::marker::Unpin for antecedent_identify::ConditionalTransportRecord [auto]
 impl core::marker::Unpin for antecedent_identify::ConditionalWitnessCheck [auto]
 impl core::marker::Unpin for antecedent_identify::ConditionalWitnessRecord [auto]
+impl core::marker::Unpin for antecedent_identify::Consumption [auto]
+impl core::marker::Unpin for antecedent_identify::ConsumptionFacts [auto]
 impl core::marker::Unpin for antecedent_identify::CounterfactualCitedRegime [auto]
 impl core::marker::Unpin for antecedent_identify::CounterfactualFactor [auto]
 impl core::marker::Unpin for antecedent_identify::CounterfactualFunctional [auto]
@@ -2834,6 +2866,7 @@ impl core::marker::Unpin for antecedent_identify::IdcIdentifier [auto]
 impl core::marker::Unpin for antecedent_identify::IdentificationBudget [auto]
 impl core::marker::Unpin for antecedent_identify::IdentificationClaimClass [auto]
 impl core::marker::Unpin for antecedent_identify::IdentificationError [auto]
+impl core::marker::Unpin for antecedent_identify::IdentificationObligation [auto]
 impl core::marker::Unpin for antecedent_identify::IdentificationOutcome [auto]
 impl core::marker::Unpin for antecedent_identify::IdentificationPerformanceRecord [auto]
 impl core::marker::Unpin for antecedent_identify::IdentificationResult [auto]
@@ -2923,6 +2956,7 @@ impl core::marker::Unpin for antecedent_identify::StudyProposalDerivation [auto]
 impl core::marker::Unpin for antecedent_identify::StudyRepair [auto]
 impl core::marker::Unpin for antecedent_identify::StudySubsetOutcome [auto]
 impl core::marker::Unpin for antecedent_identify::StudySubsetRecord [auto]
+impl core::marker::Unpin for antecedent_identify::TargetStructure [auto]
 impl core::marker::Unpin for antecedent_identify::TemporalAdmgAdjustment [auto]
 impl core::marker::Unpin for antecedent_identify::TemporalBackdoorIdentifier [auto]
 impl core::marker::Unpin for antecedent_identify::TemporalClassEnvelope [auto]
@@ -2972,7 +3006,6 @@ impl core::marker::Unpin for antecedent_identify::ZTransportResult [auto]
 impl core::marker::Unpin for antecedent_identify::ZTransportSourceSpec [auto]
 impl core::marker::Unpin for antecedent_identify::ZTransportTerminalRecord [auto]
 impl core::marker::Unpin for antecedent_identify::backdoor::CheckedJointAdjustment [auto]
-impl core::marker::Unpin for antecedent_identify::compiled_product::IdentificationObligation [auto]
 impl core::marker::Unpin for antecedent_identify::counterfactual_id::CfSymbol [auto]
 impl core::marker::Unpin for antecedent_identify::counterfactual_id::CfTerm [auto]
 impl core::marker::Unpin for antecedent_identify::counterfactual_id::CfValue [auto]
@@ -3134,6 +3167,8 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_identify::Conditiona
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_identify::ConditionalTransportRecord [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_identify::ConditionalWitnessCheck [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_identify::ConditionalWitnessRecord [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_identify::Consumption [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_identify::ConsumptionFacts [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_identify::CounterfactualCitedRegime [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_identify::CounterfactualFactor [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_identify::CounterfactualFunctional [auto]
@@ -3182,6 +3217,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_identify::IdcIdentif
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_identify::IdentificationBudget [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_identify::IdentificationClaimClass [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_identify::IdentificationError [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_identify::IdentificationObligation [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_identify::IdentificationOutcome [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_identify::IdentificationPerformanceRecord [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_identify::IdentificationResult [auto]
@@ -3270,6 +3306,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_identify::StudyPropo
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_identify::StudyRepair [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_identify::StudySubsetOutcome [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_identify::StudySubsetRecord [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_identify::TargetStructure [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_identify::TemporalAdmgAdjustment [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_identify::TemporalClassEnvelope [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_identify::TemporalCompletionGraph [auto]
@@ -3317,7 +3354,6 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_identify::ZTransport
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_identify::ZTransportSourceSpec [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_identify::ZTransportTerminalRecord [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_identify::backdoor::CheckedJointAdjustment [auto]
-impl core::panic::unwind_safe::RefUnwindSafe for antecedent_identify::compiled_product::IdentificationObligation [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_identify::counterfactual_id::CfSymbol [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_identify::counterfactual_id::CfTerm [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_identify::counterfactual_id::CfValue [auto]
@@ -3476,6 +3512,8 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_identify::ConditionalTr
 impl core::panic::unwind_safe::UnwindSafe for antecedent_identify::ConditionalTransportRecord [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_identify::ConditionalWitnessCheck [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_identify::ConditionalWitnessRecord [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_identify::Consumption [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_identify::ConsumptionFacts [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_identify::CounterfactualCitedRegime [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_identify::CounterfactualFactor [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_identify::CounterfactualFunctional [auto]
@@ -3524,6 +3562,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_identify::IdcIdentifier
 impl core::panic::unwind_safe::UnwindSafe for antecedent_identify::IdentificationBudget [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_identify::IdentificationClaimClass [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_identify::IdentificationError [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_identify::IdentificationObligation [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_identify::IdentificationOutcome [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_identify::IdentificationPerformanceRecord [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_identify::IdentificationResult [auto]
@@ -3612,6 +3651,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_identify::StudyProposal
 impl core::panic::unwind_safe::UnwindSafe for antecedent_identify::StudyRepair [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_identify::StudySubsetOutcome [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_identify::StudySubsetRecord [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_identify::TargetStructure [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_identify::TemporalAdmgAdjustment [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_identify::TemporalClassEnvelope [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_identify::TemporalCompletionGraph [auto]
@@ -3659,7 +3699,6 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_identify::ZTransportRes
 impl core::panic::unwind_safe::UnwindSafe for antecedent_identify::ZTransportSourceSpec [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_identify::ZTransportTerminalRecord [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_identify::backdoor::CheckedJointAdjustment [auto]
-impl core::panic::unwind_safe::UnwindSafe for antecedent_identify::compiled_product::IdentificationObligation [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_identify::counterfactual_id::CfSymbol [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_identify::counterfactual_id::CfTerm [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_identify::counterfactual_id::CfValue [auto]
@@ -4059,6 +4098,7 @@ pub const antecedent_identify::sid::temporal_sequence::TEMPORAL_SEARCH_INCOMPLET
 pub const antecedent_identify::temporal_iv::TEMPORAL_IV_METHOD: &str
 pub const fn antecedent_identify::admg_adjustment::default_front_door_limits() -> antecedent_core::search::SearchLimits
 pub const fn antecedent_identify::carries_identified_mass(status: antecedent_core::identification::IdentificationStatus) -> bool
+pub const fn antecedent_identify::compiled_product::consumption_decision(facts: antecedent_identify::ConsumptionFacts) -> antecedent_identify::Consumption
 pub const fn antecedent_identify::experimental_recovery::recover_declared_coefficients(equation_rank: core::option::Option<&antecedent_identify::DeclaredEquationRank>, weak_stability: antecedent_identify::WeakStability) -> antecedent_identify::experimental_recovery::DeclarationRecovery
 pub enum antecedent_identify::CatalogTransportResult
 pub enum antecedent_identify::ChainRecoveryDecision
@@ -4067,6 +4107,7 @@ pub enum antecedent_identify::ClampExogeneity
 pub enum antecedent_identify::ClassicalTransportResult
 pub enum antecedent_identify::ComponentFactorization
 pub enum antecedent_identify::ConditionalTransportDecision
+pub enum antecedent_identify::Consumption
 pub enum antecedent_identify::CounterfactualFunctional
 pub enum antecedent_identify::CounterfactualItemSource
 pub enum antecedent_identify::CounterfactualLevel
@@ -4095,6 +4136,7 @@ pub enum antecedent_identify::StudyPlanRoute
 pub enum antecedent_identify::StudyPlanStop
 pub enum antecedent_identify::StudyProposalDerivation
 pub enum antecedent_identify::StudySubsetOutcome
+pub enum antecedent_identify::TargetStructure
 pub enum antecedent_identify::TemporalCompletionGraph
 pub enum antecedent_identify::TransportFormula
 pub enum antecedent_identify::TransportIdentification
@@ -4214,13 +4256,13 @@ pub field antecedent_identify::CoefficientRecovery::recoverable: alloc::vec::Vec
 pub field antecedent_identify::CoefficientRecovery::uniqueness_restriction: antecedent_identify::experimental_recovery::UniquenessRestriction
 pub field antecedent_identify::CoefficientRecovery::unresolved: alloc::vec::Vec<antecedent_identify::UnresolvedDirection>
 pub field antecedent_identify::CoefficientRecovery::warnings: alloc::vec::Vec<antecedent_identify::experimental_recovery::RecoveryWarning>
-pub field antecedent_identify::CompiledProductParts::assembled: core::option::Option<antecedent_identify::compiled_product::IdentificationObligation>
+pub field antecedent_identify::CompiledProductParts::assembled: core::option::Option<antecedent_identify::IdentificationObligation>
 pub field antecedent_identify::CompiledProductParts::claim_class: antecedent_identify::IdentificationClaimClass
 pub field antecedent_identify::CompiledProductParts::numerical_value: core::option::Option<f64>
 pub field antecedent_identify::CompiledProductParts::outcome: antecedent_identify::IdentificationOutcome
 pub field antecedent_identify::CompiledProductParts::required_factors: alloc::vec::Vec<antecedent_identify::RequiredFactor>
 pub field antecedent_identify::CompiledProductParts::unresolved_obligations: alloc::vec::Vec<antecedent_identify::UnresolvedObligation>
-pub field antecedent_identify::CompiledProductParts::world_obligations: alloc::vec::Vec<antecedent_identify::compiled_product::IdentificationObligation>
+pub field antecedent_identify::CompiledProductParts::world_obligations: alloc::vec::Vec<antecedent_identify::IdentificationObligation>
 pub field antecedent_identify::ConditionalNonTransportabilityRecord::moves: alloc::vec::Vec<u32>
 pub field antecedent_identify::ConditionalNonTransportabilityRecord::remaining: alloc::vec::Vec<u32>
 pub field antecedent_identify::ConditionalNonTransportabilityRecord::s_hedge: core::option::Option<antecedent_identify::sid::SHedgeRecord>
@@ -4251,6 +4293,24 @@ pub field antecedent_identify::ConditionalWitnessRecord::outcome_level: alloc::v
 pub field antecedent_identify::ConditionalWitnessRecord::second: antecedent_identify::WitnessModelRecord
 pub field antecedent_identify::ConditionalWitnessRecord::second_value: alloc::string::String
 pub field antecedent_identify::ConditionalWitnessRecord::treatment_level: alloc::vec::Vec<u8>
+pub field antecedent_identify::ConsumptionFacts::assembled: bool
+pub field antecedent_identify::ConsumptionFacts::assembled_class: antecedent_identify::IdentificationClaimClass
+pub field antecedent_identify::ConsumptionFacts::assembled_outcome: antecedent_identify::IdentificationOutcome
+pub field antecedent_identify::ConsumptionFacts::assembled_present: bool
+pub field antecedent_identify::ConsumptionFacts::bound: bool
+pub field antecedent_identify::ConsumptionFacts::bounded_search: bool
+pub field antecedent_identify::ConsumptionFacts::class: antecedent_identify::IdentificationClaimClass
+pub field antecedent_identify::ConsumptionFacts::estimator_eligible: bool
+pub field antecedent_identify::ConsumptionFacts::estimator_matches: bool
+pub field antecedent_identify::ConsumptionFacts::factors: bool
+pub field antecedent_identify::ConsumptionFacts::form_supported: bool
+pub field antecedent_identify::ConsumptionFacts::functional: bool
+pub field antecedent_identify::ConsumptionFacts::handoff: bool
+pub field antecedent_identify::ConsumptionFacts::licensed_nonparametric: bool
+pub field antecedent_identify::ConsumptionFacts::outcome: antecedent_identify::IdentificationOutcome
+pub field antecedent_identify::ConsumptionFacts::premises: bool
+pub field antecedent_identify::ConsumptionFacts::target: bool
+pub field antecedent_identify::ConsumptionFacts::worlds: bool
 pub field antecedent_identify::CounterfactualCitedRegime::interventions: alloc::vec::Vec<antecedent_core::ids::VariableId>
 pub field antecedent_identify::CounterfactualCitedRegime::population: alloc::sync::Arc<str>
 pub field antecedent_identify::CounterfactualCitedRegime::regime: antecedent_core::ids::RegimeId
@@ -5123,7 +5183,7 @@ pub fn <antecedent_identify::ClassicalTransportResult>::const fn identification_
 pub fn <antecedent_identify::CoefficientRecovery>::fn goal_closed(&self) -> bool
 pub fn <antecedent_identify::CompiledIdentificationProduct>::const fn arena(&self) -> &antecedent_expr::CausalExprArena
 pub fn <antecedent_identify::CompiledIdentificationProduct>::const fn assembled_is_identified_claim(&self) -> bool
-pub fn <antecedent_identify::CompiledIdentificationProduct>::const fn assembled_obligation(&self) -> core::option::Option<&antecedent_identify::compiled_product::IdentificationObligation>
+pub fn <antecedent_identify::CompiledIdentificationProduct>::const fn assembled_obligation(&self) -> core::option::Option<&antecedent_identify::IdentificationObligation>
 pub fn <antecedent_identify::CompiledIdentificationProduct>::const fn assumptions(&self) -> &antecedent_core::assumption::AssumptionSet
 pub fn <antecedent_identify::CompiledIdentificationProduct>::const fn claim_class(&self) -> antecedent_identify::IdentificationClaimClass
 pub fn <antecedent_identify::CompiledIdentificationProduct>::const fn derivation(&self) -> &antecedent_identify::DerivationTrace
@@ -5142,9 +5202,10 @@ pub fn <antecedent_identify::CompiledIdentificationProduct>::fn premises(&self) 
 pub fn <antecedent_identify::CompiledIdentificationProduct>::fn required_factors(&self) -> &[antecedent_identify::RequiredFactor]
 pub fn <antecedent_identify::CompiledIdentificationProduct>::fn retain(result: &antecedent_identify::IdentificationResult, parts: antecedent_identify::CompiledProductParts) -> core::result::Result<Self, antecedent_identify::ProductRefusal>
 pub fn <antecedent_identify::CompiledIdentificationProduct>::fn retain_for_target(result: &antecedent_identify::IdentificationResult, parts: antecedent_identify::CompiledProductParts, target: &antecedent_core::scientific_target::identity::ScientificTarget) -> core::result::Result<Self, antecedent_identify::ProductRefusal>
+pub fn <antecedent_identify::CompiledIdentificationProduct>::fn target_structure(&self, target: &antecedent_core::scientific_target::identity::ScientificTarget) -> antecedent_identify::TargetStructure
 pub fn <antecedent_identify::CompiledIdentificationProduct>::fn unresolved_obligations(&self) -> &[antecedent_identify::UnresolvedObligation]
 pub fn <antecedent_identify::CompiledIdentificationProduct>::fn validate_target(&self, target: &antecedent_core::scientific_target::identity::ScientificTarget) -> core::result::Result<(), antecedent_identify::ProductRefusal>
-pub fn <antecedent_identify::CompiledIdentificationProduct>::fn world_obligations(&self) -> &[antecedent_identify::compiled_product::IdentificationObligation]
+pub fn <antecedent_identify::CompiledIdentificationProduct>::fn world_obligations(&self) -> &[antecedent_identify::IdentificationObligation]
 pub fn <antecedent_identify::CompiledProductParts>::const fn new(outcome: antecedent_identify::IdentificationOutcome, claim_class: antecedent_identify::IdentificationClaimClass) -> Self
 pub fn <antecedent_identify::ConditionalNonTransportabilityProof>::const fn candidate(&self) -> core::option::Option<&antecedent_identify::ConditionalObstructionCandidate>
 pub fn <antecedent_identify::ConditionalNonTransportabilityProof>::const fn check(&self) -> &antecedent_identify::ConditionalWitnessCheck
@@ -5177,6 +5238,7 @@ pub fn <antecedent_identify::ConditionalTransportDerivation>::fn moves(&self) ->
 pub fn <antecedent_identify::ConditionalTransportDerivation>::fn recheck(&self, diagram: &antecedent_graph::selection::SelectionDiagram, limits: antecedent_core::search::SearchLimits, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(), antecedent_identify::IdentificationError>
 pub fn <antecedent_identify::ConditionalTransportDerivation>::fn remaining(&self) -> &[antecedent_core::ids::VariableId]
 pub fn <antecedent_identify::ConditionalTransportDerivation>::fn to_record(&self) -> antecedent_identify::ConditionalTransportRecord
+pub fn <antecedent_identify::Consumption>::const fn label(self) -> &'static str
 pub fn <antecedent_identify::CounterfactualLevelIndex>::const fn get(self) -> usize
 pub fn <antecedent_identify::CounterfactualLevelIndex>::const fn new(index: usize) -> Self
 pub fn <antecedent_identify::CounterfactualSymbolId>::const fn get(self) -> usize
@@ -5278,6 +5340,16 @@ pub fn <antecedent_identify::IdentificationError>::fn expression(error: impl cor
 pub fn <antecedent_identify::IdentificationError>::fn invalid_catalog(message: impl core::convert::Into<alloc::string::String>) -> Self
 pub fn <antecedent_identify::IdentificationError>::fn invalid_input(message: impl core::convert::Into<alloc::string::String>) -> Self
 pub fn <antecedent_identify::IdentificationError>::fn missing_evidence(code: &'static str, detail: impl core::convert::Into<alloc::string::String>) -> Self
+pub fn <antecedent_identify::IdentificationObligation>::const fn assembled(outcome: antecedent_identify::IdentificationOutcome, claim_class: antecedent_identify::IdentificationClaimClass, unresolved: alloc::vec::Vec<antecedent_identify::UnresolvedObligation>, numerical_value: core::option::Option<f64>) -> Self
+pub fn <antecedent_identify::IdentificationObligation>::const fn claim_class(&self) -> antecedent_identify::IdentificationClaimClass
+pub fn <antecedent_identify::IdentificationObligation>::const fn for_world(world: antecedent_core::scientific_target::model::ScientificWorldId, outcome: antecedent_identify::IdentificationOutcome, claim_class: antecedent_identify::IdentificationClaimClass, unresolved: alloc::vec::Vec<antecedent_identify::UnresolvedObligation>, numerical_value: core::option::Option<f64>) -> Self
+pub fn <antecedent_identify::IdentificationObligation>::const fn identifies_within_model(&self) -> bool
+pub fn <antecedent_identify::IdentificationObligation>::const fn is_identified_claim(&self) -> bool
+pub fn <antecedent_identify::IdentificationObligation>::const fn is_numerically_feasible(&self) -> bool
+pub fn <antecedent_identify::IdentificationObligation>::const fn numerical_value(&self) -> core::option::Option<f64>
+pub fn <antecedent_identify::IdentificationObligation>::const fn outcome(&self) -> antecedent_identify::IdentificationOutcome
+pub fn <antecedent_identify::IdentificationObligation>::const fn world(&self) -> core::option::Option<antecedent_core::scientific_target::model::ScientificWorldId>
+pub fn <antecedent_identify::IdentificationObligation>::fn unresolved(&self) -> &[antecedent_identify::UnresolvedObligation]
 pub fn <antecedent_identify::IdentificationResult>::fn average_effect(&self) -> core::option::Option<&antecedent_core::query::average::AverageEffectQuery>
 pub fn <antecedent_identify::IdentificationResult>::fn claim(&self, index: usize) -> core::option::Option<antecedent_identify::EstimandClaim>
 pub fn <antecedent_identify::IdentificationResult>::fn from_parts(parts: antecedent_identify::IdentificationResultParts) -> Self
@@ -5453,16 +5525,6 @@ pub fn <antecedent_identify::backdoor::CheckedJointAdjustment>::const fn outcome
 pub fn <antecedent_identify::backdoor::CheckedJointAdjustment>::fn adjustment(&self) -> &[antecedent_core::ids::VariableId]
 pub fn <antecedent_identify::backdoor::CheckedJointAdjustment>::fn graph(&self) -> &antecedent_graph::dag::Dag
 pub fn <antecedent_identify::backdoor::CheckedJointAdjustment>::fn treatments(&self) -> &[antecedent_core::ids::VariableId]
-pub fn <antecedent_identify::compiled_product::IdentificationObligation>::const fn assembled(outcome: antecedent_identify::IdentificationOutcome, claim_class: antecedent_identify::IdentificationClaimClass, unresolved: alloc::vec::Vec<antecedent_identify::UnresolvedObligation>, numerical_value: core::option::Option<f64>) -> Self
-pub fn <antecedent_identify::compiled_product::IdentificationObligation>::const fn claim_class(&self) -> antecedent_identify::IdentificationClaimClass
-pub fn <antecedent_identify::compiled_product::IdentificationObligation>::const fn for_world(world: antecedent_core::scientific_target::model::ScientificWorldId, outcome: antecedent_identify::IdentificationOutcome, claim_class: antecedent_identify::IdentificationClaimClass, unresolved: alloc::vec::Vec<antecedent_identify::UnresolvedObligation>, numerical_value: core::option::Option<f64>) -> Self
-pub fn <antecedent_identify::compiled_product::IdentificationObligation>::const fn identifies_within_model(&self) -> bool
-pub fn <antecedent_identify::compiled_product::IdentificationObligation>::const fn is_identified_claim(&self) -> bool
-pub fn <antecedent_identify::compiled_product::IdentificationObligation>::const fn is_numerically_feasible(&self) -> bool
-pub fn <antecedent_identify::compiled_product::IdentificationObligation>::const fn numerical_value(&self) -> core::option::Option<f64>
-pub fn <antecedent_identify::compiled_product::IdentificationObligation>::const fn outcome(&self) -> antecedent_identify::IdentificationOutcome
-pub fn <antecedent_identify::compiled_product::IdentificationObligation>::const fn world(&self) -> core::option::Option<antecedent_core::scientific_target::model::ScientificWorldId>
-pub fn <antecedent_identify::compiled_product::IdentificationObligation>::fn unresolved(&self) -> &[antecedent_identify::UnresolvedObligation]
 pub fn <antecedent_identify::counterfactual_id::CompiledCounterfactualDerivation<'d>>::fn evaluate(&self, law: &antecedent_expr::exact::ExactDiscreteLaw, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_identify::counterfactual_id::CounterfactualIdPoint, antecedent_identify::counterfactual_id::CounterfactualIdRefusal>
 pub fn <antecedent_identify::counterfactual_id::CompiledCounterfactualDerivation<'d>>::fn new(problem: &'d antecedent_identify::counterfactual_id::CounterfactualIdProblem, derivation: &'d antecedent_identify::counterfactual_id::CounterfactualIdDerivation) -> Self
 pub fn <antecedent_identify::counterfactual_id::CounterfactualFunctional>::fn uses_consistency_complement(&self) -> bool
@@ -5816,6 +5878,7 @@ pub struct antecedent_identify::ConditionalTransportQuery
 pub struct antecedent_identify::ConditionalTransportRecord
 pub struct antecedent_identify::ConditionalWitnessCheck
 pub struct antecedent_identify::ConditionalWitnessRecord
+pub struct antecedent_identify::ConsumptionFacts
 pub struct antecedent_identify::CounterfactualCitedRegime
 pub struct antecedent_identify::CounterfactualFactor
 pub struct antecedent_identify::CounterfactualItem
@@ -5861,6 +5924,8 @@ pub struct antecedent_identify::HedgeProblem
 pub struct antecedent_identify::IdIdentifier
 pub struct antecedent_identify::IdcIdentifier
 pub struct antecedent_identify::IdentificationEnvelope<G>
+pub struct antecedent_identify::IdentificationObligation
+pub struct antecedent_identify::IdentificationObligation has private fields
 pub struct antecedent_identify::IdentificationPerformanceRecord
 pub struct antecedent_identify::IdentificationResult has private fields
 pub struct antecedent_identify::IdentificationResultParts
@@ -5986,8 +6051,6 @@ pub struct antecedent_identify::ZTransportSourceSpec
 pub struct antecedent_identify::ZTransportTerminalRecord
 pub struct antecedent_identify::backdoor::CheckedJointAdjustment
 pub struct antecedent_identify::backdoor::CheckedJointAdjustment has private fields
-pub struct antecedent_identify::compiled_product::IdentificationObligation
-pub struct antecedent_identify::compiled_product::IdentificationObligation has private fields
 pub struct antecedent_identify::counterfactual_id::CfSymbol
 pub struct antecedent_identify::counterfactual_id::CfTerm
 pub struct antecedent_identify::counterfactual_id::CompiledCounterfactualDerivation has private fields
@@ -6115,11 +6178,16 @@ pub use antecedent_identify::bounds::BinaryIvLaw = antecedent_identify::BinaryIv
 pub use antecedent_identify::bounds::binary_iv_ate_bounds = antecedent_identify::binary_iv_ate_bounds
 pub use antecedent_identify::compiled_product::CompiledIdentificationProduct = antecedent_identify::CompiledIdentificationProduct
 pub use antecedent_identify::compiled_product::CompiledProductParts = antecedent_identify::CompiledProductParts
+pub use antecedent_identify::compiled_product::Consumption = antecedent_identify::Consumption
+pub use antecedent_identify::compiled_product::ConsumptionFacts = antecedent_identify::ConsumptionFacts
 pub use antecedent_identify::compiled_product::IdentificationClaimClass = antecedent_identify::IdentificationClaimClass
+pub use antecedent_identify::compiled_product::IdentificationObligation = antecedent_identify::IdentificationObligation
 pub use antecedent_identify::compiled_product::IdentificationOutcome = antecedent_identify::IdentificationOutcome
 pub use antecedent_identify::compiled_product::ProductRefusal = antecedent_identify::ProductRefusal
 pub use antecedent_identify::compiled_product::RequiredFactor = antecedent_identify::RequiredFactor
+pub use antecedent_identify::compiled_product::TargetStructure = antecedent_identify::TargetStructure
 pub use antecedent_identify::compiled_product::UnresolvedObligation = antecedent_identify::UnresolvedObligation
+pub use antecedent_identify::consumption_decision = antecedent_identify::compiled_product::consumption_decision
 pub use antecedent_identify::default_front_door_limits = antecedent_identify::admg_adjustment::default_front_door_limits
 pub use antecedent_identify::efficient::EfficientBackdoorIdentifier = antecedent_identify::EfficientBackdoorIdentifier
 pub use antecedent_identify::envelope::GraphFeature = antecedent_identify::GraphFeature
@@ -6496,6 +6564,21 @@ pub variant antecedent_identify::ConditionalTransportDecision::Identified(alloc:
 pub variant antecedent_identify::ConditionalTransportDecision::MissingEvidence { derivation: alloc::boxed::Box<antecedent_identify::ConditionalTransportDerivation>, obligations: alloc::sync::Arc<[alloc::sync::Arc<str>]> }
 pub variant antecedent_identify::ConditionalTransportDecision::NotCertified(antecedent_identify::ConditionalTransportInspection)
 pub variant antecedent_identify::ConditionalTransportDecision::ProvenNonTransportable(alloc::boxed::Box<antecedent_identify::ConditionalNonTransportabilityProof>)
+pub variant antecedent_identify::Consumption::Accepted
+pub variant antecedent_identify::Consumption::Assembled
+pub variant antecedent_identify::Consumption::Binding
+pub variant antecedent_identify::Consumption::Estimator
+pub variant antecedent_identify::Consumption::Factor
+pub variant antecedent_identify::Consumption::Form
+pub variant antecedent_identify::Consumption::Functional
+pub variant antecedent_identify::Consumption::Handoff
+pub variant antecedent_identify::Consumption::MissingPremises
+pub variant antecedent_identify::Consumption::NotIdentified
+pub variant antecedent_identify::Consumption::SearchExhausted
+pub variant antecedent_identify::Consumption::Status
+pub variant antecedent_identify::Consumption::Target
+pub variant antecedent_identify::Consumption::Unsupported
+pub variant antecedent_identify::Consumption::World
 pub variant antecedent_identify::CounterfactualFunctional::Complement { variable: antecedent_identify::CounterfactualVariableIndex, whole: alloc::boxed::Box<antecedent_identify::CounterfactualFunctional>, flipped: alloc::boxed::Box<antecedent_identify::CounterfactualFunctional> }
 pub variant antecedent_identify::CounterfactualFunctional::Sum(antecedent_identify::CounterfactualSum)
 pub variant antecedent_identify::CounterfactualFunctional::Zero
@@ -6682,6 +6765,12 @@ pub variant antecedent_identify::StudySubsetOutcome::OverDecisionCap { operation
 pub variant antecedent_identify::StudySubsetOutcome::Refused { message: alloc::string::String }
 pub variant antecedent_identify::StudySubsetOutcome::Sufficient { proposal: usize }
 pub variant antecedent_identify::StudySubsetOutcome::Unevaluated
+pub variant antecedent_identify::TargetStructure::Assembled
+pub variant antecedent_identify::TargetStructure::Ready
+pub variant antecedent_identify::TargetStructure::Target
+pub variant antecedent_identify::TargetStructure::Unbound
+pub variant antecedent_identify::TargetStructure::Unsupported
+pub variant antecedent_identify::TargetStructure::World
 pub variant antecedent_identify::TemporalCompletionGraph::Dag(antecedent_graph::temporal::TemporalDag)
 pub variant antecedent_identify::TemporalCompletionGraph::Mag(antecedent_graph::temporal_pag::TemporalPag)
 pub variant antecedent_identify::TransportFormula::Direct(antecedent_identify::PopulationFactor)

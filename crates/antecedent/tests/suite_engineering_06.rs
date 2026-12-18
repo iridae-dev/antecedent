@@ -57,6 +57,8 @@ mod functional_validation;
 mod gcm;
 #[path = "gcm_bayesian_refit_reference.rs"]
 mod gcm_bayesian_refit_reference;
+#[path = "generated_composition_engineering.rs"]
+mod generated_composition_engineering;
 #[path = "generic_aipw_precision_engineering.rs"]
 mod generic_aipw_precision_engineering;
 #[path = "graph_imputation_known_truth_engineering.rs"]

@@ -65,6 +65,7 @@
 #[doc(hidden)] pub fn <antecedent_io::choice_inference_result_artifact::ChoiceInferenceResultArtifact>::fn measure_interval_kernel(bytes: &[u8], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io::measured_inference::MeasuredInference, antecedent_io_core::error::IoError>
 #[doc(hidden)] pub fn <antecedent_io::choice_inference_result_artifact::ChoiceInferenceResultArtifact>::fn measure_live_interval(contract: &antecedent_contract::adaptive_design::choice::ChoiceDesignContract, spec: &antecedent_io::choice_inference_result_artifact::ChoiceResultSpec, artifact_id: &str, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io::measured_inference::MeasuredInference, antecedent_io_core::error::IoError>
 #[doc(hidden)] pub fn <antecedent_io::choice_inference_result_artifact::ChoiceInferenceResultArtifact>::fn reseal_identity(meta: &mut antecedent_io::choice_inference_result_artifact::ChoiceResultMeta)
+#[doc(hidden)] pub fn <antecedent_io::conformal_interval_artifact::ConformalIntervalRecord>::fn fixed_split_question(&self) -> core::result::Result<antecedent_core::identity::SemanticDigest, antecedent_io_core::error::IoError>
 #[doc(hidden)] pub fn <antecedent_io::conformal_interval_artifact::MethodWire>::fn from_method(method: &antecedent_validate::conformal_interval::ConformalMethod) -> Self
 #[doc(hidden)] pub fn <antecedent_io::cyclic_family_artifact::CyclicFamilyRequest>::fn execute_kernel(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io::cyclic_family_artifact::CyclicFamilyReport, antecedent_io::cyclic_system_artifact::CyclicArtifactError>
 #[doc(hidden)] pub fn <antecedent_io::cyclic_family_artifact::CyclicFamilyRequest>::fn export_kernel(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(antecedent_io::cyclic_family_artifact::CyclicFamilyReport, alloc::vec::Vec<u8>), antecedent_io::cyclic_system_artifact::CyclicArtifactError>
@@ -89,6 +90,7 @@
 #[doc(hidden)] pub fn <antecedent_io::scenario_covariance_artifact::CovarianceSpec>::fn compute_within_kernel(&self, ctx: &antecedent_core::execution::context::ExecutionContext, limits: &antecedent_io::scenario_covariance_artifact::ScenarioCovarianceConsumeLimits) -> core::result::Result<antecedent_estimate::scenario_covariance::ScenarioCovariance, antecedent_io_core::error::IoError>
 #[doc(hidden)] pub fn <antecedent_io::temporal_interval_artifact::TemporalIntervalArtifactWire>::fn measure_kernel(bytes: &[u8], expected_seal: &str, limits: &antecedent_io::temporal_interval_artifact::TemporalIntervalConsumeLimits, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io::measured_inference::MeasuredInference, antecedent_io_core::error::IoError>
 #[doc(hidden)] pub fn antecedent_io::admg_conditional_transport_artifact::admg_conditional_identification_error(error: antecedent_identify::error::IdentificationError) -> antecedent_io_core::error::IoError
+#[doc(hidden)] pub fn antecedent_io::conformal_interval_artifact::fixed_split_keys(rows: usize) -> alloc::vec::Vec<antecedent_validate::predictive_assessment::law::ObservationKey>
 #[doc(hidden)] pub fn antecedent_io::conformal_interval_artifact::target_to_wire(target: &antecedent_validate::predictive_assessment::law::PredictiveTarget) -> antecedent_io::predictive_assessment_artifact::TargetWire
 #[doc(hidden)] pub fn antecedent_io::counterfactual_transport_artifact::consume_counterfactual_transport(bytes: &[u8], expected: &antecedent_io_core::counterfactual_transport_wire::CounterfactualTransportExpectedIdentity, limits: antecedent_io::counterfactual_transport_artifact::CounterfactualTransportConsumeLimits, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io::counterfactual_transport_artifact::ConsumedCounterfactualTransport, antecedent_io_core::error::IoError>
 #[doc(hidden)] pub fn antecedent_io::counterfactual_transport_artifact::counterfactual_transport_result_wire(point: &antecedent_estimate::counterfactual_transport::CounterfactualTransportPoint) -> antecedent_io_core::counterfactual_transport_wire::CounterfactualTransportResultWire
@@ -799,6 +801,8 @@ impl core::cmp::Eq for antecedent_io::transport_grid_wire::PosteriorIntervalMeth
 impl core::cmp::Eq for antecedent_io::transport_scenario_artifact::ScenarioCoordinateWire
 impl core::cmp::Eq for antecedent_io::vector_treatment_artifact::VectorTreatmentIdentity
 impl core::cmp::Ord for antecedent_io::release_migration::RouteAxis
+impl core::cmp::Ord for antecedent_io::sampled_counterfactual_transport_artifact::SampledCountTableWire
+impl core::cmp::Ord for antecedent_io::transport_scenario_artifact::ScenarioCoordinateWire
 impl core::cmp::PartialEq for antecedent_io::AnalyticSeKindWire
 impl core::cmp::PartialEq for antecedent_io::BlockFamilyWire
 impl core::cmp::PartialEq for antecedent_io::BlockResamplingWire
@@ -1241,6 +1245,8 @@ impl core::cmp::PartialEq<&str> for antecedent_io::categorical_treatment_artifac
 impl core::cmp::PartialEq<&str> for antecedent_io::categorical_treatment_artifact::LevelScaleWire
 impl core::cmp::PartialEq<&str> for antecedent_io::categorical_treatment_artifact::MonotonicityDirectionWire
 impl core::cmp::PartialOrd for antecedent_io::release_migration::RouteAxis
+impl core::cmp::PartialOrd for antecedent_io::sampled_counterfactual_transport_artifact::SampledCountTableWire
+impl core::cmp::PartialOrd for antecedent_io::transport_scenario_artifact::ScenarioCoordinateWire
 impl core::convert::From<antecedent_core::execution::admission::AdmissionError> for antecedent_io::array_fit_artifact::ArrayFitError
 impl core::convert::From<antecedent_core::execution::admission::AdmissionError> for antecedent_io::cyclic_system_artifact::CyclicArtifactError
 impl core::convert::From<antecedent_core::execution::admission::AdmissionError> for antecedent_io::external_cyclic_artifact::ExternalCyclicArtifactError
@@ -6481,7 +6487,6 @@ pub const antecedent_io::bridge_interval::BRIDGE_INTERVAL_MAX_RATE_SD: f64
 pub const antecedent_io::bridge_interval::BRIDGE_INTERVAL_MIN_YOUDEN: f64
 pub const antecedent_io::bridge_interval::BRIDGE_INTERVAL_QUERY: &str
 pub const antecedent_io::categorical_treatment_artifact::CATEGORICAL_DECLARED_ROWS_FORMAT: &str
-pub const antecedent_io::categorical_treatment_artifact::CATEGORICAL_HC_ROW_CAP: usize
 pub const antecedent_io::categorical_treatment_artifact::CATEGORICAL_INFERENCE_CAVEAT: &str
 pub const antecedent_io::categorical_treatment_artifact::CATEGORICAL_MONOTONICITY_CAVEAT: &str
 pub const antecedent_io::categorical_treatment_artifact::CATEGORICAL_TREATMENT_ARTIFACT_FEATURE: &str
@@ -10011,6 +10016,7 @@ pub fn <antecedent_io::period_refresh_artifact::PeriodRefreshSummaryWire>::fn ex
 pub fn <antecedent_io::period_refresh_artifact::PeriodRefreshSummaryWire>::fn verify(&self) -> core::result::Result<(), antecedent_io_core::error::IoError>
 pub fn <antecedent_io::period_refresh_artifact::PriorWire>::fn digest(&self) -> alloc::string::String
 pub fn <antecedent_io::predictive_assessment_artifact::PredictiveAssessmentArtifact>::fn bind_scope_record(&self, bytes: &[u8], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_validate::predictive_assessment::scope::ScopedAssessment, antecedent_io::predictive_assessment_artifact::PredictiveAssessmentArtifactError>
+pub fn <antecedent_io::predictive_assessment_artifact::PredictiveAssessmentArtifact>::fn bind_scope_record_expecting(&self, bytes: &[u8], ctx: &antecedent_core::execution::context::ExecutionContext, retained: &antecedent_io_core::retained_artifact::RetainedArtifactIdentity) -> core::result::Result<antecedent_validate::predictive_assessment::scope::ScopedAssessment, antecedent_io::predictive_assessment_artifact::PredictiveAssessmentArtifactError>
 pub fn <antecedent_io::predictive_assessment_artifact::PredictiveAssessmentArtifact>::fn export_scope_record(&self, artifact_id: &str) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io::predictive_assessment_artifact::PredictiveAssessmentArtifactError>
 pub fn <antecedent_io::predictive_assessment_artifact::PredictiveAssessmentArtifact>::fn from_bytes(bytes: &[u8], expected: core::option::Option<&antecedent_validate::predictive_assessment::identity::AssessmentIdentity>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io::predictive_assessment_artifact::PredictiveAssessmentArtifactError>
 pub fn <antecedent_io::predictive_assessment_artifact::PredictiveAssessmentArtifact>::fn from_bytes_expecting(bytes: &[u8], expected: core::option::Option<&antecedent_validate::predictive_assessment::identity::AssessmentIdentity>, ctx: &antecedent_core::execution::context::ExecutionContext, retained: &antecedent_io_core::retained_artifact::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io::predictive_assessment_artifact::PredictiveAssessmentArtifactError>

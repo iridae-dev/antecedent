@@ -10,6 +10,7 @@
 #[deprecated(since = "3.1.0")] pub fn <antecedent_contract::mechanism_revision::RevisionOperation>::const fn creates_version(&self) -> bool
 #[deprecated(since = "3.1.0")] pub fn <antecedent_contract::transport_revalidation::TransportClaimRevalidation>::const fn graph_claim(&self) -> &antecedent_contract::composition_verification::ClaimRevalidation
 #[doc(hidden)] pub const fn antecedent_contract::obligation::obligation_scope_coordinate(scope: antecedent_contract::ObligationScope) -> core::option::Option<antecedent_contract::obligation::ObligationCoordinate>
+#[doc(hidden)] pub fn antecedent_contract::claim::derived_exceeds_parents(parents: &[&antecedent_contract::ClaimEnvelope], derived: &antecedent_contract::ClaimEnvelope) -> core::option::Option<&'static str>
 #[doc(hidden)] pub fn antecedent_contract::obligation::obligation_coordinate(quantity: &antecedent_contract::ScientificQuantity, tag: &str) -> antecedent_core::identity::SemanticDigest
 #[doc(hidden)] pub fn antecedent_contract::obligation::obligation_passed_on(previous: antecedent_contract::ObligationScope, origin: antecedent_core::identity::SemanticDigest, operation: &str) -> antecedent_contract::ObligationScope
 #[doc(hidden)] pub fn antecedent_contract::obligation::obligation_scope_from_parts(text: &str, coordinate: core::option::Option<antecedent_contract::obligation::ObligationCoordinate>) -> core::option::Option<antecedent_contract::ObligationScope>
@@ -1030,6 +1031,7 @@ impl core::cmp::Eq for antecedent_contract::transport_revalidation::TransportCla
 impl core::cmp::Eq for antecedent_contract::transport_revalidation::TransportReason
 impl core::cmp::Eq for antecedent_contract::transport_revalidation::TransportRevalidation
 impl core::cmp::Eq for antecedent_contract::transport_revalidation::TransportScene
+impl core::cmp::Ord for antecedent_contract::AdmissionBasis
 impl core::cmp::Ord for antecedent_contract::AdmissionCoordinate
 impl core::cmp::Ord for antecedent_contract::AlignedLaw
 impl core::cmp::Ord for antecedent_contract::ChainReading
@@ -1042,21 +1044,26 @@ impl core::cmp::Ord for antecedent_contract::JointAxis
 impl core::cmp::Ord for antecedent_contract::JointAxisKind
 impl core::cmp::Ord for antecedent_contract::JointConsumer
 impl core::cmp::Ord for antecedent_contract::JointCovariance
+impl core::cmp::Ord for antecedent_contract::LatentCauseDeclaration
 impl core::cmp::Ord for antecedent_contract::LawCoupling
+impl core::cmp::Ord for antecedent_contract::LayerEffect
 impl core::cmp::Ord for antecedent_contract::MassFate
 impl core::cmp::Ord for antecedent_contract::MechanismOriginKind
 impl core::cmp::Ord for antecedent_contract::ObligationScope
 impl core::cmp::Ord for antecedent_contract::ObservationOperation
+impl core::cmp::Ord for antecedent_contract::PlannedMechanism
 impl core::cmp::Ord for antecedent_contract::PlannedParent
 impl core::cmp::Ord for antecedent_contract::PropagationClass
 impl core::cmp::Ord for antecedent_contract::PropagationOperation
 impl core::cmp::Ord for antecedent_contract::PropagationRoute
+impl core::cmp::Ord for antecedent_contract::QuantityCondition
 impl core::cmp::Ord for antecedent_contract::SemanticLayer
 impl core::cmp::Ord for antecedent_contract::SharedFactor
 impl core::cmp::Ord for antecedent_contract::SharedFactorId
 impl core::cmp::Ord for antecedent_contract::SharedFactorKind
 impl core::cmp::Ord for antecedent_contract::SlotProvenance
 impl core::cmp::Ord for antecedent_contract::TransformEffect
+impl core::cmp::Ord for antecedent_contract::TransportAdmission
 impl core::cmp::Ord for antecedent_contract::adaptive_design::AssignmentFamily
 impl core::cmp::Ord for antecedent_contract::adaptive_design::InferenceParadigm
 impl core::cmp::Ord for antecedent_contract::adaptive_design::MonitoringStrategy
@@ -1612,6 +1619,7 @@ impl core::cmp::PartialEq for antecedent_contract::transport_revalidation::Trans
 impl core::cmp::PartialEq for antecedent_contract::transport_revalidation::TransportReason
 impl core::cmp::PartialEq for antecedent_contract::transport_revalidation::TransportRevalidation
 impl core::cmp::PartialEq for antecedent_contract::transport_revalidation::TransportScene
+impl core::cmp::PartialOrd for antecedent_contract::AdmissionBasis
 impl core::cmp::PartialOrd for antecedent_contract::AdmissionCoordinate
 impl core::cmp::PartialOrd for antecedent_contract::AlignedLaw
 impl core::cmp::PartialOrd for antecedent_contract::ChainReading
@@ -1624,21 +1632,26 @@ impl core::cmp::PartialOrd for antecedent_contract::JointAxis
 impl core::cmp::PartialOrd for antecedent_contract::JointAxisKind
 impl core::cmp::PartialOrd for antecedent_contract::JointConsumer
 impl core::cmp::PartialOrd for antecedent_contract::JointCovariance
+impl core::cmp::PartialOrd for antecedent_contract::LatentCauseDeclaration
 impl core::cmp::PartialOrd for antecedent_contract::LawCoupling
+impl core::cmp::PartialOrd for antecedent_contract::LayerEffect
 impl core::cmp::PartialOrd for antecedent_contract::MassFate
 impl core::cmp::PartialOrd for antecedent_contract::MechanismOriginKind
 impl core::cmp::PartialOrd for antecedent_contract::ObligationScope
 impl core::cmp::PartialOrd for antecedent_contract::ObservationOperation
+impl core::cmp::PartialOrd for antecedent_contract::PlannedMechanism
 impl core::cmp::PartialOrd for antecedent_contract::PlannedParent
 impl core::cmp::PartialOrd for antecedent_contract::PropagationClass
 impl core::cmp::PartialOrd for antecedent_contract::PropagationOperation
 impl core::cmp::PartialOrd for antecedent_contract::PropagationRoute
+impl core::cmp::PartialOrd for antecedent_contract::QuantityCondition
 impl core::cmp::PartialOrd for antecedent_contract::SemanticLayer
 impl core::cmp::PartialOrd for antecedent_contract::SharedFactor
 impl core::cmp::PartialOrd for antecedent_contract::SharedFactorId
 impl core::cmp::PartialOrd for antecedent_contract::SharedFactorKind
 impl core::cmp::PartialOrd for antecedent_contract::SlotProvenance
 impl core::cmp::PartialOrd for antecedent_contract::TransformEffect
+impl core::cmp::PartialOrd for antecedent_contract::TransportAdmission
 impl core::cmp::PartialOrd for antecedent_contract::adaptive_design::AssignmentFamily
 impl core::cmp::PartialOrd for antecedent_contract::adaptive_design::InferenceParadigm
 impl core::cmp::PartialOrd for antecedent_contract::adaptive_design::MonitoringStrategy
@@ -6307,7 +6320,6 @@ pub const antecedent_contract::ASSUMPTION_RANGE_LABEL: &str
 pub const antecedent_contract::IDENTIFICATION_NOT_CLAIMED: &str
 pub const antecedent_contract::JOINT_LAW_STAGE: &str
 pub const antecedent_contract::MAX_JOINT_EVENT_VARIABLES: usize
-pub const antecedent_contract::MAX_OBLIGATION_COORDINATES: usize
 pub const antecedent_contract::MEASURED_INTERVAL_LABEL: &str
 pub const antecedent_contract::MECHANISM_COMPOSITION_STAGE: &str
 pub const antecedent_contract::MECHANISM_OUTPUT_PORT: &str
@@ -6357,9 +6369,6 @@ pub const antecedent_contract::callback_protocol::MAX_CALLBACK_INPUTS: usize
 pub const antecedent_contract::callback_protocol::MAX_CALLBACK_POINTS: usize
 pub const antecedent_contract::callback_protocol::MAX_CALLBACK_TEXT_BYTES: usize
 pub const antecedent_contract::composition_verification::COMPOSITION_GRAPH_VERSION: u64
-pub const antecedent_contract::composition_verification::MAX_EDGES: usize
-pub const antecedent_contract::composition_verification::MAX_ITEMS_PER_NODE: usize
-pub const antecedent_contract::composition_verification::MAX_NODES: usize
 pub const antecedent_contract::composition_verification::MAX_OVERLAP_CHECKS: usize
 pub const antecedent_contract::composition_verification::MAX_TEXT_BYTES: usize
 pub const antecedent_contract::evidence_ledger::LEDGER_IDENTITY_VERSION: u64
@@ -6434,6 +6443,7 @@ pub const antecedent_contract::summary_observation::SUMMARY_OBSERVATION_TAG: &st
 pub const antecedent_contract::summary_observation::SUPPLY_ESTIMATE_COVARIANCE: antecedent_core::refusal::NextAttempt
 pub const antecedent_contract::summary_observation::USE_AS_LIKELIHOOD_UPDATE: antecedent_core::refusal::NextAttempt
 pub const antecedent_contract::transport_revalidation::TRANSPORT_REVALIDATION_VERSION: u64
+pub const fn antecedent_contract::bridge::bridged_domains() -> antecedent_contract::ClaimDomains
 pub const fn antecedent_contract::capability_name(capability: antecedent_contract::ExternalCapability) -> &'static str
 pub const fn antecedent_contract::external_refusal::probe_name(kind: antecedent_contract::VerificationProbeKind) -> &'static str
 pub const fn antecedent_contract::mechanism_revision::classify_retirement() -> antecedent_contract::mechanism_revision::RevisionClassification
@@ -7879,6 +7889,7 @@ pub fn <antecedent_contract::EvidenceObligation>::const fn satisfiable_by_study(
 pub fn <antecedent_contract::EvidenceObligation>::fn addressed_by(&self, offer: &antecedent_contract::EvidenceOffer) -> bool
 pub fn <antecedent_contract::EvidenceObligation>::fn canonical(&self) -> alloc::string::String
 pub fn <antecedent_contract::EvidenceObligation>::fn from_unmet_factor(catalog: &antecedent_core::query::transport_catalog::EvidenceCatalog, factor_id: &str, need: &antecedent_core::query::transport_catalog::FactorNeed<'_>, provenance: antecedent_contract::ObligationProvenance) -> core::result::Result<Self, antecedent_contract::EvidenceObligationError>
+pub fn <antecedent_contract::EvidenceObligation>::fn from_unresolved_record(record: &antecedent_contract::ObligationRecord) -> core::option::Option<core::result::Result<Self, antecedent_contract::EvidenceObligationError>>
 pub fn <antecedent_contract::EvidenceObligation>::fn try_new(spec: antecedent_contract::EvidenceObligationSpec) -> core::result::Result<Self, antecedent_contract::EvidenceObligationError>
 pub fn <antecedent_contract::EvidenceObligation>::fn validate(&self) -> core::result::Result<(), antecedent_contract::EvidenceObligationError>
 pub fn <antecedent_contract::EvidenceObligation>::fn with_quantities(self, quantities: alloc::collections::btree::map::BTreeMap<antecedent_core::ids::VariableId, antecedent_contract::ScientificQuantity>) -> core::result::Result<Self, antecedent_contract::EvidenceObligationError>
@@ -8804,13 +8815,16 @@ pub fn antecedent_contract::bridge::fit_surrogate_index(surrogates: &[&[f64]], o
 pub fn antecedent_contract::bridge::fit_trial_level_linear(validation: &antecedent_contract::bridge::TrialLevelValidation) -> core::result::Result<antecedent_contract::bridge::TrialLevelFit, antecedent_contract::bridge::BridgeRefusal>
 pub fn antecedent_contract::bridge::interval_not_supported() -> antecedent_contract::bridge::BridgeRefusal
 pub fn antecedent_contract::bridge::nonlinear_expectation(map: antecedent_contract::bridge::NonlinearMap, law: &antecedent_contract::bridge::AnalyticLaw) -> core::result::Result<antecedent_contract::bridge::NonlinearMoment, antecedent_contract::bridge::BridgeRefusal>
+pub fn antecedent_contract::bridge::obligation(contract: &antecedent_contract::bridge::BridgeContract, assumption: &antecedent_contract::bridge::BridgeAssumption) -> antecedent_contract::ObligationRecord
 pub fn antecedent_contract::bridge::point_propagation_unavailable(contract: &antecedent_contract::bridge::BridgeContract, standard_error_supplied: bool) -> antecedent_contract::bridge::BridgeRefusal
 pub fn antecedent_contract::bridge::preserved_support(contract: &antecedent_contract::bridge::BridgeContract, map: antecedent_contract::bridge::SupportMap, source: antecedent_contract::bridge::ValueInterval) -> core::result::Result<antecedent_contract::bridge::PreservedSupport, antecedent_contract::bridge::BridgeRefusal>
 pub fn antecedent_contract::bridge::propagate_joint(law: &antecedent_contract::bridge::JointLaw, g: &dyn core::ops::function::Fn(&[f64]) -> f64, method: antecedent_contract::bridge::PropagationMethod, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_contract::bridge::JointPropagation, antecedent_contract::bridge::BridgeRefusal>
 pub fn antecedent_contract::bridge::propagate_nonlinear(contract: &antecedent_contract::bridge::BridgeContract, source_mean: f64, source_variance: f64, g: &dyn core::ops::function::Fn(f64, f64, f64) -> f64, method: antecedent_contract::bridge::PropagationMethod, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_contract::bridge::ContractNonlinearPropagation, antecedent_contract::bridge::BridgeRefusal>
 pub fn antecedent_contract::bridge::propagation_cancelled() -> antecedent_contract::bridge::BridgeRefusal
 pub fn antecedent_contract::bridge::propagation_work_limit(planned: u64, work_limit: u64) -> antecedent_contract::bridge::BridgeRefusal
+pub fn antecedent_contract::bridge::source_obligations(source: &antecedent_contract::ClaimEnvelope) -> alloc::vec::Vec<antecedent_contract::ObligationRecord>
 pub fn antecedent_contract::bridge::support_image(map: antecedent_contract::bridge::SupportMap, source: antecedent_contract::bridge::ValueInterval) -> core::result::Result<antecedent_contract::bridge::ValueInterval, antecedent_contract::bridge::BridgeRefusal>
+pub fn antecedent_contract::bridge::with_source_assumptions(unresolved: &[alloc::sync::Arc<str>], source: &antecedent_contract::ClaimEnvelope) -> alloc::sync::Arc<[alloc::sync::Arc<str>]>
 pub fn antecedent_contract::bridge::wrong_value_kind(requested: antecedent_contract::bridge::ValueKind, held: antecedent_contract::bridge::ValueKind) -> antecedent_contract::bridge::BridgeRefusal
 pub fn antecedent_contract::calibration_refusal() -> antecedent_contract::ExternalRefusal
 pub fn antecedent_contract::callback_protocol::callback_source_declaration(declaration: &antecedent_contract::callback_protocol::CallbackDeclaration, inner_sources: &alloc::collections::btree::map::BTreeMap<alloc::string::String, antecedent_contract::evidence_ledger::SourceId>) -> core::result::Result<antecedent_contract::evidence_ledger::SourceDeclaration, antecedent_contract::callback_protocol::CallbackRefusal>
@@ -8884,6 +8898,7 @@ pub fn antecedent_contract::claim::compose_claims(parents: &[&antecedent_contrac
 pub fn antecedent_contract::claim::composition_claim_premises_identity(claim: &antecedent_contract::ClaimEnvelope) -> antecedent_core::identity::SemanticDigest
 pub fn antecedent_contract::claim::quote_claim_premises<'a>(claims: impl core::iter::traits::iterator::Iterator<Item = &'a antecedent_contract::ClaimEnvelope>, parent_count: usize, limits: &antecedent_contract::CheckedWorldPointLimits, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_core::scientific_target::composition_quote::CompositionTargetQuote, antecedent_contract::CheckedWorldPointError>
 pub fn antecedent_contract::composition_refusal(kind_tag: &str, detail: &str, subject: &str, expected: core::option::Option<&str>, supplied: core::option::Option<&str>, remedy: &'static str) -> antecedent_contract::ExternalRefusal
+pub fn antecedent_contract::composition_verification::evaluate_calibration(node: &antecedent_contract::composition_verification::CompositionNode, blocked: bool, holdings: &alloc::collections::btree::map::BTreeMap<alloc::string::String, core::option::Option<(antecedent_core::identity::SemanticDigest, antecedent_core::identity::SemanticDigest)>>) -> (antecedent_contract::composition_verification::CalibrationLineage, core::option::Option<(antecedent_core::identity::SemanticDigest, antecedent_core::identity::SemanticDigest)>, core::option::Option<antecedent_contract::composition_verification::Withdrawal>)
 pub fn antecedent_contract::composition_verification::ledger_effects(ledger: &antecedent_contract::evidence_ledger::EvidenceLedger, bindings: &[(&str, antecedent_contract::evidence_ledger::ResultId)]) -> core::result::Result<alloc::collections::btree::map::BTreeMap<alloc::string::String, antecedent_contract::composition_verification::ObservedEffect>, antecedent_contract::composition_verification::GraphError>
 pub fn antecedent_contract::composition_verification::revalidate(previous: &antecedent_contract::composition_verification::CompositionGraph, current: &antecedent_contract::composition_verification::CompositionGraph, effects: &alloc::collections::btree::map::BTreeMap<alloc::string::String, antecedent_contract::composition_verification::ObservedEffect>) -> core::result::Result<antecedent_contract::composition_verification::GraphRevalidation, antecedent_contract::composition_verification::GraphError>
 pub fn antecedent_contract::composition_verification::shared_data_relations(graph: &antecedent_contract::composition_verification::CompositionGraph, ledger: &antecedent_contract::evidence_ledger::EvidenceLedger, cancel: &antecedent_core::execution::cancel::CancellationToken) -> core::result::Result<alloc::vec::Vec<antecedent_contract::composition_verification::SharedDataRelation>, antecedent_contract::composition_verification::ViewError>
@@ -8902,6 +8917,7 @@ pub fn antecedent_contract::interface_contract::check_composition_with_ledger(co
 pub fn antecedent_contract::interface_contract::check_connection(producer: &antecedent_contract::interface_contract::InterfaceContract, produced_port: &str, consumer: &antecedent_contract::interface_contract::InterfaceContract, consumed_port: &str) -> core::result::Result<antecedent_contract::interface_contract::Connection, alloc::vec::Vec<antecedent_contract::interface_contract::InterfaceRefusal>>
 pub fn antecedent_contract::interface_contract::disjoint_requirements_without_ledger(components: &[antecedent_contract::interface_contract::InterfaceContract]) -> alloc::vec::Vec<antecedent_contract::interface_contract::InterfaceRefusal>
 pub fn antecedent_contract::interface_contract::operations_of_capabilities(capabilities: &[antecedent_contract::ExternalCapability]) -> alloc::collections::btree::set::BTreeSet<antecedent_contract::interface_contract::ContractOperation>
+pub fn antecedent_contract::interface_contract::resolve_inherited_calibration<'a>(order: &[&'a str], by_name: &alloc::collections::btree::map::BTreeMap<&'a str, &'a antecedent_contract::interface_contract::InterfaceContract>, connections: &'a [antecedent_contract::interface_contract::ComponentConnection], refusals: &mut alloc::vec::Vec<antecedent_contract::interface_contract::InterfaceRefusal>) -> alloc::collections::btree::map::BTreeMap<(&'a str, &'a str), antecedent_contract::interface_contract::CalibrationStatus>
 pub fn antecedent_contract::interval_refusal() -> antecedent_contract::ExternalRefusal
 pub fn antecedent_contract::label_coordinates(cells: &[antecedent_contract::ResponseCoordinateSkeleton], labels: &antecedent_contract::ResponseCoordinateLabels<'_>) -> core::result::Result<alloc::vec::Vec<antecedent_contract::ScientificQuantity>, antecedent_contract::ExternalRefusal>
 pub fn antecedent_contract::level_unreachable_refusal(level: f64, extremum: f64, direction: &str, bound: &str) -> antecedent_contract::ExternalRefusal
@@ -9178,6 +9194,7 @@ pub struct antecedent_contract::bridge::PreservedSupport
 pub struct antecedent_contract::bridge::PropagatedUncertainty
 pub struct antecedent_contract::bridge::Support
 pub struct antecedent_contract::bridge::SurrogateIndex
+pub struct antecedent_contract::bridge::SurrogateIndex has private fields
 pub struct antecedent_contract::bridge::SurrogateIndexDecision
 pub struct antecedent_contract::bridge::TransportabilityPremise
 pub struct antecedent_contract::bridge::TrialEffectPair
@@ -9423,6 +9440,7 @@ pub use antecedent_contract::dependence::SharedFactor = antecedent_contract::Sha
 pub use antecedent_contract::dependence::SharedFactorId = antecedent_contract::SharedFactorId
 pub use antecedent_contract::dependence::SharedFactorKind = antecedent_contract::SharedFactorKind
 pub use antecedent_contract::dependence::SharedFactorSets = antecedent_contract::SharedFactorSets
+pub use antecedent_contract::derived_exceeds_parents = antecedent_contract::claim::derived_exceeds_parents
 pub use antecedent_contract::evidence_envelope::AxisInterval = antecedent_contract::AxisInterval
 pub use antecedent_contract::evidence_envelope::EvidenceBinding = antecedent_contract::EvidenceBinding
 pub use antecedent_contract::evidence_envelope::EvidenceCalibration = antecedent_contract::EvidenceCalibration
@@ -9439,7 +9457,6 @@ pub use antecedent_contract::evidence_obligation::EvidenceObligationError = ante
 pub use antecedent_contract::evidence_obligation::EvidenceObligationKind = antecedent_contract::EvidenceObligationKind
 pub use antecedent_contract::evidence_obligation::EvidenceObligationSpec = antecedent_contract::EvidenceObligationSpec
 pub use antecedent_contract::evidence_obligation::EvidenceOffer = antecedent_contract::EvidenceOffer
-pub use antecedent_contract::evidence_obligation::MAX_OBLIGATION_COORDINATES = antecedent_contract::MAX_OBLIGATION_COORDINATES
 pub use antecedent_contract::evidence_obligation::ObligationProvenance = antecedent_contract::ObligationProvenance
 pub use antecedent_contract::evidence_obligation::ObligationRegime = antecedent_contract::ObligationRegime
 pub use antecedent_contract::evidence_obligation::UNREPRESENTABLE_ASSUMPTION_FAMILY = antecedent_contract::UNREPRESENTABLE_ASSUMPTION_FAMILY
