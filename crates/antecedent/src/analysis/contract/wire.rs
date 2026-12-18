@@ -1434,18 +1434,18 @@ mod graph_sample_slot_tests {
     #[test]
     fn an_all_identified_ensemble_reports_a_unit_mass() {
         let weights = vec![
-            0.4389616300445631,
-            0.5084264882499818,
-            0.7784426150001458,
-            0.5209384176131452,
-            0.39325509496422606,
+            0.438_961_630_044_563_1,
+            0.508_426_488_249_981_8,
+            0.778_442_615_000_145_8,
+            0.520_938_417_613_145_2,
+            0.393_255_094_964_226_06,
         ];
         let keys = (0..weights.len() as u64).collect::<Vec<_>>();
         let flags = vec![GraphIdentFlag::Identified; weights.len()];
         let graphs = WeightedGraphSamples::new(weights, flags, keys).unwrap();
         let slot = slot_from_graph_samples(IdentificationStatus::GraphDependent, &graphs, false);
         assert!(slot.identified_mass <= 1.0 && slot.identified_mass > 1.0 - 1e-12);
-        assert_eq!(slot.unidentified_mass, 0.0);
+        assert_eq!(slot.unidentified_mass.to_bits(), 0.0_f64.to_bits());
         antecedent_io::validate_mixture_masses(
             slot.identified_mass,
             slot.unidentified_mass,

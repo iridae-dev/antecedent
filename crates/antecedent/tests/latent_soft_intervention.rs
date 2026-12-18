@@ -55,6 +55,7 @@ fn fixture(mixture: bool) -> LatentSoftInterventionRequest {
 /// conditional covariance and fresh native replay against independently planted structural truth.
 /// This source assertion is unearned.
 #[test]
+#[allow(clippy::too_many_lines, reason = "one scenario is walked from fit to replay")]
 fn equal_downstream_means_preserve_distinct_pathways_and_replay() {
     antecedent::evidence_unit!("capability", "structural.latent_soft_intervention");
     let ctx = ExecutionContext::for_tests(0);
@@ -168,9 +169,8 @@ fn equal_downstream_means_preserve_distinct_pathways_and_replay() {
     let zero = fitted.export_forecast(&[0.0], &ctx).unwrap();
     let negative_zero = fitted.export_forecast(&[-0.0], &ctx).unwrap();
     assert_ne!(zero.expectation, negative_zero.expectation);
-    let error = match replay_forecast(&negative_zero.bytes, &zero.expectation, &ctx) {
-        Ok(_) => panic!("a different exact context must refuse"),
-        Err(error) => error,
+    let Err(error) = replay_forecast(&negative_zero.bytes, &zero.expectation, &ctx) else {
+        panic!("a different exact context must refuse");
     };
     assert_eq!(
         error.detail(),
@@ -243,9 +243,8 @@ fn joint_refits_keep_baseline_and_weighted_action_aligned() {
     let mut parts: Vec<_> = export.expectation.split(':').map(str::to_owned).collect();
     assert_eq!(parts.len(), 4);
     parts[3] = if parts[3].starts_with('0') { "1" } else { "0" }.to_owned() + &parts[3][1..];
-    let error = match replay_forecast(&export.bytes, &parts.join(":"), &ctx) {
-        Ok(_) => panic!("a wrong retained-fit and forecast seal must refuse"),
-        Err(error) => error,
+    let Err(error) = replay_forecast(&export.bytes, &parts.join(":"), &ctx) else {
+        panic!("a wrong retained-fit and forecast seal must refuse");
     };
     assert!(error.to_string().contains("replayed source, program, fit or forecast differs"));
 }

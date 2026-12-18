@@ -238,11 +238,11 @@ mod structural_masses_tests {
     use super::{StructuralMasses, StructuralMassesError};
 
     const WEIGHTS: [f64; 5] = [
-        0.4389616300445631,
-        0.5084264882499818,
-        0.7784426150001458,
-        0.5209384176131452,
-        0.39325509496422606,
+        0.438_961_630_044_563_1,
+        0.508_426_488_249_981_8,
+        0.778_442_615_000_145_8,
+        0.520_938_417_613_145_2,
+        0.393_255_094_964_226_06,
     ];
 
     #[test]
@@ -271,10 +271,10 @@ mod structural_masses_tests {
     #[test]
     fn shares_keep_every_mass_separate() {
         let masses = StructuralMasses::shares(2.0, 1.0, 0.5, 0.5, 4.0).unwrap();
-        assert_eq!(masses.identified, 0.5);
-        assert_eq!(masses.unidentified, 0.25);
-        assert_eq!(masses.unevaluable, 0.125);
-        assert_eq!(masses.subsampled_out, 0.125);
+        assert_eq!(masses.identified.to_bits(), 0.5_f64.to_bits());
+        assert_eq!(masses.unidentified.to_bits(), 0.25_f64.to_bits());
+        assert_eq!(masses.unevaluable.to_bits(), 0.125_f64.to_bits());
+        assert_eq!(masses.subsampled_out.to_bits(), 0.125_f64.to_bits());
     }
 
     #[test]

@@ -287,7 +287,7 @@ fn posterior_reuse() {
         println!(
             "{n} rows, direct/bind/run ns {:?}",
             times.map(|mut t| {
-                t.sort();
+                t.sort_unstable();
                 t[4]
             })
         );
