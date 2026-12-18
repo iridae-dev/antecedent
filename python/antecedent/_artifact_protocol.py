@@ -112,16 +112,40 @@ class ExportedArtifact(ScientificResult, Generic[ArtifactT_co]):
                 "ExportedArtifact.expectation must be ArtifactExpectation or None"
             )
         object.__setattr__(self, "data", bytes(self.data))
-        if self._family_data is None and self.kind != "study" and not _is_study(self.data):
+        if self._family_data is None and self.kind != "study":
             from . import _native
 
-            identity = None if self.expectation is None else thaw(self.expectation.identity)
-            text = json.dumps(identity, sort_keys=True, separators=(",", ":"), default=str)
-            container, retained = _native.wrap_family_artifact(self.kind, text, self.data)
-            object.__setattr__(self, "_family_data", self.data)
-            object.__setattr__(self, "_family_identity", identity)
-            object.__setattr__(self, "data", bytes(container))
-            object.__setattr__(self, "expectation", ArtifactExpectation("study", retained))
+            raw = self.data
+            node_identity: Any = None
+            held = False
+            if _is_study(self.data):
+                # Exported by a Rust family writer: already a study container holding one family
+                # node. A study that is not one family artifact (a bundle) is left alone.
+                from .compiled_study import is_bundle_study, open_family_payload
+
+                found = None if is_bundle_study(self.data) else open_family_payload(self.data, None)
+                if found is not None:
+                    _, node_identity, raw = found
+                    held = True
+            if held and (self.expectation is None or self.expectation.kind == "study"):
+                # The container is kept as is; the family node supplies ``family_data`` and
+                # ``family_identity``, and the container's own invariant is the expectation.
+                _, sections = _native.open_study_container(self.data, None, None, None, None)
+                retained = _retained.artifact_identity(bytes(sections["invariant"]))
+                object.__setattr__(self, "_family_data", raw)
+                object.__setattr__(self, "_family_identity", node_identity)
+                if self.expectation is None:
+                    object.__setattr__(self, "expectation", ArtifactExpectation("study", retained))
+            elif held or not _is_study(self.data):
+                # Bare family bytes, or a held family artifact whose caller states the identity the
+                # family retains: wrap it with that identity, which the family's reader is held to.
+                identity = None if self.expectation is None else thaw(self.expectation.identity)
+                text = json.dumps(identity, sort_keys=True, separators=(",", ":"), default=str)
+                container, retained = _native.wrap_family_artifact(self.kind, text, raw)
+                object.__setattr__(self, "_family_data", raw)
+                object.__setattr__(self, "_family_identity", identity)
+                object.__setattr__(self, "data", bytes(container))
+                object.__setattr__(self, "expectation", ArtifactExpectation("study", retained))
         ScientificResult.__post_init__(self)
 
     @property
