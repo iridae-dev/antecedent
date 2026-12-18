@@ -847,16 +847,8 @@ class Classification(unittest.TestCase):
         self.assertNotIn("pytest.skip", runner)
 
     def test_default_nextest_filter_is_the_generated_engineering_filter(self):
+        # `--check` generates the filter once and compares it with the committed default-filter.
         root = Path(__file__).parents[1]
-        selection = subprocess.check_output(
-            [sys.executable, str(root / "scripts/evidence_audit.py"), "rust-engineering-filter"],
-            cwd=root,
-            text=True,
-        ).strip()
-        config = tomllib.loads((root / ".config/nextest.toml").read_text(encoding="utf-8"))
-        actual = " ".join(config["profile"]["default"]["default-filter"].split())
-        self.assertEqual(actual, selection)
-        self.assertIsNone(audit.engineering_filter_drift(root))
         self.assertEqual(
             subprocess.run(
                 [sys.executable, str(root / "scripts/evidence_audit.py"), "rust-engineering-filter", "--check"],

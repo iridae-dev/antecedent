@@ -101,6 +101,8 @@ class ReceiptTests(unittest.TestCase):
         with (
             patch.object(links, "registry", side_effect=ledgers.__getitem__),
             patch.object(links, "measurement_receipt_links", return_value=measured),
+            # Fixture ids are never stored records; fingerprinting the live tree adds nothing.
+            patch.object(links, "stale_measurements", return_value=set()),
             patch.object(links, "coverage_test", return_value=("legacy", "assay")),
             patch.object(links, "cited_units", return_value={}),
             patch.object(links, "claimable_units", return_value={"capability\towner"}),
@@ -175,7 +177,8 @@ class ReceiptTests(unittest.TestCase):
                    "coverage_records": [{"test": "python/" + selector, "id": "cov.binding"}]}
         with patch.object(links, "registry", side_effect=ledgers.__getitem__), \
                 patch.object(links, "cited_units", return_value={}), \
-                patch.object(links, "claimable_units", return_value=set()):
+                patch.object(links, "claimable_units", return_value=set()), \
+                patch.object(links, "stale_measurements", return_value=set()):
             projected, problems = links.project({})
         self.assertEqual(problems, [])
         decoded = links.unpack(projected)
