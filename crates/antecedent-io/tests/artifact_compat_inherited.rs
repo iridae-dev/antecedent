@@ -34,7 +34,12 @@ const HINT: &str = "the inherited fixtures are copies of the previous release's 
     control and do not regenerate them";
 
 fn inherited(name: &str) -> Vec<u8> {
-    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/inherited");
+    let dir = std::path::Path::new(
+        std::env::var("CARGO_MANIFEST_DIR")
+            .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+            .leak() as &'static str,
+    )
+    .join("tests/fixtures/inherited");
     read_fixture_bytes(&dir, name, HINT)
 }
 

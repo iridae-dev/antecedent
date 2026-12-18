@@ -1,8 +1,7 @@
 mod acceptance_record {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../assurance/verification/conformance/response/joint_panel/acceptance_record.rs"
-    ));
+    include!(
+        "../../../../../../../assurance/verification/conformance/response/joint_panel/acceptance_record.rs"
+    );
 }
 // SPDX-License-Identifier: MIT OR Apache-2.0
 use super::*;

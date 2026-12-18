@@ -177,8 +177,13 @@ fn two_scms_agree_on_the_observed_law_and_disagree_on_the_attribution() {
     let graph = admg(2, &[(0, 1)], &[(0, 1)]);
     let hedge = hedged(plan_noise_blocks(&graph, &[variable(1)]).unwrap());
     assert!(hedge.describe().contains(HEDGE_WITNESS_ID));
-    let witness =
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").join(HEDGE_WITNESS_TEST);
+    let witness = std::path::Path::new(
+        std::env::var("CARGO_MANIFEST_DIR")
+            .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+            .leak() as &'static str,
+    )
+    .join("../..")
+    .join(HEDGE_WITNESS_TEST);
     assert!(witness.is_file(), "the refusal cites {HEDGE_WITNESS_TEST}, which must exist");
 }
 

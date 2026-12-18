@@ -871,7 +871,12 @@ fn site_lowered_decision_free_identity_names_the_cell_payload() {
 /// (`antecedent.lowered_program.statistical.v3` and the rest) stay with their writers.
 #[test]
 fn lowered_program_tag_reaches_canonical_writer_only_from_encode_invariant() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let root = std::path::Path::new(
+        std::env::var("CARGO_MANIFEST_DIR")
+            .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+            .leak() as &'static str,
+    )
+    .join("src");
     let lowered = std::fs::read_to_string(root.join("planner/lowered.rs")).expect("lowered.rs");
     assert!(
         lowered.contains("const LOWERED_PROGRAM_TAG: &str = \"antecedent.lowered_program\";"),

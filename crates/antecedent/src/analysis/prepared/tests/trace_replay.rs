@@ -28,8 +28,12 @@ use crate::analysis::builder::RefuteSuite;
 use crate::strategy_table::EstimatorId;
 
 fn traces() -> Value {
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../assurance/proofs/traces/operation_traces.json");
+    let path = std::path::Path::new(
+        std::env::var("CARGO_MANIFEST_DIR")
+            .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+            .leak() as &'static str,
+    )
+    .join("../../assurance/proofs/traces/operation_traces.json");
     let text =
         std::fs::read_to_string(&path).unwrap_or_else(|err| panic!("{}: {err}", path.display()));
     serde_json::from_str(&text).expect("operation trace json")
@@ -796,8 +800,12 @@ fn identity_sequences_replay_reorder_against_a_relevant_change() {
 fn the_shortest_identity_fault_sequence_matches() {
     let root = traces();
     let scope = scope(&root, "identity");
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../assurance/adversarial/counterexamples/identity_reorder.json");
+    let path = std::path::Path::new(
+        std::env::var("CARGO_MANIFEST_DIR")
+            .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+            .leak() as &'static str,
+    )
+    .join("../../assurance/adversarial/counterexamples/identity_reorder.json");
     let fault: Value = serde_json::from_str(
         &std::fs::read_to_string(&path).unwrap_or_else(|err| panic!("{}: {err}", path.display())),
     )

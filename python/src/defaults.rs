@@ -65,7 +65,12 @@ mod tests {
 
     #[test]
     fn signature_literals_match_the_defaults_table() {
-        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+        let root = std::path::Path::new(
+            std::env::var("CARGO_MANIFEST_DIR")
+                .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+                .leak() as &'static str,
+        )
+        .join("src");
         let mut alpha = 0;
         let mut seed_one = 0;
         let mut seed_zero = 0;
@@ -97,7 +102,12 @@ mod tests {
     /// Every signature literal of these keywords is the constant the Python table reads.
     #[test]
     fn method_signature_literals_match_the_method_defaults() {
-        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+        let root = std::path::Path::new(
+            std::env::var("CARGO_MANIFEST_DIR")
+                .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+                .leak() as &'static str,
+        )
+        .join("src");
         let expected: [(&str, String); 4] = [
             ("max_lag", super::MAX_LAG.to_string()),
             ("min_probability", format!("{:?}", super::SEQUENTIAL_MIN_PROBABILITY)),

@@ -14,8 +14,12 @@ use std::path::PathBuf;
 use serde_json::Value as JsonValue;
 
 fn fixture() -> JsonValue {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../assurance/verification/conformance/discovery/lpcmci_matrix/expected.json");
+    let path = PathBuf::from(
+        std::env::var("CARGO_MANIFEST_DIR")
+            .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+            .leak() as &'static str,
+    )
+    .join("../../assurance/verification/conformance/discovery/lpcmci_matrix/expected.json");
     serde_json::from_str(&fs::read_to_string(path).expect("LPCMCI fixture"))
         .expect("parse LPCMCI fixture")
 }
@@ -33,10 +37,14 @@ fn lpcmci_fixture_records_retained_harness_and_historical_pins() {
     assert_eq!(oracle["generator_retained"], true);
     for name in ["reference.py", "reference.py.lock"] {
         assert!(
-            PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-                .join("../../assurance/verification/conformance/discovery/lpcmci_matrix")
-                .join(name)
-                .is_file()
+            PathBuf::from(
+                std::env::var("CARGO_MANIFEST_DIR")
+                    .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+                    .leak() as &'static str
+            )
+            .join("../../assurance/verification/conformance/discovery/lpcmci_matrix")
+            .join(name)
+            .is_file()
         );
     }
     assert!(oracle["api"].as_str().unwrap().contains("run_lpcmci"));

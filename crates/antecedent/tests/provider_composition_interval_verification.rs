@@ -55,10 +55,9 @@ use antecedent_model::compose::{ContrastArm, Domain, MeanContrast};
 use serde_json::Value;
 
 /// The reference values.
-const ORACLE: &str = include_str!(concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/../../assurance/verification/conformance/composition/provider_composition_interval/expected.json"
-));
+const ORACLE: &str = include_str!(
+    "../../../assurance/verification/conformance/composition/provider_composition_interval/expected.json"
+);
 
 fn oracle() -> Value {
     serde_json::from_str(ORACLE).expect("the interval oracle parses")

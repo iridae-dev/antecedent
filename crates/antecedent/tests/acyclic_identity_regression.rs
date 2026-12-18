@@ -43,7 +43,12 @@ const GENERATOR: &str =
     "cargo test -p antecedent --test acyclic_identity_regression -- --ignored write_";
 
 fn fixture_dir() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures")
+    PathBuf::from(
+        std::env::var("CARGO_MANIFEST_DIR")
+            .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+            .leak() as &'static str,
+    )
+    .join("tests/fixtures")
 }
 
 fn binding(outcome: u32) -> WorldBinding {

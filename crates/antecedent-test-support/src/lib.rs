@@ -13,13 +13,18 @@ use std::path::{Path, PathBuf};
 
 /// The `assurance/verification/conformance/` directory at the repository root joined with `relative`.
 ///
-/// Every workspace crate lives at `crates/<name>`, so this crate's manifest
-/// directory resolves `../../conformance` exactly as each test crate's did.
+/// Read at run time from the calling test's `CARGO_MANIFEST_DIR`, which cargo and nextest
+/// set: a compiled-in path would name the checkout that built the binary. Every crate that
+/// uses this lives at `crates/<name>`, so `../..` is the repository root.
 #[must_use]
 pub fn conformance_dir(relative: &str) -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../assurance/verification/conformance")
-        .join(relative)
+    Path::new(
+        std::env::var("CARGO_MANIFEST_DIR")
+            .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+            .leak() as &'static str,
+    )
+    .join("../../assurance/verification/conformance")
+    .join(relative)
 }
 
 /// Parse `expected.json` from a conformance fixture directory.

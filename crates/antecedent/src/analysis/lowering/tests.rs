@@ -27,8 +27,11 @@ const SUPPORTED_ROUTE_COUNT: usize = 3006;
 
 /// The `lowering` value of every `[[route]]` in the supported-route record, in order.
 fn supported_route_lowerings() -> Vec<Option<String>> {
-    let path =
-        concat!(env!("CARGO_MANIFEST_DIR"), "/../../assurance/support/supported_routes.toml");
+    let path = &format!(
+        "{}/../../assurance/support/supported_routes.toml",
+        std::env::var("CARGO_MANIFEST_DIR")
+            .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+    );
     let text = std::fs::read_to_string(path).expect("assurance/support/supported_routes.toml");
     let document: toml_edit::DocumentMut = text.parse().expect("supported_routes.toml is TOML");
     document

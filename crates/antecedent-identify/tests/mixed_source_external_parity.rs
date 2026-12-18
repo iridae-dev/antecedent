@@ -49,9 +49,10 @@ use antecedent_identify::{
 use serde_json::Value;
 
 fn fixture() -> Value {
-    let path = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../assurance/verification/conformance/identify/mixed_source_external/expected.json"
+    let path = &format!(
+        "{}/../../assurance/verification/conformance/identify/mixed_source_external/expected.json",
+        std::env::var("CARGO_MANIFEST_DIR")
+            .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
     );
     serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
 }
@@ -349,8 +350,13 @@ fn ananke_gid_and_aid_cases_agree_and_every_disagreement_is_recorded() {
     assert_eq!(fixture["oracle"]["generation"]["generator_retained"], true);
     assert_eq!(fixture["oracle"]["generation"]["reproducible_from_repo"], true);
     for artifact in fixture["oracle"]["reference_review"]["artifacts"].as_array().unwrap() {
-        let path =
-            format!("{}/../../{}", env!("CARGO_MANIFEST_DIR"), artifact["path"].as_str().unwrap());
+        let path = format!(
+            "{}/../../{}",
+            (std::env::var("CARGO_MANIFEST_DIR")
+                .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+                .leak() as &'static str),
+            artifact["path"].as_str().unwrap()
+        );
         assert!(std::path::Path::new(&path).is_file(), "{path}");
     }
     let (mut agreed, mut named) = (0, 0);

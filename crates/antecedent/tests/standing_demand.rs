@@ -224,7 +224,12 @@ fn sources(dir: &Path, root: &Path, out: &mut Vec<(String, String)>) {
 }
 
 fn src() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("src")
+    Path::new(
+        std::env::var("CARGO_MANIFEST_DIR")
+            .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+            .leak() as &'static str,
+    )
+    .join("src")
 }
 
 /// Every construction stating a claim demand in the crate.

@@ -1578,9 +1578,13 @@ mod tests {
     #[ignore = "measurement: run via assurance/measurement.sh"]
     fn scalable_gpdc_replacement_validated_separately() {
         let record = |id: &str| {
-            let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-                .join("../../provenance")
-                .join(format!("{id}.toml"));
+            let path = std::path::Path::new(
+                std::env::var("CARGO_MANIFEST_DIR")
+                    .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+                    .leak() as &'static str,
+            )
+            .join("../../provenance")
+            .join(format!("{id}.toml"));
             std::fs::read_to_string(path).unwrap_or_default()
         };
         assert!(record("ci.gpdc_nystrom").contains("feature_id = \"ci.gpdc_nystrom\""));

@@ -483,9 +483,12 @@ fn search_size_is_governed_by_the_context_work_limit() {
 
 #[test]
 fn the_in_test_closed_forms_match_the_conformance_document() {
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(
-        "../../assurance/verification/conformance/design/adaptive_policy_search/expected.json",
-    );
+    let path = std::path::Path::new(
+        std::env::var("CARGO_MANIFEST_DIR")
+            .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+            .leak() as &'static str,
+    )
+    .join("../../assurance/verification/conformance/design/adaptive_policy_search/expected.json");
     let doc: serde_json::Value =
         serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
     let get = |a: &str, b: &str| doc[a][b].as_f64().unwrap();

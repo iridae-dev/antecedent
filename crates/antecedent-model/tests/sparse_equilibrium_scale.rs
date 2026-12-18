@@ -608,9 +608,10 @@ fn nearly_singular_systems_are_flagged_ill_conditioned_and_singular_ones_are_not
     reason = "the fixture uses bounded dimensions and indices"
 )]
 fn solutions_match_the_retained_numpy_reference_document() {
-    let path = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../assurance/verification/conformance/gcm/sparse_feedback_equilibrium/expected.json"
+    let path = &format!(
+        "{}/../../assurance/verification/conformance/gcm/sparse_feedback_equilibrium/expected.json",
+        std::env::var("CARGO_MANIFEST_DIR")
+            .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
     );
     let document: serde_json::Value =
         serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();

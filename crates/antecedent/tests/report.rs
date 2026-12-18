@@ -185,11 +185,15 @@ fn scenarios() -> Vec<Scenario> {
 }
 
 fn golden_path(name: &str, extension: &str) -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("tests")
-        .join("golden")
-        .join("report")
-        .join(format!("{name}.{extension}"))
+    PathBuf::from(
+        std::env::var("CARGO_MANIFEST_DIR")
+            .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+            .leak() as &'static str,
+    )
+    .join("tests")
+    .join("golden")
+    .join("report")
+    .join(format!("{name}.{extension}"))
 }
 
 fn check_golden(name: &str, extension: &str, actual: &str) {

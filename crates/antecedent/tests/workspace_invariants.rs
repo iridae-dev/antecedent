@@ -10,10 +10,14 @@ use std::path::{Path, PathBuf};
 /// `Cargo.lock` (via faer / criterion / …) is not this gate.
 #[test]
 fn no_direct_rayon_dependency() {
-    let workspace = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .and_then(Path::parent)
-        .expect("crates/antecedent → workspace root");
+    let workspace = Path::new(
+        std::env::var("CARGO_MANIFEST_DIR")
+            .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+            .leak() as &'static str,
+    )
+    .parent()
+    .and_then(Path::parent)
+    .expect("crates/antecedent → workspace root");
     let mut offenders = Vec::new();
     for cargo in workspace_cargo_tomls(workspace) {
         let text =

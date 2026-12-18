@@ -67,8 +67,12 @@ fn score(unit: &str, test: &'static str, product: &'static str, query: &str, val
 }
 
 fn request(seed: u64) -> CyclicFamilyRequest {
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../assurance/verification/cyclic/recovered-asymptotic-normal/request.json");
+    let path = std::path::Path::new(
+        std::env::var("CARGO_MANIFEST_DIR")
+            .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+            .leak() as &'static str,
+    )
+    .join("../../assurance/verification/cyclic/recovered-asymptotic-normal/request.json");
     let mut request: CyclicFamilyRequest =
         serde_json::from_str(&std::fs::read_to_string(path).expect("fixture request"))
             .expect("fixture request parses");

@@ -42,7 +42,12 @@ const SEQUENTIAL_GOLDEN: &str = "sequential_evaluation_v1.bin";
 const RELIABILITY_GOLDEN: &str = "decision_reliability_v1.bin";
 
 fn fixture_dir() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures")
+    PathBuf::from(
+        std::env::var("CARGO_MANIFEST_DIR")
+            .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+            .leak() as &'static str,
+    )
+    .join("tests/fixtures")
 }
 
 fn load(name: &str) -> Vec<u8> {

@@ -40,7 +40,12 @@ const PREDICTIVE_GOLDEN: &str = "predictive_assessment_v1.bin";
 const ADAPTIVE_GOLDEN: &str = "adaptive_inference_result_v1.bin";
 
 fn fixture_dir() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures")
+    PathBuf::from(
+        std::env::var("CARGO_MANIFEST_DIR")
+            .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+            .leak() as &'static str,
+    )
+    .join("tests/fixtures")
 }
 
 fn load(name: &str) -> Vec<u8> {

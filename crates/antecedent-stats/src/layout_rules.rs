@@ -533,8 +533,11 @@ mod tests {
     /// table has no row the record does not hold.
     #[test]
     fn rule_table_equals_the_selections_of_the_measurement_record() {
-        let path =
-            concat!(env!("CARGO_MANIFEST_DIR"), "/../../engineering/blas_layout/layout.toml");
+        let path = &format!(
+            "{}/../../engineering/blas_layout/layout.toml",
+            std::env::var("CARGO_MANIFEST_DIR")
+                .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+        );
         let text = std::fs::read_to_string(path).expect("layout record is in the repository");
         let mut recorded: Vec<std::collections::BTreeMap<String, String>> = Vec::new();
         let mut in_selection = false;

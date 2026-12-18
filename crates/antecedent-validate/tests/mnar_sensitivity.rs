@@ -90,8 +90,12 @@ fn mnar_shift_tipping_points_match_the_closed_form() {
     reason = "the fixed reference fixture preserves its exact values and bounded setup"
 )]
 fn mnar_matches_the_independent_reference() {
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../assurance/verification/conformance/validate/mnar_sensitivity/expected.json");
+    let path = std::path::Path::new(
+        std::env::var("CARGO_MANIFEST_DIR")
+            .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+            .leak() as &'static str,
+    )
+    .join("../../assurance/verification/conformance/validate/mnar_sensitivity/expected.json");
     let document: serde_json::Value =
         serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
     let level = document["level"].as_f64().unwrap();

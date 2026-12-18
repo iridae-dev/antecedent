@@ -23,9 +23,12 @@ use antecedent_stats::SandwichKind;
 use serde_json::Value;
 
 fn fixture() -> Value {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
-        "../../assurance/verification/conformance/estimate/uncertainty_routing/expected.json",
-    );
+    let path = PathBuf::from(
+        std::env::var("CARGO_MANIFEST_DIR")
+            .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+            .leak() as &'static str,
+    )
+    .join("../../assurance/verification/conformance/estimate/uncertainty_routing/expected.json");
     let raw = fs::read_to_string(path).expect("read uncertainty_routing fixture");
     serde_json::from_str(&raw).expect("parse uncertainty_routing fixture")
 }

@@ -89,11 +89,15 @@ const ALLOWLIST: &[Allowed] = &[
 ];
 
 fn workspace_root() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-        .ancestors()
-        .nth(2)
-        .expect("antecedent-core sits two levels below the workspace root")
-        .to_path_buf()
+    Path::new(
+        std::env::var("CARGO_MANIFEST_DIR")
+            .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+            .leak() as &'static str,
+    )
+    .ancestors()
+    .nth(2)
+    .expect("antecedent-core sits two levels below the workspace root")
+    .to_path_buf()
 }
 
 fn rust_files(dir: &Path, out: &mut Vec<PathBuf>) {

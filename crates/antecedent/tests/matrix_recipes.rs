@@ -66,7 +66,13 @@ fn render() -> String {
 }
 
 fn generated_path(name: &str) -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../assurance/support/generated").join(name)
+    PathBuf::from(
+        std::env::var("CARGO_MANIFEST_DIR")
+            .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+            .leak() as &'static str,
+    )
+    .join("../../assurance/support/generated")
+    .join(name)
 }
 
 fn check_generated(name: &str, rendered: &str) {
@@ -372,7 +378,12 @@ fn render_graphless_units() -> String {
 }
 
 fn graphless_route_table_path() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../antecedent-io-core/data/graphless_routes.rs")
+    PathBuf::from(
+        std::env::var("CARGO_MANIFEST_DIR")
+            .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+            .leak() as &'static str,
+    )
+    .join("../antecedent-io-core/data/graphless_routes.rs")
 }
 
 /// `antecedent-io-core/data/graphless_routes.rs` and `graphless_units.toml` are the compiler's

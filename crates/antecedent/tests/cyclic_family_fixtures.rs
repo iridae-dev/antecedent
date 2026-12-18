@@ -55,7 +55,12 @@ const PREVIOUS_RECORD_FORMAT: &str = "previous-record-format";
 const REGIME_ROWS: usize = 250;
 
 fn fixture_root() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../assurance/verification/cyclic")
+    PathBuf::from(
+        std::env::var("CARGO_MANIFEST_DIR")
+            .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+            .leak() as &'static str,
+    )
+    .join("../../assurance/verification/cyclic")
 }
 
 fn ctx() -> ExecutionContext {
@@ -284,8 +289,12 @@ fn previous_record_request() -> CyclicFamilyRequest {
 }
 
 fn previous_record_golden() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../antecedent-io/tests/fixtures/cyclic_family_v1.bin")
+    PathBuf::from(
+        std::env::var("CARGO_MANIFEST_DIR")
+            .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+            .leak() as &'static str,
+    )
+    .join("../antecedent-io/tests/fixtures/cyclic_family_v1.bin")
 }
 
 /// Every version-two fixture, with the analytic truths its manifest records.

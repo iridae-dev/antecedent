@@ -179,8 +179,12 @@ fn dbn_exact_template_posterior_matches_brute_force_over_a_two_unit_panel() {
 }
 
 fn fixture() -> JsonValue {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../assurance/verification/conformance/discovery/graph_mcmc_exact/expected.json");
+    let path = PathBuf::from(
+        std::env::var("CARGO_MANIFEST_DIR")
+            .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+            .leak() as &'static str,
+    )
+    .join("../../assurance/verification/conformance/discovery/graph_mcmc_exact/expected.json");
     serde_json::from_str(&fs::read_to_string(path).expect("graph MCMC fixture"))
         .expect("parse graph MCMC fixture")
 }
@@ -538,7 +542,12 @@ fn graph_mcmc_fixture_records_exact_target_and_the_retained_generator() {
         oracle["environment_lock"],
         "assurance/verification/conformance/discovery/graph_mcmc_exact/reference_exact.py.lock"
     );
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let root = PathBuf::from(
+        std::env::var("CARGO_MANIFEST_DIR")
+            .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+            .leak() as &'static str,
+    )
+    .join("../..");
     assert!(root.join(oracle["generator"].as_str().unwrap()).is_file());
     assert!(root.join(oracle["environment_lock"].as_str().unwrap()).is_file());
     // The first numeric targets came from a harness that was not retained.

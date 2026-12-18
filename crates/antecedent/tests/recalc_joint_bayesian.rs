@@ -106,10 +106,9 @@ fn actual_checked_joint_posterior_retention_and_independent_replay() {
     let det = a * c - b * b;
     let mean = (c * 384.0 - b * 512.0) / det;
     let variance = c / det;
-    let oracle: serde_json::Value = serde_json::from_str(include_str!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../assurance/verification/conformance/recalculation/bayesian_retention/expected.json"
-    )))
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../assurance/verification/conformance/recalculation/bayesian_retention/expected.json"
+    ))
     .unwrap();
     assert!((mean - oracle["joint_internal"]["mean"].as_f64().unwrap()).abs() < 1e-12);
     assert!((variance - oracle["joint_internal"]["variance"].as_f64().unwrap()).abs() < 1e-12);

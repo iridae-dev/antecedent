@@ -15,10 +15,9 @@ use antecedent_prob::fit_counts::count_bayesian_work;
 use antecedent_prob::{GaussianCoefficientPrior, PriorSet, PriorSpec};
 
 fn oracle() -> serde_json::Value {
-    serde_json::from_str(include_str!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../assurance/verification/conformance/recalculation/bayesian_retention/expected.json"
-    )))
+    serde_json::from_str(include_str!(
+        "../../../assurance/verification/conformance/recalculation/bayesian_retention/expected.json"
+    ))
     .unwrap()
 }
 

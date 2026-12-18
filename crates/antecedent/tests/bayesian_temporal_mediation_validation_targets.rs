@@ -28,9 +28,10 @@ const RCC_TOLERANCE: f64 = 0.02;
 
 fn fixture() -> serde_json::Value {
     serde_json::from_str(
-        &std::fs::read_to_string(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../assurance/verification/conformance/bayesian/posterior_moments/expected.json"
+        &std::fs::read_to_string(&format!(
+            "{}/../../assurance/verification/conformance/bayesian/posterior_moments/expected.json",
+            std::env::var("CARGO_MANIFEST_DIR")
+                .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
         ))
         .unwrap(),
     )

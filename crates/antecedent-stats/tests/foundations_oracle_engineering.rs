@@ -20,10 +20,14 @@ use antecedent_stats::{
 use serde_json::Value;
 
 fn fixture(name: &str) -> Value {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../assurance/verification/conformance/stats")
-        .join(name)
-        .join("expected.json");
+    let path = PathBuf::from(
+        std::env::var("CARGO_MANIFEST_DIR")
+            .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+            .leak() as &'static str,
+    )
+    .join("../../assurance/verification/conformance/stats")
+    .join(name)
+    .join("expected.json");
     let raw = fs::read_to_string(path).expect("read oracle fixture");
     let expected: Value = serde_json::from_str(&raw).expect("parse oracle fixture");
     require_cases(&expected);
@@ -159,7 +163,12 @@ fn fixture_provenance_distinguishes_retained_and_historical_generators() {
         let expected = fixture(name);
         let reference = &expected["reference"];
         if reference["generator_retained"] == true {
-            let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+            let root = Path::new(
+                std::env::var("CARGO_MANIFEST_DIR")
+                    .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+                    .leak() as &'static str,
+            )
+            .join("../..");
             assert!(reference["command"].as_str().unwrap().contains("uv run --frozen --script"));
             assert!(
                 root.join("assurance/verification/conformance/stats/ols_wls/reference.py")

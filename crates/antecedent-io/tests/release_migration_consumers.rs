@@ -40,7 +40,13 @@ fn field(line: &str, key: &str) -> Option<String> {
 }
 
 fn read(relative: &str) -> String {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..").join(relative);
+    let path = PathBuf::from(
+        std::env::var("CARGO_MANIFEST_DIR")
+            .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+            .leak() as &'static str,
+    )
+    .join("../..")
+    .join(relative);
     std::fs::read_to_string(&path).unwrap_or_else(|_| panic!("{relative} is readable"))
 }
 
@@ -192,7 +198,12 @@ fn routes_and_methods() -> (Vec<Route>, Vec<CurrentMethod>) {
             return false;
         };
         let engineering = format!("{}_engineering.rs", path.strip_suffix(".rs").unwrap_or(path));
-        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let root = PathBuf::from(
+            std::env::var("CARGO_MANIFEST_DIR")
+                .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+                .leak() as &'static str,
+        )
+        .join("../..");
         [path, engineering.as_str()].iter().any(|candidate| {
             std::fs::read_to_string(root.join(candidate))
                 .is_ok_and(|text| text.contains(&format!("fn {name}(")))
@@ -302,8 +313,12 @@ fn migrate(
 }
 
 fn fixture() -> Vec<u8> {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("tests/fixtures/previous_release_routes_v1.json");
+    let path = PathBuf::from(
+        std::env::var("CARGO_MANIFEST_DIR")
+            .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+            .leak() as &'static str,
+    )
+    .join("tests/fixtures/previous_release_routes_v1.json");
     std::fs::read(path).expect("previous-release route fixture is readable")
 }
 

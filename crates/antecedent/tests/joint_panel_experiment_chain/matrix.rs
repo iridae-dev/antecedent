@@ -3,10 +3,9 @@
 //! deterministic/dependent mappings and changed exposure/population translations.
 use super::*;
 mod acceptance_record {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../assurance/verification/conformance/response/joint_panel/acceptance_record.rs"
-    ));
+    include!(
+        "../../../../assurance/verification/conformance/response/joint_panel/acceptance_record.rs"
+    );
 }
 
 pub(super) fn exercise(

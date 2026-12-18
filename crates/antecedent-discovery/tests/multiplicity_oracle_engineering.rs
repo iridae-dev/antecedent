@@ -13,8 +13,12 @@ use std::fs;
 use std::path::PathBuf;
 
 fn fixture() -> JsonValue {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../assurance/verification/conformance/discovery/multiplicity/expected.json");
+    let path = PathBuf::from(
+        std::env::var("CARGO_MANIFEST_DIR")
+            .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+            .leak() as &'static str,
+    )
+    .join("../../assurance/verification/conformance/discovery/multiplicity/expected.json");
     serde_json::from_str(&fs::read_to_string(path).expect("multiplicity fixture"))
         .expect("parse multiplicity fixture")
 }
@@ -25,7 +29,12 @@ fn multiplicity_fixture_records_retained_generator_and_historical_pins() {
     let oracle = &fixture["oracle"];
     assert_eq!(oracle["version"], "0.14.4");
     assert_eq!(oracle["generator_retained"], true);
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let root = std::path::Path::new(
+        std::env::var("CARGO_MANIFEST_DIR")
+            .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+            .leak() as &'static str,
+    )
+    .join("../..");
     for field in ["generator", "environment_lock"] {
         assert!(root.join(oracle[field].as_str().unwrap()).is_file(), "{field}");
     }

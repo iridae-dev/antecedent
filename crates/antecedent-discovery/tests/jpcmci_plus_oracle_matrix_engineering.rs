@@ -14,9 +14,12 @@ use std::path::PathBuf;
 use serde_json::Value as JsonValue;
 
 fn fixture() -> JsonValue {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
-        "../../assurance/verification/conformance/discovery/jpcmci_plus_matrix/expected.json",
-    );
+    let path = PathBuf::from(
+        std::env::var("CARGO_MANIFEST_DIR")
+            .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+            .leak() as &'static str,
+    )
+    .join("../../assurance/verification/conformance/discovery/jpcmci_plus_matrix/expected.json");
     serde_json::from_str(&fs::read_to_string(path).expect("J-PCMCI+ fixture"))
         .expect("parse J-PCMCI+ fixture")
 }
@@ -34,10 +37,14 @@ fn jpcmci_plus_fixture_records_retained_harness_and_historical_pins() {
     assert_eq!(oracle["generator_retained"], true);
     for name in ["reference.py", "reference.py.lock"] {
         assert!(
-            PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-                .join("../../assurance/verification/conformance/discovery/jpcmci_plus_matrix")
-                .join(name)
-                .is_file()
+            PathBuf::from(
+                std::env::var("CARGO_MANIFEST_DIR")
+                    .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+                    .leak() as &'static str
+            )
+            .join("../../assurance/verification/conformance/discovery/jpcmci_plus_matrix")
+            .join(name)
+            .is_file()
         );
     }
     for package in ["tigramite", "numpy", "scipy", "joblib"] {

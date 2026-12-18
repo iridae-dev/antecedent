@@ -30,7 +30,12 @@ use antecedent_test_support::read_fixture_bytes;
 const GOLDEN: &str = "joint_law_propagation_v1.bin";
 
 fn fixture_dir() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures")
+    PathBuf::from(
+        std::env::var("CARGO_MANIFEST_DIR")
+            .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+            .leak() as &'static str,
+    )
+    .join("tests/fixtures")
 }
 
 fn ctx() -> ExecutionContext {

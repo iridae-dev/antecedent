@@ -593,8 +593,12 @@ mod tests {
         incomplete.variable_names = vec!["x".into(), "y".into()];
         let mut framed = b"ANTECEDENT-TRANSPORT-CERTIFICATE\x01".to_vec();
         framed.extend(crate::to_cbor(&(vec!["x", "y"], incomplete.export().unwrap())).unwrap());
-        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../python/tests/fixtures/transport/not_certified_v2.cbor");
+        let path = std::path::Path::new(
+            std::env::var("CARGO_MANIFEST_DIR")
+                .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+                .leak() as &'static str,
+        )
+        .join("../../python/tests/fixtures/transport/not_certified_v2.cbor");
         std::fs::write(path, framed).unwrap();
     }
 

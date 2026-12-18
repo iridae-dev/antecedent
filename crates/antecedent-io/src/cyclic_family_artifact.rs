@@ -1207,7 +1207,12 @@ mod previous_version {
         "cargo test -p antecedent-io --lib previous_version -- --ignored write_";
 
     fn fixture_dir() -> PathBuf {
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures")
+        PathBuf::from(
+            std::env::var("CARGO_MANIFEST_DIR")
+                .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+                .leak() as &'static str,
+        )
+        .join("tests/fixtures")
     }
 
     fn ctx() -> ExecutionContext {

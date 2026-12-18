@@ -379,7 +379,12 @@ fn the_association_ranks_no_action_for_either_fixture() {
 
 #[test]
 fn the_guide_and_the_manifest_rows_for_the_option_are_present() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let root = std::path::Path::new(
+        std::env::var("CARGO_MANIFEST_DIR")
+            .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+            .leak() as &'static str,
+    )
+    .join("../..");
     let read = |path: &str| std::fs::read_to_string(root.join(path)).expect(path);
     let surface = read("release/python_facade_surface.toml");
     for row in [

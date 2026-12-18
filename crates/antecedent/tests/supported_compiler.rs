@@ -2546,7 +2546,13 @@ pub(crate) fn parallel_map<T: Sync, R: Send>(cases: &[T], run: impl Fn(&T) -> R 
 
 /// The committed route file as `(coordinate, identifier, estimator, lowering)` rows.
 fn committed_routes() -> Vec<Route> {
-    let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..").join(ROUTES);
+    let path = std::path::PathBuf::from(
+        std::env::var("CARGO_MANIFEST_DIR")
+            .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+            .leak() as &'static str,
+    )
+    .join("../..")
+    .join(ROUTES);
     let text = std::fs::read_to_string(&path).expect("read the committed supported routes");
     let field = |line: &str, key: &str| {
         line.strip_prefix(key)
@@ -2706,7 +2712,13 @@ fn regenerate_supported_routes() {
         }
     }
     if targeted || failures.is_empty() {
-        let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..").join(ROUTES);
+        let path = std::path::PathBuf::from(
+            std::env::var("CARGO_MANIFEST_DIR")
+                .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+                .leak() as &'static str,
+        )
+        .join("../..")
+        .join(ROUTES);
         std::fs::write(&path, render_routes(&routes)).expect("write supported routes");
     }
     assert!(

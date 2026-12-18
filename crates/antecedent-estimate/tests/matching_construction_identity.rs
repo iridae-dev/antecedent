@@ -15,7 +15,13 @@ use std::path::PathBuf;
 use antecedent_estimate::{KNN_DISTANCE_MATCHING_CONSTRUCTION, KnnDistanceMatching};
 
 fn repository_file(relative: &str) -> String {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..").join(relative);
+    let path = PathBuf::from(
+        std::env::var("CARGO_MANIFEST_DIR")
+            .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+            .leak() as &'static str,
+    )
+    .join("../..")
+    .join(relative);
     std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()))
 }
 

@@ -29,9 +29,12 @@ use serde_json::Value as JsonValue;
 type LinkKey = (String, u32, String);
 
 fn fixture() -> JsonValue {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
-        "../../assurance/verification/conformance/discovery/jpcmci_plus_matrix/expected.json",
-    );
+    let path = PathBuf::from(
+        std::env::var("CARGO_MANIFEST_DIR")
+            .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+            .leak() as &'static str,
+    )
+    .join("../../assurance/verification/conformance/discovery/jpcmci_plus_matrix/expected.json");
     serde_json::from_str(&fs::read_to_string(path).expect("J-PCMCI+ fixture"))
         .expect("parse J-PCMCI+ fixture")
 }

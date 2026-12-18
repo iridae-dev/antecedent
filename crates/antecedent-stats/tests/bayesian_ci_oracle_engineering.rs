@@ -14,8 +14,12 @@ use std::path::PathBuf;
 use serde_json::Value as JsonValue;
 
 fn fixture() -> JsonValue {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../assurance/verification/conformance/discovery/bayesian_ci/expected.json");
+    let path = PathBuf::from(
+        std::env::var("CARGO_MANIFEST_DIR")
+            .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+            .leak() as &'static str,
+    )
+    .join("../../assurance/verification/conformance/discovery/bayesian_ci/expected.json");
     serde_json::from_str(&fs::read_to_string(path).expect("Bayesian CI fixture"))
         .expect("parse Bayesian CI fixture")
 }
@@ -29,7 +33,12 @@ fn bayesian_ci_fixture_records_model_pins_and_its_retained_generator() {
         "assurance/verification/conformance/discovery/bayesian_ci/reference.py"
     );
     assert_eq!(oracle["generator_retained"], true);
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let root = PathBuf::from(
+        std::env::var("CARGO_MANIFEST_DIR")
+            .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+            .leak() as &'static str,
+    )
+    .join("../..");
     assert!(root.join(oracle["generator"].as_str().unwrap()).is_file());
     assert!(root.join(oracle["environment_lock"].as_str().unwrap()).is_file());
     assert_eq!(fixture["model"]["alpha0"], 1e-3);

@@ -2379,7 +2379,12 @@ fn chain_findings(found: &mut Findings, obligation: Obligation) {
 // Row table
 
 fn workspace_root() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
+    PathBuf::from(
+        std::env::var("CARGO_MANIFEST_DIR")
+            .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+            .leak() as &'static str,
+    )
+    .join("../..")
 }
 
 fn quoted(value: &str) -> Vec<String> {

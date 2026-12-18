@@ -241,9 +241,10 @@ fn cells_00_sustained_level_beyond_the_observed_treatment_range_is_named_in_the_
 #[test]
 fn cells_00_single_step_sustained_posterior_on_a_dependent_series_matches_the_tempered_reference() {
     let fixture: serde_json::Value = serde_json::from_str(
-        &std::fs::read_to_string(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../assurance/verification/conformance/bayesian/posterior_moments/expected.json"
+        &std::fs::read_to_string(&format!(
+            "{}/../../assurance/verification/conformance/bayesian/posterior_moments/expected.json",
+            std::env::var("CARGO_MANIFEST_DIR")
+                .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
         ))
         .unwrap(),
     )

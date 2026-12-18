@@ -16,8 +16,12 @@ use arrow_schema::{DataType, Field, Schema};
 use serde_json::Value;
 
 fn fixture_path() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../assurance/verification/conformance/gates/arrow_copy_fixture.json")
+    PathBuf::from(
+        std::env::var("CARGO_MANIFEST_DIR")
+            .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+            .leak() as &'static str,
+    )
+    .join("../../assurance/verification/conformance/gates/arrow_copy_fixture.json")
 }
 
 fn fixture_batch() -> RecordBatch {

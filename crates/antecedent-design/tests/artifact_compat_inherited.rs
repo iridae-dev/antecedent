@@ -60,7 +60,12 @@ const OLD_BUNDLE_IDENTITY: &str =
     "5ef964ff45f6987334ba3e05dd7e48884452a4ca6805f62df3f3d2bd6d3aca95";
 
 fn inherited(name: &str) -> Vec<u8> {
-    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/inherited");
+    let dir = std::path::Path::new(
+        std::env::var("CARGO_MANIFEST_DIR")
+            .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+            .leak() as &'static str,
+    )
+    .join("tests/fixtures/inherited");
     read_fixture_bytes(&dir, name, HINT)
 }
 

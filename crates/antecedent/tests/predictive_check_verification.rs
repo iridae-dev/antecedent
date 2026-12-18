@@ -24,10 +24,9 @@ use antecedent_prob::{GaussianCoefficientPrior, PriorSet, PriorSpec};
 use serde_json::Value;
 
 /// The pinned oracle: the data, the replicate laws' moments and tails, and their tolerances.
-const ORACLE: &str = include_str!(concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/../../assurance/verification/conformance/bayesian/predictive_checks/expected.json"
-));
+const ORACLE: &str = include_str!(
+    "../../../assurance/verification/conformance/bayesian/predictive_checks/expected.json"
+);
 
 fn oracle() -> Value {
     serde_json::from_str(ORACLE).expect("the predictive-check oracle parses")

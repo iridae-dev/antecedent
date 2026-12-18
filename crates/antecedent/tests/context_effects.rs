@@ -31,8 +31,12 @@ use antecedent_expr::{CausalExprArena, IdentifiedEstimand};
 use antecedent_test_support::load_expected_json;
 
 fn fixture_dir(name: &str) -> PathBuf {
-    let root =
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../assurance/verification/conformance");
+    let root = PathBuf::from(
+        std::env::var("CARGO_MANIFEST_DIR")
+            .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+            .leak() as &'static str,
+    )
+    .join("../../assurance/verification/conformance");
     // J/RPCMCI suites live under discovery/; mediation/conditional/prediction under context/.
     for area in ["context", "discovery"] {
         let cand = root.join(area).join(name);

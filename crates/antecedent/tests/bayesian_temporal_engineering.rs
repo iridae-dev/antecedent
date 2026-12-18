@@ -313,9 +313,10 @@ fn bayesian_temporal_mediation_tempers_both_mechanisms() {
 )]
 fn posterior_mediation_moments_and_tempering_match_the_reference() {
     let fixture: serde_json::Value = serde_json::from_str(
-        &std::fs::read_to_string(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../assurance/verification/conformance/bayesian/posterior_moments/expected.json"
+        &std::fs::read_to_string(&format!(
+            "{}/../../assurance/verification/conformance/bayesian/posterior_moments/expected.json",
+            std::env::var("CARGO_MANIFEST_DIR")
+                .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
         ))
         .unwrap(),
     )
@@ -441,9 +442,10 @@ fn posterior_mediation_moments_and_tempering_match_the_reference() {
 #[test]
 fn posterior_dependent_pulse_moments_and_tempering_match_the_reference() {
     let fixture: serde_json::Value = serde_json::from_str(
-        &std::fs::read_to_string(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../assurance/verification/conformance/bayesian/posterior_moments/expected.json"
+        &std::fs::read_to_string(&format!(
+            "{}/../../assurance/verification/conformance/bayesian/posterior_moments/expected.json",
+            std::env::var("CARGO_MANIFEST_DIR")
+                .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
         ))
         .unwrap(),
     )

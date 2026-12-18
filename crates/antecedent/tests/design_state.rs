@@ -31,10 +31,14 @@ mod common;
 use common::fixtures::confounded_scm;
 
 fn fixture(name: &str) -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../assurance/verification/conformance/design_state")
-        .join(name)
-        .join("expected.json")
+    PathBuf::from(
+        std::env::var("CARGO_MANIFEST_DIR")
+            .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+            .leak() as &'static str,
+    )
+    .join("../../assurance/verification/conformance/design_state")
+    .join(name)
+    .join("expected.json")
 }
 
 fn idx_f64(i: usize) -> f64 {

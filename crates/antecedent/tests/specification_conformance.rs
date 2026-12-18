@@ -68,7 +68,12 @@ use std::collections::{BTreeMap, BTreeSet};
 const IC_KIND: &str = "interface_contract_v1";
 
 fn spec_dir() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../spec")
+    Path::new(
+        std::env::var("CARGO_MANIFEST_DIR")
+            .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+            .leak() as &'static str,
+    )
+    .join("../../spec")
 }
 
 fn digest(byte: u8) -> SemanticDigest {

@@ -46,10 +46,9 @@ use antecedent_core::ExecutionContext;
 use serde_json::Value;
 
 /// The pinned oracle: the inputs of every case and the intervals MAPIE and puncc give on them.
-const ORACLE: &str = include_str!(concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/../../assurance/verification/conformance/validate/conformal_intervals/expected.json"
-));
+const ORACLE: &str = include_str!(
+    "../../../assurance/verification/conformance/validate/conformal_intervals/expected.json"
+);
 
 /// Absolute tolerance of the exact variants. Every score, weight and level is a dyadic rational,
 /// so each width is a difference of two doubles of at most a few units: any disagreement beyond one

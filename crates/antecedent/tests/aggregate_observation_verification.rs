@@ -39,10 +39,9 @@ use antecedent_stats::result_law::ResultLaw;
 use serde_json::Value;
 
 /// The reference values and the declaration of the model they were computed for.
-const ORACLE: &str = include_str!(concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/../../assurance/verification/conformance/composition/aggregate_observation/expected.json"
-));
+const ORACLE: &str = include_str!(
+    "../../../assurance/verification/conformance/composition/aggregate_observation/expected.json"
+);
 
 fn oracle() -> Value {
     serde_json::from_str(ORACLE).expect("the aggregate observation oracle parses")

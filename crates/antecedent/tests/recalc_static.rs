@@ -22,10 +22,7 @@ use antecedent_io::mz_transport_artifact::MzTransportConsumeLimits;
 use antecedent_io::replay_analysis_result;
 
 fn static_oracle() -> serde_json::Value {
-    serde_json::from_str(include_str!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../assurance/verification/conformance/recalculation/checked_static_design/expected.json"
-    )))
+    serde_json::from_str(include_str!("../../../assurance/verification/conformance/recalculation/checked_static_design/expected.json"))
     .unwrap()
 }
 fn utility() -> UtilitySpec {

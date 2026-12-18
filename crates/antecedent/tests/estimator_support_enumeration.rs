@@ -136,7 +136,14 @@ fn estimator_support_enumeration() {
         }
     }
     let target = std::env::var_os("CARGO_TARGET_DIR").map_or_else(
-        || std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../target"),
+        || {
+            std::path::PathBuf::from(
+                std::env::var("CARGO_MANIFEST_DIR")
+                    .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+                    .leak() as &'static str,
+            )
+            .join("../../target")
+        },
         std::path::PathBuf::from,
     );
     std::fs::create_dir_all(&target).expect("create target dir");

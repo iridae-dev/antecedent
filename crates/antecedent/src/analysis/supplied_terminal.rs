@@ -1378,7 +1378,15 @@ mod family_dispatch_tests {
             (!name.is_empty()).then_some(name)
         }
         let mut files = Vec::new();
-        walk(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src"), &mut files);
+        walk(
+            &std::path::Path::new(
+                std::env::var("CARGO_MANIFEST_DIR")
+                    .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+                    .leak() as &'static str,
+            )
+            .join("src"),
+            &mut files,
+        );
         let mut declared = std::collections::BTreeMap::<String, Vec<Reading>>::new();
         for file in files {
             let text = std::fs::read_to_string(&file).expect("a source file reads");

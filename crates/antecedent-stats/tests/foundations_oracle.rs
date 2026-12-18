@@ -22,10 +22,14 @@ use antecedent_stats::{
 use serde_json::Value;
 
 fn fixture(name: &str) -> Value {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../assurance/verification/conformance/stats")
-        .join(name)
-        .join("expected.json");
+    let path = PathBuf::from(
+        std::env::var("CARGO_MANIFEST_DIR")
+            .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+            .leak() as &'static str,
+    )
+    .join("../../assurance/verification/conformance/stats")
+    .join(name)
+    .join("expected.json");
     let raw = fs::read_to_string(path).expect("read oracle fixture");
     let expected: Value = serde_json::from_str(&raw).expect("parse oracle fixture");
     require_cases(&expected);
@@ -401,8 +405,12 @@ fn update_gam_oracle_fixture() {
         Some("1"),
         "refusing to rewrite fixture without UPDATE_GAM_ORACLE=1"
     );
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../assurance/verification/conformance/stats/gam/expected.json");
+    let path = PathBuf::from(
+        std::env::var("CARGO_MANIFEST_DIR")
+            .expect("cargo sets CARGO_MANIFEST_DIR when it runs tests")
+            .leak() as &'static str,
+    )
+    .join("../../assurance/verification/conformance/stats/gam/expected.json");
     let raw = fs::read_to_string(&path).expect("read oracle fixture");
     let mut root: Value = serde_json::from_str(&raw).expect("parse oracle fixture");
     let mut workspace = GamWorkspace::default();
