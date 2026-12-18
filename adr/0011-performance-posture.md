@@ -57,3 +57,25 @@ identity domain.
   does not rewrite them.
 - An optimization that retains fewer indexes or copies preserves replicate rules, seeds,
   cancellation and stopping.
+
+## Build cost
+
+Build time is a measured cost, like user-path latency. What a contributor waits for after
+an edit matters more than a full distribution build, and neither changes without numbers.
+
+- `benchmarks/performance/build_bench.py` measures the release builds, the focused, full
+  and native engineering lanes and their edits, with the noise of each number known. The
+  baseline lives in `benchmarks/performance/build/`. A build change compares itself with it
+  under the threshold rule there, and a difference inside the noise is no gain.
+- Every local lane builds one recipe: the same profile, per-package opt-levels, features and
+  incremental setting, so switching lanes reuses artifacts. A focused selection resolves the
+  units the full lane resolves.
+- The orchestration crates compile unoptimized and incrementally in local lanes. The
+  numerical crates keep their optimization and whole-crate codegen everywhere. Verification
+  and CI build their own pinned recipes.
+- Generated standing data lives as late in the crate graph as its readers allow. Data a lower
+  crate reads to publish or decode a result stays there; data only the release gate reads
+  lives at the facade. Generators rewrite an output only when its content changes.
+- Test binaries are one per suite where no record cites a binary by name, so the lane links
+  as few as it can without moving evidence.
+- A change that does not beat the noise is recorded and the simpler build kept.
