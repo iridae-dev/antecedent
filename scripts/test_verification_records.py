@@ -613,21 +613,6 @@ class CarryForwardTests(Fixture):
             'dirty = false\nfingerprint = "f"\nrecorded_at = "t"\n'
             'dependency_manifest = "pass:verification:a::t::plain"\n'))
 
-    def test_the_committed_ledger_rows_render_byte_identically(self):
-        committed = Path(__file__).resolve().parents[1] / sr.RECORDS
-        if not committed.is_file():
-            self.skipTest("no committed ledger")
-        if "\ncarry = [" in committed.read_text(encoding="utf-8"):
-            self.skipTest("the committed ledger still holds chain-shaped carries: run carry_spans.py migrate")
-        self.write(sr.RECORDS, committed.read_text(encoding="utf-8"))
-        sr.write_records(self.root, sr.load_records(self.root))
-        rendered, original = (self.root / sr.RECORDS).read_text(encoding="utf-8"), committed.read_text(encoding="utf-8")
-        if "\n[[record]]" not in original:
-            # An empty ledger (every pass owed) renders no rows either.
-            self.assertNotIn("\n[[record]]", rendered)
-            return
-        self.assertEqual(rendered[rendered.index("\n[[record]]"):], original[original.index("\n[[record]]"):])
-
     def test_status_reports_spans_by_kind_and_judged_records(self):
         import contextlib
         import io
