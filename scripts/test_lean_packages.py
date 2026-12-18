@@ -18,12 +18,12 @@ def run(*command: str, cwd: Path) -> str:
     return subprocess.run(command, cwd=cwd, check=True, capture_output=True, text=True).stdout.strip()
 
 
-def fake_package(path: Path) -> str:
+def fake_package(path: Path, content: str = "x\n") -> str:
     path.mkdir(parents=True)
     run("git", "init", "-q", cwd=path)
-    (path / "a.lean").write_text("x\n")
+    (path / "a.lean").write_text(content, encoding="utf-8")
     (path / ".lake").mkdir()
-    (path / ".lake/built").write_text("o\n")
+    (path / ".lake/built").write_text("o\n", encoding="utf-8")
     run("git", "add", "a.lean", cwd=path)
     run("git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "c", cwd=path)
     return run("git", "rev-parse", "HEAD", cwd=path)
@@ -44,7 +44,7 @@ class LeanPackagesTest(unittest.TestCase):
         manifest = {"packagesDir": ".lake/packages", "packages": [
             {"type": "git", "name": "dep", "url": "https://example.invalid/dep", "rev": self.rev}]}
         for root in (self.main, self.work):
-            (root / PROJECT / "lake-manifest.json").write_text(json.dumps(manifest))
+            (root / PROJECT / "lake-manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
 
     def main_call(self, *args):
         return lean_packages.main([*args, "--project", PROJECT, "--root", str(self.work)])
@@ -69,20 +69,21 @@ class LeanPackagesTest(unittest.TestCase):
 
     def test_seed_skips_a_wrong_revision(self):
         manifest = self.work / PROJECT / "lake-manifest.json"
-        data = json.loads(manifest.read_text())
+        data = json.loads(manifest.read_text(encoding="utf-8"))
         data["packages"][0]["rev"] = "0" * 40
-        manifest.write_text(json.dumps(data))
+        manifest.write_text(json.dumps(data), encoding="utf-8")
         self.assertEqual(self.main_call("seed", "--from", str(self.main)), 1)
         self.assertFalse((self.tmp / "cache/dep").exists())
 
     def test_wrong_revision_is_never_overwritten(self):
         wrong = self.work / PROJECT / ".lake/packages/dep"
-        fake_package(wrong)
-        (wrong / "a.lean").write_text("changed\n")
+        # Other content, so its commit differs even when made in the same second.
+        fake_package(wrong, "other\n")
+        (wrong / "a.lean").write_text("changed\n", encoding="utf-8")
         problems = lean_packages.ensure([PROJECT], self.work)
         self.assertEqual(len(problems), 1)
         self.assertIn("refusing", problems[0])
-        self.assertEqual((wrong / "a.lean").read_text(), "changed\n")
+        self.assertEqual((wrong / "a.lean").read_text(encoding="utf-8"), "changed\n")
 
 
 if __name__ == "__main__":
