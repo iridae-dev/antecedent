@@ -61,6 +61,7 @@ mod score;
 #[cfg(test)]
 mod budget_tests;
 
+pub use antecedent_contract::ProviderObjectIdentity;
 #[allow(deprecated, reason = "the retired ceilings stay importable")]
 pub use assess::{
     ASSESSMENT_CAUSAL_VALIDITY, ASSESSMENT_FAMILY, ASSESSMENT_INFERENCE_CLAIM,
@@ -89,13 +90,13 @@ pub use interval::{
 pub use law::{
     ForecastLaw, Horizon, LawKind, LawSource, MAX_CASES, MAX_JOINT_DIMENSION, MAX_LAW_ATOMS,
     MAX_PREDICTORS, ObservationKey, Outcome, PROBABILITY_SUM_TOLERANCE, PredictiveTarget,
-    PredictorLaws, ProviderIdentity, ProviderTrustLabel, RealizedObservations,
+    PredictorLaws, ProviderTrustLabel, RealizedObservations,
 };
 pub use overlap::{FitDeclaration, OverlapPolicy, OverlapStatus};
 pub use refusal::{PredictiveAssessmentError, detail};
 pub use scope::{
     AssessmentUse, PredictorScope, ScopedAssessment, forecast_law_to_result_law,
-    predictor_law_declaration, predictor_law_identity,
+    predictor_law_declaration, predictor_law_identity, provider_identity_digest,
 };
 pub use score::{
     EnsembleCrpsForm, ScoreKind, brier_binary, brier_categorical, crps_ensemble_energy_sorted,

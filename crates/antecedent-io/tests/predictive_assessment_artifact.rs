@@ -11,7 +11,7 @@ use antecedent_io::predictive_assessment_artifact::{
 use antecedent_validate::predictive_assessment::{
     DependenceDeclaration, FitDeclaration, ForecastLaw, Horizon, LawSource, ObservationKey,
     Outcome, OverlapStatus, PredictiveAssessmentSpec, PredictiveTarget, PredictorLaws,
-    ProviderIdentity, ProviderTrustLabel, RealizedObservations, ScoreKind, ValidationDesign,
+    ProviderObjectIdentity, ProviderTrustLabel, RealizedObservations, ScoreKind, ValidationDesign,
 };
 
 type Error = PredictiveAssessmentArtifactError;
@@ -261,7 +261,7 @@ fn the_declared_fit_overlap_and_a_provider_source_survive_the_round_trip() {
     let mut base = spec(n);
     base.predictors[0].fit = FitDeclaration::FittedOn((8..30).map(key).collect());
     base.predictors[1].source = LawSource::Provider {
-        identity: ProviderIdentity {
+        identity: ProviderObjectIdentity {
             provider_id: "svc".into(),
             object_id: "law".into(),
             version_id: "3".into(),

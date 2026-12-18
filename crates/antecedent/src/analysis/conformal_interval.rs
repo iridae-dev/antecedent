@@ -48,8 +48,8 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use antecedent_contract::CoverageRecord;
 use antecedent_contract::evidence_ledger::{EvidenceLedger, SourceId};
-use antecedent_contract::{CoverageRecord, ProviderObjectIdentity};
 use antecedent_core::{ExecutionContext, SemanticDigest};
 use antecedent_io::IoError;
 use antecedent_io::RetainedArtifactIdentity;
@@ -65,7 +65,7 @@ use antecedent_validate::conformal_interval::{
 };
 use antecedent_validate::predictive_assessment::{
     AssessmentUse, PredictiveAssessmentError, PredictorLaws, ScopedAssessment,
-    forecast_law_to_result_law, predictor_law_declaration,
+    forecast_law_to_result_law, predictor_law_declaration, provider_identity_digest,
 };
 
 use crate::analysis::predictive_assessment::rolling_cases_from_ledger;
@@ -83,7 +83,7 @@ pub use antecedent_validate::conformal_interval::{
     IntervalShape, LawValues,
 };
 pub use antecedent_validate::predictive_assessment::{
-    FitDeclaration, ObservationKey, PredictiveTarget, ProviderIdentity,
+    FitDeclaration, ObservationKey, PredictiveTarget, ProviderObjectIdentity,
 };
 
 /// One refusal as plain data: registered reason code, namespaced detail and the explanation of
@@ -183,25 +183,11 @@ impl From<ConformalIntervalRefusal> for crate::CausalError {
 
 // -- law inputs -----------------------------------------------------------------------------
 
-/// The provider identity of the law-declaration module for a provider object declared through
-/// the provider contract: the five identity fields, converted at the boundary, so one provider
-/// object is named by one value whichever crate declared it.
-#[must_use]
-pub fn provider_identity_from_contract(identity: &ProviderObjectIdentity) -> ProviderIdentity {
-    ProviderIdentity {
-        provider_id: identity.provider_id.clone(),
-        object_id: identity.object_id.clone(),
-        version_id: identity.version_id.clone(),
-        snapshot_id: identity.snapshot_id.clone(),
-        request_id: identity.request_id.clone(),
-    }
-}
-
 /// The provider digest a [`LawDeclaration`] carries for a provider object declared through the
 /// provider contract.
 #[must_use]
 pub fn provider_digest_from_contract(identity: &ProviderObjectIdentity) -> SemanticDigest {
-    provider_identity_from_contract(identity).digest()
+    provider_identity_digest(identity)
 }
 
 /// The per-case laws of a native or provider predictor, each as the declared law of its case.

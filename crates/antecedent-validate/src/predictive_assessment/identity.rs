@@ -8,13 +8,12 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use antecedent_contract::ProviderObjectIdentity;
 use antecedent_core::CanonicalWriter;
 use antecedent_core::canonical_order::TotalReal;
 
 use super::design::{DependenceDeclaration, ResolvedDesign, ValidationDesign};
-use super::law::{
-    ForecastLaw, Horizon, LawSource, Outcome, PredictiveTarget, PredictorLaws, ProviderIdentity,
-};
+use super::law::{ForecastLaw, Horizon, LawSource, Outcome, PredictiveTarget, PredictorLaws};
 use super::overlap::{FitDeclaration, OverlapPolicy};
 use super::score::{EnsembleCrpsForm, ScoreKind};
 
@@ -67,7 +66,7 @@ fn target(writer: &mut CanonicalWriter, value: &PredictiveTarget) {
     };
 }
 
-fn provider(writer: &mut CanonicalWriter, identity: &ProviderIdentity) {
+fn provider(writer: &mut CanonicalWriter, identity: &ProviderObjectIdentity) {
     writer
         .text(&identity.provider_id)
         .text(&identity.object_id)

@@ -443,6 +443,7 @@ dependencies = [
 name = "antecedent-validate"
 version = "3.2.0"
 dependencies = [
+ "antecedent-contract",
  "antecedent-core",
  "antecedent-data",
  "antecedent-discovery",

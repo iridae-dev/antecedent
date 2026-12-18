@@ -62,9 +62,9 @@ pub use antecedent_io::predictive_assessment_artifact::{
 pub use antecedent_validate::predictive_assessment::{
     AssessmentIdentity, DependenceDeclaration, DistributionDrift, EnsembleCrpsForm, FiniteTruth,
     ForecastLaw, Horizon, LawSource, Outcome, OverlapPolicy, OverlapStatus, PredictiveReplicates,
-    ProviderIdentity, ProviderTrustLabel, RealizedObservations, ScoreDifference, ScoreInterval,
-    ScoreIntervalQuery, ScoreIntervalRequest, ScoreKind, ValidationDesign, distribution_drift,
-    exact_expected_score,
+    ProviderObjectIdentity, ProviderTrustLabel, RealizedObservations, ScoreDifference,
+    ScoreInterval, ScoreIntervalQuery, ScoreIntervalRequest, ScoreKind, ValidationDesign,
+    distribution_drift, exact_expected_score,
 };
 pub use antecedent_validate::predictive_assessment::{
     AssessmentUse, PredictorScope, ScopedAssessment, predictor_law_declaration,

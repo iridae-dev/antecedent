@@ -25,7 +25,7 @@ use antecedent_validate::predictive_assessment::{
 };
 use antecedent_validate::predictive_assessment::{
     OverlapPolicy, OverlapStatus, PredictiveAssessmentError, PredictiveReplicates,
-    ProviderIdentity, ProviderTrustLabel, ScoreIntervalQuery, ScoreIntervalRequest,
+    ProviderObjectIdentity, ProviderTrustLabel, ScoreIntervalQuery, ScoreIntervalRequest,
     construct_expected_score_interval, crps_gaussian, log_score_gaussian,
 };
 
@@ -592,7 +592,7 @@ fn a_callback_law_and_an_incomplete_provider_identity_are_refused_by_name() {
         ("route_not_supported", detail::LAW_CALLBACK_NOT_BUILT)
     );
 
-    let identity = ProviderIdentity {
+    let identity = ProviderObjectIdentity {
         provider_id: "svc".into(),
         object_id: "law-1".into(),
         version_id: "v3".into(),

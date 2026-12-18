@@ -20,7 +20,7 @@ use antecedent::analysis::predictive_assessment::{
     LawSource, ObservationKey, Outcome, OverlapPolicy, OverlapStatus,
     PredictiveAssessmentConsumeLimits, PredictiveAssessmentRefusal, PredictiveAssessmentReport,
     PredictiveAssessmentSpec, PredictiveTarget, PredictorLaws, PredictorScope,
-    PreparedPredictiveAssessment, ProviderIdentity, ProviderTrustLabel, RealizedObservations,
+    PreparedPredictiveAssessment, ProviderObjectIdentity, ProviderTrustLabel, RealizedObservations,
     ScoreIntervalQuery, ScoreIntervalRequest, ScoreKind, ValidationDesign,
     consume_predictive_assessment_artifact, distribution_drift, exact_expected_score,
     fit_declaration_from_ledger, observation_keys_from_ledger,
@@ -244,7 +244,7 @@ pub(crate) fn parse_source(value: &Json) -> PyResult<LawSource> {
                 }
             };
             LawSource::Provider {
-                identity: ProviderIdentity {
+                identity: ProviderObjectIdentity {
                     provider_id: text(id, "provider_id")?,
                     object_id: text(id, "object_id")?,
                     version_id: text(id, "version_id")?,
