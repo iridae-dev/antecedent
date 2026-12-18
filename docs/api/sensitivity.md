@@ -49,7 +49,7 @@ The names you reach for first, in the order you use them. A name is written as y
 
 ## Every public name
 
-122 names in 11 modules, functions before classes, in the order each module exports them. Each name links to its full entry in the generated API reference.
+132 names in 11 modules, functions before classes, in the order each module exports them. Each name links to its full entry in the generated API reference.
 
 - [`antecedent.attrition_bounds`](#antecedentattrition_bounds): Extreme-value bounds for the ATE of a randomized experiment with missing outcomes.
 - [`antecedent.mnar_sensitivity`](#antecedentmnar_sensitivity): Missing-not-at-random (MNAR) sensitivity of a two-arm mean contrast.
@@ -108,8 +108,12 @@ Marginal sensitivity model (MSM) bounds, tipping point and sensitivity artifact.
 
 | Name | Signature | Purpose |
 | --- | --- | --- |
+| <a href="../../python/antecedent/msm_sensitivity.html#prepare"><code>prepare</code></a> | <code>(strata, lambda_max, *, grid_points=None, decision_threshold=None, tolerance=None, sampling_composition=None, ...)</code> | Bind the same exact strata and assumptions as msm_ate_sensitivity. |
+| <a href="../../python/antecedent/msm_sensitivity.html#prepare_point"><code>prepare_point</code></a> | <code>(strata: Sequence[MsmStratum], lambda_value: float, *, execution: Execution &#124; None = None) -&gt; PreparedMsmPoint</code> | Bind one coordinate without constructing a grid or a tipping bracket. |
 | <a href="../../python/antecedent/msm_sensitivity.html#msm_ate_sensitivity"><code>msm_ate_sensitivity</code></a> | <code>(strata, lambda_max, *, grid_points=None, decision_threshold=None, tolerance=None, sampling_composition=None, ...)</code> | Sharp marginal-sensitivity-model bounds of the stratified ATE over a <code>Lambda</code> grid. |
 | <a href="../../python/antecedent/msm_sensitivity.html#from_analysis"><code>from_analysis</code></a> | <code>(result, *, data, lambda_max, adjustment=None, grid_points=None, decision_threshold=None, tolerance=None, ...)</code> | Empirical plug-in sensitivity for a binary-treatment AverageEffect result. |
+| <a href="../../python/antecedent/msm_sensitivity.html#PreparedMsm"><code>PreparedMsm</code></a> | <code>()</code> | Immutable supplied strata and grid. |
+| <a href="../../python/antecedent/msm_sensitivity.html#PreparedMsmPoint"><code>PreparedMsmPoint</code></a> | <code>()</code> | Sharp bounds at a single declared odds ratio. |
 | <a href="../../python/antecedent/msm_sensitivity.html#MsmPoint"><code>MsmPoint</code></a> | <code>(lambda_value: float, lower: float, upper: float)</code> | Sharp ATE assumption range <code>[lower, upper]</code> at one perturbation <code>Lambda</code>. |
 | <a href="../../python/antecedent/msm_sensitivity.html#MsmResult"><code>MsmResult</code></a> | <code>(family: str, perturbation_scale: str, normalization: str, target: str, identified: float, lambda_max: float, ...)</code> | Auditable MSM sensitivity of the stratified ATE. |
 | <a href="../../python/antecedent/msm_sensitivity.html#MsmSensitivityRefusal"><code>MsmSensitivityRefusal</code></a> |  | A marginal sensitivity model refusal carrying the structured Rust fields. |
@@ -134,6 +138,7 @@ Sensitivity to additive selection at two decisions and final-outcome MNAR.
 | <a href="../../python/antecedent/longitudinal_joint_sensitivity.html#LongitudinalSensitivityResult"><code>LongitudinalSensitivityResult</code></a> | <code>(handle: _native.LongitudinalJointSensitivityResultHandle)</code> | Recomputable joint range, sampling band and threshold decision. |
 | <a href="../../python/antecedent/longitudinal_joint_sensitivity.html#LongitudinalSensitivitySpec"><code>LongitudinalSensitivitySpec</code></a> | <code>(population: str, outcome: str, unit: str, assignment_limits: tuple[Interval, Interval], mnar_limits: Interval, ...)</code> | Schedule 11 versus 00 under a three-coordinate, prespecified sensitivity box. |
 | <a href="../../python/antecedent/longitudinal_joint_sensitivity.html#LongitudinalSubject"><code>LongitudinalSubject</code></a> | <code>(subject: int, baseline: int, treatment: tuple[int, int], intermediate: int, outcome: float &#124; None)</code> | One independent subject's two binary decisions, histories and final outcome. |
+| <a href="../../python/antecedent/longitudinal_joint_sensitivity.html#prepare"><code>prepare</code></a> | <code>= _FamilyPreparation(compile_longitudinal_joint_sensitivity)</code> |  |
 
 ### `antecedent.validation`
 
@@ -141,6 +146,7 @@ Validation: discovery stability, target-native refutation and sensitivity ranges
 
 | Name | Signature | Purpose |
 | --- | --- | --- |
+| <a href="../../python/antecedent/validation.html#prepare"><code>prepare</code></a> | <code>(operation: Callable[_Args, _Report], /, *args: _Args.args, **kwargs: _Args.kwargs) -&gt; PreparedSensitivity[_Report]</code> | Compile matched-design or supplied-evidence sensitivity without evaluating it. |
 | <a href="../../python/antecedent/validation.html#refute_target"><code>refute_target</code></a> | <code>(source, *, checks=None, execution=None) -&gt; TargetRefutation</code> | Explicitly refit a study's complete target under declared perturbations. |
 | <a href="../../python/antecedent/validation.html#retained_omitted_variable_bias_profile"><code>retained_omitted_variable_bias_profile</code></a> | <code>(source, *, treatment_grid, outcome_grid, benchmark_groups=None, multipliers=((1.0, 1.0),), alpha=0.05, execution=None)</code> | Profile a prepared linear ATE on its original observations and adjustment set. |
 | <a href="../../python/antecedent/validation.html#amplify"><code>amplify</code></a> | <code>(gamma: float, lam: float) -&gt; float &#124; None</code> | Return the outcome effect an unobserved covariate needs to produce bias <code>gamma</code>. |
@@ -164,6 +170,7 @@ Validation: discovery stability, target-native refutation and sensitivity ranges
 | <a href="../../python/antecedent/validation.html#supplied_prior_sensitivity_target"><code>supplied_prior_sensitivity_target</code></a> | <code>(labels, baseline, alternatives, *, tolerance=0.5, family='world_valued', temporal=False, target_source=None, ...)</code> | Shift of a posterior computed outside the library under alternative priors. |
 | <a href="../../python/antecedent/validation.html#target_refutation_plan"><code>target_refutation_plan</code></a> | <code>(family: str, *, temporal: bool = False, bayesian: bool = False, suite: str = 'full') -&gt; tuple[str, ...]</code> | The target-native refuter catalogue of a target family in one quadrant. |
 | <a href="../../python/antecedent/validation.html#validator"><code>validator</code></a> | <code>(*, name: str) -&gt; Callable[[Callable[..., dict[str, Any]]], _DeclaredValidator]</code> | Name a caller-defined effect validator. |
+| <a href="../../python/antecedent/validation.html#PreparedSensitivity"><code>PreparedSensitivity</code></a> | <code>()</code> | A checked supplied-evidence program retaining a snapshot of its inputs. |
 | <a href="../../python/antecedent/validation.html#AssumptionRange"><code>AssumptionRange</code></a> | <code>(target: RefutationTarget, assumption: str, statement: str, parameter: str, null_parameter: float, ...)</code> | A sensitivity analysis as an assumption range tied to its target. |
 | <a href="../../python/antecedent/validation.html#OvbBenchmark"><code>OvbBenchmark</code></a> | <code>(name: str, observed_treatment_r2: float, observed_outcome_r2: float, kd: float, ky: float, point: OvbPoint)</code> | Joint observed partial R²s and the adjusted effect at one bound. |
 | <a href="../../python/antecedent/validation.html#OvbContour"><code>OvbContour</code></a> | <code>(alpha: float, treatment_grid: tuple[float, ...], outcome_grid: tuple[float, ...], points: tuple[OvbPoint, ...])</code> | Pointwise adjustments, ordered by treatment strength, then outcome strength. |
@@ -185,6 +192,7 @@ Effect constancy across a declared time or region partition.
 
 | Name | Signature | Purpose |
 | --- | --- | --- |
+| <a href="../../python/antecedent/temporal.html#prepare_effect_constancy"><code>prepare_effect_constancy</code></a> | <code>(partitions, *, estimand=None, covariance=None, against=None, alpha=0.05, coordinate='partition')</code> | Bind the inputs for repeated <code>effect_constancy</code> calls without running the estimator. |
 | <a href="../../python/antecedent/temporal.html#require_ordinary_temporal_curve_posterior"><code>require_ordinary_temporal_curve_posterior</code></a> | <code>(serial_error_model: Literal['unmodeled', 'independent_innovations'] = 'unmodeled') -&gt; None</code> | Require the ordinary-likelihood reading of a temporal response-curve posterior. |
 | <a href="../../python/antecedent/temporal.html#consume_effect_constancy_artifact"><code>consume_effect_constancy_artifact</code></a> | <code>(artifact, *, expected_identity=None, retained_identity=None) -&gt; EffectConstancyResult</code> | Recompute an exported constancy artifact and accept only an identical one. |
 | <a href="../../python/antecedent/temporal.html#effect_constancy"><code>effect_constancy</code></a> | <code>(partitions, *, estimand=None, covariance=None, against=None, alpha=0.05, coordinate='partition')</code> | Test whether one effect is constant across the declared <code>partitions</code>. |
@@ -236,6 +244,7 @@ Source-target mechanism discrepancy diagnostic.
 | Name | Signature | Purpose |
 | --- | --- | --- |
 | <a href="../../python/antecedent/mechanism_discrepancy.html#diagnose_mechanism_discrepancy"><code>diagnose_mechanism_discrepancy</code></a> | <code>(*, source, target, protocol=None, compare_intercept=True, alpha=0.05, power=0.8, dependence='independent', ...)</code> | Test whether the mechanism of one node differs between a source and a target population. |
+| <a href="../../python/antecedent/mechanism_discrepancy.html#prepare"><code>prepare</code></a> | <code>(*, source, target, protocol=None, compare_intercept=True, alpha=0.05, power=0.8, dependence='independent', ...)</code> | Summarize both populations once without running the discrepancy test. |
 | <a href="../../python/antecedent/mechanism_discrepancy.html#CoefficientDiscrepancy"><code>CoefficientDiscrepancy</code></a> | <code>(name: str, source: float, target: float, difference: float, standard_error: float, z: float, p_value: float, ...)</code> | One compared coefficient. |
 | <a href="../../python/antecedent/mechanism_discrepancy.html#MeasurementProtocol"><code>MeasurementProtocol</code></a> | <code>(node: str, node_unit: str, parents: tuple[tuple[str, str], ...], protocol_id: str)</code> | What was measured and how: the comparability contract of one population. |
 | <a href="../../python/antecedent/mechanism_discrepancy.html#MechanismDiscrepancyRefusal"><code>MechanismDiscrepancyRefusal</code></a> |  | A mechanism discrepancy refusal carrying the structured Rust fields. |
@@ -243,6 +252,7 @@ Source-target mechanism discrepancy diagnostic.
 | <a href="../../python/antecedent/mechanism_discrepancy.html#PopulationFit"><code>PopulationFit</code></a> | <code>(label: str, n: int, residual_df: int, residual_variance: float, coefficients: tuple[float, ...], ...)</code> | One population's OLS fit; coefficients run intercept first, then parents by name. |
 | <a href="../../python/antecedent/mechanism_discrepancy.html#Sample"><code>Sample</code></a> | <code>(label, outcome=None, parents=None, unit_ids=None, statistics=None, protocol=None, *, measurement=UNSET)</code> | One population: raw columns (<code>outcome</code> and <code>parents</code>) or summary <code>statistics</code>. |
 | <a href="../../python/antecedent/mechanism_discrepancy.html#SufficientStatistics"><code>SufficientStatistics</code></a> | <code>(n: int, xtx: tuple[float, ...], xty: tuple[float, ...], yty: float)</code> | One population's sufficient statistics: all the Wald test needs from the rows. |
+| <a href="../../python/antecedent/mechanism_discrepancy.html#PreparedDiscrepancy"><code>PreparedDiscrepancy</code></a> | <code>()</code> | Retained population summaries and checked unit separation. |
 
 ### `antecedent.scenario_invariance`
 

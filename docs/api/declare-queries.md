@@ -44,7 +44,7 @@ The names you reach for first, in the order you use them. A name is written as y
 
 ## Every public name
 
-213 names in 16 modules, functions before classes, in the order each module exports them. Each name links to its full entry in the generated API reference.
+223 names in 16 modules, functions before classes, in the order each module exports them. Each name links to its full entry in the generated API reference.
 
 - [`antecedent`](#antecedent)
 - [`antecedent.query`](#antecedentquery): Typed causal queries for the Python facade.
@@ -216,6 +216,7 @@ Categorical treatments: ordered and unordered regimes with a declared reference.
 
 | Name | Signature | Purpose |
 | --- | --- | --- |
+| <a href="../../python/antecedent/categorical_treatment.html#prepare"><code>prepare</code></a> | <code>(outcome, levels, *, categories=None, ordered=False, reference=None, pairs=None, monotonicity=None, ...)</code> | Bind the inputs for repeated <code>categorical_effects</code> calls without running the estimator. |
 | <a href="../../python/antecedent/categorical_treatment.html#consume_categorical_effects"><code>consume_categorical_effects</code></a> | <code>(artifact, *, expected_identity=None, execution=None, retained_identity=None) -&gt; CategoricalEffects</code> | Recompute an exported categorical artifact and accept only an identical one. |
 | <a href="../../python/antecedent/categorical_treatment.html#categorical_effects"><code>categorical_effects</code></a> | <code>(outcome, levels, *, categories=None, ordered=False, reference=None, pairs=None, monotonicity=None, ...)</code> | Estimate the adjusted effect of every level of a categorical treatment. |
 | <a href="../../python/antecedent/categorical_treatment.html#CategoricalEffects"><code>CategoricalEffects</code></a> | <code>(reference: str, ordered: bool, level_order: tuple[str, ...], counts: Mapping[str, int], ...)</code> | The categorical fit: level and pairwise contrasts, multiplicity, tests and the artifact. |
@@ -241,6 +242,7 @@ Joint vector-treatment coefficients.
 
 | Name | Signature | Purpose |
 | --- | --- | --- |
+| <a href="../../python/antecedent/vector_treatment.html#prepare"><code>prepare</code></a> | <code>(outcome, treatments, *, adjust=None, contrasts=None, covariance='model_based', snapshot=None, ...)</code> | Bind the inputs for repeated <code>joint_effects</code> calls without running the estimator. |
 | <a href="../../python/antecedent/vector_treatment.html#consume_joint_effects"><code>consume_joint_effects</code></a> | <code>(artifact, *, expected_identity=None, execution=None, retained_identity=None) -&gt; JointEffects</code> | Recompute an exported joint-fit artifact and accept only an identical one. |
 | <a href="../../python/antecedent/vector_treatment.html#joint_effects"><code>joint_effects</code></a> | <code>(outcome, treatments, *, adjust=None, contrasts=None, covariance='model_based', snapshot=None, ...)</code> | Estimate <code>treatments</code> jointly with one shared adjustment set and row snapshot. |
 | <a href="../../python/antecedent/vector_treatment.html#Coefficient"><code>Coefficient</code></a> | <code>(name: str, estimate: float, standard_error: float, z: float, p_value: float)</code> | One named treatment coefficient. |
@@ -258,6 +260,7 @@ Observational contrasts between levels of a multi-level treatment.
 
 | Name | Signature | Purpose |
 | --- | --- | --- |
+| <a href="../../python/antecedent/multi_level_treatment.html#prepare"><code>prepare</code></a> | <code>(outcome, treatment, *, active, control, target, levels=None, adjust=None, folds=None, execution=None)</code> | Bind the inputs for repeated <code>multi_level_effect</code> calls without running the estimator. |
 | <a href="../../python/antecedent/multi_level_treatment.html#multi_level_effect"><code>multi_level_effect</code></a> | <code>(outcome, treatment, *, active, control, target, levels=None, adjust=None, folds=None, execution=None)</code> | Estimate <code>E[Y(active)] - E[Y(control)]</code> for a multi-level observational treatment. |
 | <a href="../../python/antecedent/multi_level_treatment.html#LevelMean"><code>LevelMean</code></a> | <code>(level: float, mean: float, se: float, propensity_min: float, propensity_max: float)</code> | The standardized mean outcome <code>E[Y(level)]</code> over the full population. |
 | <a href="../../python/antecedent/multi_level_treatment.html#LevelRows"><code>LevelRows</code></a> | <code>(level: float, rows: int)</code> | Complete-case rows observed at one treatment level. |
@@ -270,6 +273,8 @@ Dose-grid functional row: a named functional of a randomized-dose response curve
 
 | Name | Signature | Purpose |
 | --- | --- | --- |
+| <a href="../../python/antecedent/dose_grid.html#prepare_quadratic"><code>prepare_quadratic</code></a> | <code>(dose, outcome, *, bandwidth, bandwidth_range, functional='level', grid=None, contrast=None, ...)</code> | Bind the inputs for repeated <code>quadratic_dose_functional</code> calls without running the estimator. |
+| <a href="../../python/antecedent/dose_grid.html#prepare"><code>prepare</code></a> | <code>(dose, outcome, *, bandwidth, bandwidth_range, functional='level', grid=None, contrast=None, ...)</code> | Bind the inputs for repeated <code>dose_functional</code> calls without running the estimator. |
 | <a href="../../python/antecedent/dose_grid.html#consume_dose_grid_artifact"><code>consume_dose_grid_artifact</code></a> | <code>(artifact, *, max_rows=None, max_grid=None, execution=None, retained_identity=None) -&gt; DoseFunctionalResult</code> | Recompute an exported dose-grid artifact and accept only an identical one. |
 | <a href="../../python/antecedent/dose_grid.html#consume_dose_grid_posterior_artifact"><code>consume_dose_grid_posterior_artifact</code></a> | <code>(artifact, *, max_rows=None, max_grid=None, execution=None, retained_identity=None) -&gt; DoseGridPosteriorResult</code> | Recompute an exported dose-grid posterior and accept only an identical one. |
 | <a href="../../python/antecedent/dose_grid.html#dose_functional"><code>dose_functional</code></a> | <code>(dose, outcome, *, bandwidth, bandwidth_range, functional='level', grid=None, contrast=None, ...)</code> | Estimate a randomized-dose smoother functional. |
@@ -293,6 +298,7 @@ Nonlinear continuous-mediator mediation: natural direct, indirect and total effe
 
 | Name | Signature | Purpose |
 | --- | --- | --- |
+| <a href="../../python/antecedent/nonlinear_mediation.html#prepare"><code>prepare</code></a> | <code>(treatment, mediator, outcome, covariates=None, *, premises, estimand=MediationEstimand.NATURAL_EFFECTS, ...)</code> | Bind the inputs for repeated <code>mediation_effects</code> calls without running the estimator. |
 | <a href="../../python/antecedent/nonlinear_mediation.html#consume_mediation_artifact"><code>consume_mediation_artifact</code></a> | <code>(artifact, *, expected_identity=None, treatment=None, mediator=None, outcome=None, covariates=None, ...)</code> | Re-estimate an exported mediation artifact and accept only an identical one. |
 | <a href="../../python/antecedent/nonlinear_mediation.html#mediation_effects"><code>mediation_effects</code></a> | <code>(treatment, mediator, outcome, covariates=None, *, premises, estimand=MediationEstimand.NATURAL_EFFECTS, ...)</code> | Estimate the natural direct, indirect and total effects through a continuous mediator. |
 | <a href="../../python/antecedent/nonlinear_mediation.html#MediationBootstrap"><code>MediationBootstrap</code></a> | <code>(seed: int, replicates_requested: int, replicates_succeeded: int, replicate_ids: tuple[int, ...], ...)</code> | The bootstrap record: seed, replicate ids and the interval method. |
@@ -312,6 +318,7 @@ Latent-class (finite mixture) regime effects.
 
 | Name | Signature | Purpose |
 | --- | --- | --- |
+| <a href="../../python/antecedent/latent_class.html#prepare"><code>prepare</code></a> | <code>(outcome, treatment, covariates=None, *, classes, within_class_randomization=False, seed=0, ...)</code> | Bind the inputs for repeated <code>latent_class_effects</code> calls without running the estimator. |
 | <a href="../../python/antecedent/latent_class.html#consume_latent_class_artifact"><code>consume_latent_class_artifact</code></a> | <code>(artifact, *, expected_identity=None, outcome=None, treatment=None, covariates=None, execution=None, ...)</code> | Refit an exported latent-class artifact and accept only an identical one. |
 | <a href="../../python/antecedent/latent_class.html#latent_class_effects"><code>latent_class_effects</code></a> | <code>(outcome, treatment, covariates=None, *, classes, within_class_randomization=False, seed=0, ...)</code> | Fit a <code>classes</code>-component mixture of Gaussian linear outcome models and report effects. |
 | <a href="../../python/antecedent/latent_class.html#LatentClass"><code>LatentClass</code></a> | <code>(index: int, raw_index: int, weight: float, weight_se: float &#124; None, intercept: float, effect: float, ...)</code> | One class, in canonical order (ascending effect). |
@@ -366,6 +373,7 @@ Observational survival effects at a declared horizon.
 
 | Name | Signature | Purpose |
 | --- | --- | --- |
+| <a href="../../python/antecedent/observational_survival.html#prepare"><code>prepare</code></a> | <code>(duration, event, treatment, *, active, control, horizon=None, censoring=None, adjust=None, folds=None, ...)</code> | Bind the inputs for repeated <code>survival_effect</code> calls without running the estimator. |
 | <a href="../../python/antecedent/observational_survival.html#survival_effect"><code>survival_effect</code></a> | <code>(duration, event, treatment, *, active, control, horizon=None, censoring=None, adjust=None, folds=None, ...)</code> | Estimate survival probability and restricted mean survival time differences. |
 | <a href="../../python/antecedent/observational_survival.html#ArmSurvival"><code>ArmSurvival</code></a> | <code>(level: float, survival: float, survival_se: float, rmst: float, rmst_se: float, rows: int, events: int, ...)</code> | One arm's standardized survival summaries at the horizon. |
 | <a href="../../python/antecedent/observational_survival.html#ObservationalSurvivalEffect"><code>ObservationalSurvivalEffect</code></a> | <code>(horizon: float, censoring: str, estimands: tuple[str, ...], assumptions: tuple[str, ...], active: ArmSurvival, ...)</code> | Survival effects of an observational treatment at a declared horizon. |
@@ -377,10 +385,12 @@ Observational policy value under a declared treatment support.
 
 | Name | Signature | Purpose |
 | --- | --- | --- |
+| <a href="../../python/antecedent/observational_policy.html#prepare"><code>prepare</code></a> | <code>(operation: Callable[_Args, _Result], /, *args: _Args.args, **kwargs: _Args.kwargs) -&gt; PreparedPolicy[_Result]</code> | Compile policy_value or compile_policy_subsampling with its usual arguments. |
 | <a href="../../python/antecedent/observational_policy.html#compile_policy_subsampling"><code>compile_policy_subsampling</code></a> | <code>(outcome, treatment, *, support, objective, adjust, graph, treatment_name, outcome_name, information, ...)</code> | Compile and run full-refit subsampling of a graph-checked cross-fitted policy learner. |
 | <a href="../../python/antecedent/observational_policy.html#consume_compiled_observational_policy"><code>consume_compiled_observational_policy</code></a> | <code>(artifact, *, expected_identity=None, execution=None, retained_identity=None) -&gt; ObservationalPolicyValue</code> | Independently recompile and re-estimate a sealed policy value. |
 | <a href="../../python/antecedent/observational_policy.html#consume_policy_subsampling"><code>consume_policy_subsampling</code></a> | <code>(artifact, *, expected_identity, execution=None, retained_identity=None) -&gt; CrossFittedPolicyValueCandidate</code> | Independently recompile and rerun a sealed policy subsampling schedule. |
 | <a href="../../python/antecedent/observational_policy.html#policy_value"><code>policy_value</code></a> | <code>(outcome, treatment, *, support=None, objective=None, evaluation=None, policy_actions=None, policy_origin=None, ...)</code> | Estimate the value of a treatment policy from observational data. |
+| <a href="../../python/antecedent/observational_policy.html#PreparedPolicy"><code>PreparedPolicy</code></a> | <code>()</code> | Policy inputs, graph checks and split seed bound before nuisance fitting. |
 | <a href="../../python/antecedent/observational_policy.html#ActionValue"><code>ActionValue</code></a> | <code>(level: float, value: float, se: float, policy_share: float, propensity_min: float, rows: int)</code> | The value of one action given to everyone, on the scored rows. |
 | <a href="../../python/antecedent/observational_policy.html#CrossFittedPolicyValueCandidate"><code>CrossFittedPolicyValueCandidate</code></a> | <code>(value: ObservationalPolicyValue, lower: float, upper: float, level: float, calibration: str, ...)</code> | A full-refit subsampling interval for a graph-checked cross-fitted policy learner. |
 | <a href="../../python/antecedent/observational_policy.html#ObservationalPolicyValue"><code>ObservationalPolicyValue</code></a> | <code>(evaluation: str, estimand: str, assumptions: tuple[str, ...], objective: str, support: tuple[float, ...], ...)</code> | The value of a policy with the evidence needed to read it. |

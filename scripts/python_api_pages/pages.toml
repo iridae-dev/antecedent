@@ -29,7 +29,7 @@ slug = "declare-structure"
 title = "Declare structure"
 scope = "state, learn, review and falsify the causal graph."
 modules = ["graph", "accepted_graph", "discovery", "discovery_validation", "selective_discovery", "graph_falsification", "rpcmci_portable", "graph_imputation_decision"]
-root = ["AcceptedGraph", "Dag", "Cpdag", "Pag", "Admg", "TemporalDag"]
+root = ["AcceptedGraph", "Dag", "Cpdag", "Pag", "Admg", "TemporalDag", "Discover"]
 featured = [
   "antecedent.Dag",
   "antecedent.Admg",
@@ -80,7 +80,7 @@ allowed_missing = 0
 slug = "configure"
 title = "Choose inference, estimators and execution"
 scope = "say how an analysis runs, with inference, estimators, learners, priors and execution limits."
-modules = ["inference", "estimators", "ids", "learners", "execution", "execution_attempt", "priors", "design_models", "external_learners"]
+modules = ["inference", "estimators", "ids", "learners", "relational_learner", "execution", "execution_attempt", "priors", "posterior_point", "design_models", "external_learners"]
 root = ["Execution", "Checkpoint", "CheckpointRefusal", "ResourceLimits", "TemporalMaterializationLimits", "RandomizationTestLimits", "CachePolicy", "CancellationToken", "Frequentist", "Bayesian", "ClassPrior", "UnitKey", "Identifier", "Estimator", "Latency", "Refute"]
 featured = [
   "antecedent.Frequentist",
@@ -107,7 +107,7 @@ slug = "prepare-and-analyze"
 title = "Prepare and analyze"
 scope = "run an analysis with prepare, estimate, rebind and reconfigure, plus preflight checks and async entry points."
 modules = ["prepared", "identify", "estimation", "handoff", "aio", "preflight"]
-root = ["analyze", "prepare", "identify", "estimate", "rebind", "reconfigure", "PreparedAnalysis", "Identification", "build_flavor"]
+root = ["analyze", "prepare", "identify", "estimate", "rebind", "reconfigure", "PreparedAnalysis", "Identification", "build_flavor", "Estimate"]
 featured = [
   "antecedent.analyze",
   "antecedent.prepare",
@@ -185,6 +185,7 @@ slug = "decide"
 title = "Decide"
 scope = "turn results into a choice with contracts, robust decisions, learned trade-offs and decisions from specific sources."
 modules = ["decision", "decision_evidence", "decision_robust", "decision_learning", "decision_reliability", "choice_inference", "scenario_decision", "sensitivity_decision", "mixed_decision", "cohort_decision", "cyclic_decisions", "intervention_schedule_decision", "bridge_transport_decision", "inverse", "inverse_query", "inverse_sources"]
+root = ["Decide"]
 featured = [
   "decision.Contract",
   "decision.Action",
@@ -390,6 +391,7 @@ slug = "composition"
 title = "Compose and propagate"
 scope = "combine sources into one decision with bundles, verification, joint laws, propagation and mechanism revision."
 modules = ["declared_law", "law_plan", "composition", "composition_bundle", "composition_verification", "joint_distribution", "joint_law_propagation", "propagation_chain", "horizon_composition", "discretized_composition", "mechanism_composition", "provider_law", "provider_composition", "mechanism_revision", "joint_panel", "program_claims", "external"]
+root = ["Forecast", "Reconcile"]
 featured = [
   "composition.check_composition",
   "composition.CompositionReceipt",

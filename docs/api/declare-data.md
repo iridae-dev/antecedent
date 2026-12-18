@@ -53,7 +53,7 @@ The names you reach for first, in the order you use them. A name is written as y
 
 ## Every public name
 
-92 names in 9 modules, functions before classes, in the order each module exports them. Each name links to its full entry in the generated API reference.
+94 names in 9 modules, functions before classes, in the order each module exports them. Each name links to its full entry in the generated API reference.
 
 - [`antecedent`](#antecedent)
 - [`antecedent.data`](#antecedentdata): Owned immutable data constructors and explicit conversion probes.
@@ -132,6 +132,7 @@ Declared handling of missing values.
 | --- | --- | --- |
 | <a href="../../python/antecedent/missing.html#coerce_missing"><code>coerce_missing</code></a> | <code>(value: Any) -&gt; MissingPolicy &#124; None</code> | The <code>MissingPolicy</code> named by <code>value</code>; <code>None</code> stays <code>None</code>. |
 | <a href="../../python/antecedent/missing.html#multiple_imputation_with_graph_selection"><code>multiple_imputation_with_graph_selection</code></a> | <code>(data, *, treatment, outcome, imputations=20, iterations=10, model='chained_equations', n_draws=1000, ...)</code> | Multiple imputation of a Bayesian average effect with graph selection re-run per table. |
+| <a href="../../python/antecedent/missing.html#prepare"><code>prepare</code></a> | <code>(*args: Any, **kwargs: Any) -&gt; PreparedGraphSelection &#124; PreparedGraphImputation</code> | Bind the bounded program with graph_support or name the selection operation. |
 | <a href="../../python/antecedent/missing.html#consume_compiled_graph_imputation"><code>consume_compiled_graph_imputation</code></a> | <code>(data, *, program, source, receipt, execution=None, retained_identity=None) -&gt; CompiledGraphImputationResult</code> | Recompile and replay original bytes against separately retained expected identities. |
 | <a href="../../python/antecedent/missing.html#GraphSelectionImputationRefusal"><code>GraphSelectionImputationRefusal</code></a> |  | A refusal of the imputation with graph selection re-run on every completed table. |
 | <a href="../../python/antecedent/missing.html#GraphSelectionImputationResult"><code>GraphSelectionImputationResult</code></a> | <code>(effect: float, posterior_sd: float, imputations: int, points: tuple[float, ...], within: float, between: float, ...)</code> | The pooled answer of <code>multiple_imputation_with_graph_selection</code>. |
@@ -140,6 +141,7 @@ Declared handling of missing values.
 | <a href="../../python/antecedent/missing.html#CompiledGraphImputationArtifact"><code>CompiledGraphImputationArtifact</code></a> | <code>(data: bytes, program: bytes, source: bytes, receipt: bytes)</code> | Original-source bytes and separately retained program, source and receipt identities. |
 | <a href="../../python/antecedent/missing.html#CompiledGraphImputationResult"><code>CompiledGraphImputationResult</code></a> | <code>(mean: float, diagnostic_sd: float, receipt: bytes, unidentified_by_table: tuple[float, ...])</code> | Model-conditional diagnostics; the mean and SD alone carry no interval or coverage claim. |
 | <a href="../../python/antecedent/missing.html#PreparedGraphImputation"><code>PreparedGraphImputation</code></a> | <code>(data, *, treatment, outcome, graph_support, domains, imputations=8, iterations=10, n_draws=500, prior_scale=1.0, ...)</code> | Retained program with an explicitly declared graph support over two to four variables. |
+| <a href="../../python/antecedent/missing.html#PreparedGraphSelection"><code>PreparedGraphSelection</code></a> | <code>()</code> | A retained imputer. |
 | <a href="../../python/antecedent/missing.html#MissingPolicyName"><code>MissingPolicyName</code></a> | <code>= Literal['error', 'complete_case', 'inverse_probability', 'balanced_panel', 'available_case', ...</code> | The policy names a route can be asked for. |
 
 ### `antecedent.population`

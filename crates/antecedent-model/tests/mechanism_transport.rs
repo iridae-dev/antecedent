@@ -322,6 +322,6 @@ fn a_transported_law_describes_the_target_and_transports_on_from_it() {
     .expect("a law transported to B transports on to C");
     assert_eq!(second.transported_variables(), vec!["y"]);
     assert!(second.model().spec().mechanisms.iter().all(|m| m.context.population == "third"));
-    // The outcome mechanism was fitted in the source and its slope is unchanged.
+    // The carried outcome mechanism entered the second transport as a mechanism of B.
     assert_eq!(second.dispositions()[1].fitted_population, "target");
 }

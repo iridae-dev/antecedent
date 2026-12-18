@@ -168,6 +168,7 @@ def _law_plan(output: Forecast | Reconcile | Decide) -> LawPlan:
 
 @wraps(_study)
 def prepare(*args: Any, **kwargs: Any) -> Any:
+    """Prepare a declaration, or a data set with a graph and a query, for analysis."""
     if len(args) == 1 and "query" not in kwargs:
         declaration = args[0]
         if isinstance(declaration, Decide):

@@ -51,6 +51,8 @@ def _decode(annotation: Any, value: Any) -> Any:
 
 @dataclass(frozen=True, slots=True)
 class McEstimate(ReportRecord):
+    """A Monte Carlo estimate with its standard error, effective sample size and draw count."""
+
     value: float
     standard_error: float
     effective_sample_size: float
@@ -60,6 +62,8 @@ class McEstimate(ReportRecord):
 
 @dataclass(frozen=True, slots=True)
 class FunctionalEstimate(ReportRecord):
+    """The Monte Carlo estimate of one named functional of a decision's outcome."""
+
     functional: str | Mapping[str, Any]
     estimate: McEstimate
 
@@ -135,6 +139,8 @@ class SelectionAssessment(ReportRecord):
 
 @dataclass(frozen=True, slots=True)
 class WinnersCurseBound(ReportRecord):
+    """The bound on how much choosing the best of many candidates inflates its in-sample value."""
+
     n_considered: int
     n_supplied: int
     padded_candidates: int

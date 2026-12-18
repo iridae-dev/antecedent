@@ -53,8 +53,9 @@ The names you reach for first, in the order you use them. A name is written as y
 
 ## Every public name
 
-395 names in 17 modules, functions before classes, in the order each module exports them. Each name links to its full entry in the generated API reference.
+414 names in 18 modules, functions before classes, in the order each module exports them. Each name links to its full entry in the generated API reference.
 
+- [`antecedent`](#antecedent)
 - [`antecedent.declared_law`](#antecedentdeclared_law): A declared Gaussian law and the compiled consumers that take one.
 - [`antecedent.law_plan`](#antecedentlaw_plan): Compile, run and replay a graph of declared-law operations.
 - [`antecedent.composition`](#antecedentcomposition): The composition boundary: what a decision input carries and what may be combined.
@@ -73,6 +74,13 @@ The names you reach for first, in the order you use them. A name is written as y
 - [`antecedent.program_claims`](#antecedentprogram_claims): Bind claims to the identified program and request they answer.
 - [`antecedent.external`](#antecedentexternal): Bind a foreign scientific result to an identified causal contract.
 
+### `antecedent`
+
+| Name | Signature | Purpose |
+| --- | --- | --- |
+| <a href="../../python/antecedent.html#Forecast"><code>Forecast</code></a> | <code>(declaration: NowcastDeclaration, name: str &#124; None = None)</code> | Produce a predictive law from a nowcast declaration. |
+| <a href="../../python/antecedent.html#Reconcile"><code>Reconcile</code></a> | <code>(source: Forecast &#124; Reconcile, plan: ReconciliationPlan, name: str &#124; None = None)</code> | Constrain a prediction using a declared aggregation structure. |
+
 ### `antecedent.declared_law`
 
 A declared Gaussian law and the compiled consumers that take one.
@@ -90,6 +98,7 @@ Compile, run and replay a graph of declared-law operations.
 | <a href="../../python/antecedent/law_plan.html#consume_law_plan_artifact"><code>consume_law_plan_artifact</code></a> | <code>(artifact, expected_identity=None, *, execution=None, retained_identity=None) -&gt; LawPlanResult</code> | Replay the graph and verify its node commitments and any independently retained identity. |
 | <a href="../../python/antecedent/law_plan.html#DecideNode"><code>DecideNode</code></a> | <code>(id: str, inputs: Sequence[str], contract: Contract, laws: Sequence[Sequence[ScientificQuantity]], ...)</code> | Score a decision contract against the named input laws. |
 | <a href="../../python/antecedent/law_plan.html#LawPlan"><code>LawPlan</code></a> | <code>(nodes: Sequence[NowcastNode &#124; ReconcileNode &#124; DecideNode], output: str)</code> | An ordered graph with node IDs for the inputs and the final output. |
+| <a href="../../python/antecedent/law_plan.html#PreparedLawPlan"><code>PreparedLawPlan</code></a> | <code>()</code> | A retained checked graph. |
 | <a href="../../python/antecedent/law_plan.html#LawPlanNodeResult"><code>LawPlanNodeResult</code></a> | <code>(id: str, unit: str, names: tuple[str, ...], identity: str, content_digest: str, mean: np.ndarray &#124; None, ...)</code> | A named law and its values in column order. |
 | <a href="../../python/antecedent/law_plan.html#LawPlanResult"><code>LawPlanResult</code></a> | <code>(identity: str, nodes: tuple[LawPlanNodeResult, ...], output_id: str)</code> | The node laws and the compiled graph identity. |
 | <a href="../../python/antecedent/law_plan.html#NowcastNode"><code>NowcastNode</code></a> | <code>(id: str, declaration: NowcastDeclaration)</code> | Produce the joint predictive law of the declared nowcast targets. |
@@ -104,8 +113,10 @@ The composition boundary: what a decision input carries and what may be combined
 | <a href="../../python/antecedent/composition.html#check_atom_combination"><code>check_atom_combination</code></a> | <code>(atoms: Sequence[StructuralAtom], combination: AtomCombination = 'report_each') -&gt; AtomPlan</code> | Check that structural <code>atoms</code> may be combined as requested. |
 | <a href="../../python/antecedent/composition.html#check_composition"><code>check_composition</code></a> | <code>(inputs: Sequence[DecisionInput], relations: Sequence[PairRelation], operation: Operation &#124; None = None)</code> | Check that <code>inputs</code> may be combined under the declared <code>operation</code>. |
 | <a href="../../python/antecedent/composition.html#check_paired_draws"><code>check_paired_draws</code></a> | <code>(inputs: Sequence[DecisionInput], relations: Sequence[PairRelation]) -&gt; CompositionReceipt</code> | Check that the draws of <code>inputs</code> may be paired row by row. |
+| <a href="../../python/antecedent/composition.html#prepare_distribution_functional"><code>prepare_distribution_functional</code></a> | <code>(contract, action_id, functional, source, *, execution=None) -&gt; PreparedComposition[FunctionalValue]</code> | Bind a supplied distribution through the checked support and provenance boundary. |
 | <a href="../../python/antecedent/composition.html#evaluate_functional"><code>evaluate_functional</code></a> | <code>(contract, action_id, functional, source, *, weakest_support='supported', execution=None) -&gt; FunctionalValue</code> | One functional of one action's utility from one input, under <code>execution</code>. |
 | <a href="../../python/antecedent/composition.html#evaluate_with_support"><code>evaluate_with_support</code></a> | <code>(contract, inputs, policy=None, *, execution=None) -&gt; SupportedDecision</code> | Evaluate <code>contract</code> over <code>inputs</code>, deciding support per action. |
+| <a href="../../python/antecedent/composition.html#prepare"><code>prepare</code></a> | <code>(operation: Callable[_Args, Outcome[_Result]], /, *args: _Args.args, **kwargs: _Args.kwargs)</code> | Bind evaluate_with_support or evaluate_functional before scoring any action. |
 | <a href="../../python/antecedent/composition.html#ActionDisposition"><code>ActionDisposition</code></a> | <code>(id: str, status: Literal['evaluated', 'unsupported', 'unevaluated'], input_id: str &#124; None, ...)</code> | What became of one action. |
 | <a href="../../python/antecedent/composition.html#AtomPlan"><code>AtomPlan</code></a> | <code>(kind: Literal['report_each', 'worst_case', 'weighted'], weights: tuple[tuple[str, float], ...] = ())</code> | A permitted way to combine structural atoms. |
 | <a href="../../python/antecedent/composition.html#CompositionReceipt"><code>CompositionReceipt</code></a> | <code>(operation: Operation, independence_assumed: bool, routes: tuple[str, ...], shared_evidence: tuple[str, ...])</code> | What a passed composition check records. |
@@ -119,6 +130,7 @@ The composition boundary: what a decision input carries and what may be combined
 | <a href="../../python/antecedent/composition.html#FunctionalValue"><code>FunctionalValue</code></a> | <code>(value: float, standard_error: float &#124; None, source_mode: str, source_evidence: tuple[Any, ...] = ())</code> | One functional's value; a mean-source value has no standard error. |
 | <a href="../../python/antecedent/composition.html#InputProvenance"><code>InputProvenance</code></a> | <code>(provider_kind: ProviderKind, trust: str, receipt: Mapping[str, Any] &#124; None, calibration: str, ...)</code> | Who produced an input, as established by evidence and not by a label. |
 | <a href="../../python/antecedent/composition.html#PairRelation"><code>PairRelation</code></a> | <code>(left: str, right: str, relation: EvidenceRelation, route: DependenceRoute &#124; None = None)</code> | The declared relation between two inputs, with an optional dependence route. |
+| <a href="../../python/antecedent/composition.html#PreparedComposition"><code>PreparedComposition</code></a> | <code>()</code> | A fixed contract and inputs. |
 | <a href="../../python/antecedent/composition.html#StructuralAtom"><code>StructuralAtom</code></a> | <code>(id: str, probability: float &#124; None = None)</code> | One alternative structure, with its declared probability if it has one. |
 | <a href="../../python/antecedent/composition.html#SupportPolicy"><code>SupportPolicy</code></a> | <code>(unsupported: Literal['compare_supported', 'require_all'] = 'compare_supported', ...)</code> | What to do with actions that cannot be evaluated. |
 | <a href="../../python/antecedent/composition.html#SupportRefusal"><code>SupportRefusal</code></a> |  | Actions that cannot be compared on their sources. |
@@ -137,6 +149,7 @@ Portable composed result: build, export and independently consume a bundle.
 
 | Name | Signature | Purpose |
 | --- | --- | --- |
+| <a href="../../python/antecedent/composition_bundle.html#prepare"><code>prepare</code></a> | <code>(operation: Callable[_Args, Any], /, *args: _Args.args, **kwargs: _Args.kwargs)</code> | Prepare a bundle compiler with its usual arguments. |
 | <a href="../../python/antecedent/composition_bundle.html#compile_chain_bundle_recomputation"><code>compile_chain_bundle_recomputation</code></a> | <code>(bundle: Bundle, terminal: str, *, chain: PropagationChain &#124; None = None, execution: Execution &#124; None = None)</code> | Compile a fully embedded bundle with its propagation-chain terminal into one program. |
 | <a href="../../python/antecedent/composition_bundle.html#compile_decision_bundle_recomputation"><code>compile_decision_bundle_recomputation</code></a> | <code>(bundle, terminal, *, contract, source, carrier='predictive') -&gt; CompiledBundleRecomputation</code> | Compile a bundle whose terminal decision result is rescored live on its source law. |
 | <a href="../../python/antecedent/composition_bundle.html#compile_cohort_decision_bundle_recomputation"><code>compile_cohort_decision_bundle_recomputation</code></a> | <code>(bundle: Bundle, terminal: str) -&gt; CompiledBundleRecomputation</code> | Compile an affine decision from its embedded cohort source and contract. |
@@ -156,6 +169,7 @@ Portable composed result: build, export and independently consume a bundle.
 | <a href="../../python/antecedent/composition_bundle.html#describe_artifact"><code>describe_artifact</code></a> | <code>(kind: NodeKind &#124; Literal['auto'], data: object) -&gt; ArtifactDescription</code> | Decode one artifact on its own and report its identity and published facts. |
 | <a href="../../python/antecedent/composition_bundle.html#detect_kind"><code>detect_kind</code></a> | <code>(data: object) -&gt; str &#124; None</code> | The node kind a container's artifact fills, or <code>None</code> when it is not one. |
 | <a href="../../python/antecedent/composition_bundle.html#mean_decision"><code>mean_decision</code></a> | <code>(contract: Contract, claim: object, *, artifact_id: str = 'point-only-decision') -&gt; bytes</code> | Build an embeddable affine decision over a source's means. |
+| <a href="../../python/antecedent/composition_bundle.html#PreparedSequentialBundle"><code>PreparedSequentialBundle</code></a> | <code>()</code> | Retained sequential bundle with evidence replay deferred to each run. |
 | <a href="../../python/antecedent/composition_bundle.html#ArtifactDescription"><code>ArtifactDescription</code></a> | <code>(kind: str, identity: str, facts: Mapping[str, str], values: Mapping[str, float])</code> | What an artifact's own consumer establishes about it, read from its bytes. |
 | <a href="../../python/antecedent/composition_bundle.html#Bundle"><code>Bundle</code></a> | <code>(native: _native.CompositionBundle)</code> | A sealed composed result: a bounded, versioned, BLAKE3-identified graph. |
 | <a href="../../python/antecedent/composition_bundle.html#BundleBuilder"><code>BundleBuilder</code></a> | <code>()</code> | Collects artifacts, references, dependency edges and evidence relationships. |
@@ -250,6 +264,11 @@ Typed, bounded aligned distribution artifacts.
 
 | Name | Signature | Purpose |
 | --- | --- | --- |
+| <a href="../../python/antecedent/joint_distribution.html#prepare_moments"><code>prepare_moments</code></a> | <code>(artifact, *, exceedance=None, execution=None) -&gt; PreparedDistributionSummary[tuple[float, ...]]</code> | Bind the means, covariance and product expectation of columns 0 and 1. |
+| <a href="../../python/antecedent/joint_distribution.html#prepare_loaded_moments"><code>prepare_loaded_moments</code></a> | <code>(data, *, expected_identity, retained_identity=None, execution=None)</code> | Bind moments after checking the caller's independent expectation and retained digest. |
+| <a href="../../python/antecedent/joint_distribution.html#prepare_exceedance"><code>prepare_exceedance</code></a> | <code>(artifact: JointDistributionArtifact, column: int, threshold: float, *, execution: Execution &#124; None = None)</code> | Bind a strict exceedance probability for an interventional predictive column. |
+| <a href="../../python/antecedent/joint_distribution.html#prepare_posterior_interval"><code>prepare_posterior_interval</code></a> | <code>(artifact: JointDistributionArtifact, column: int, mass: float, *, execution: Execution &#124; None = None)</code> | Bind an equal-tailed posterior draw diagnostic without a coverage claim. |
+| <a href="../../python/antecedent/joint_distribution.html#PreparedDistributionSummary"><code>PreparedDistributionSummary</code></a> | <code>()</code> | A fixed reading with publication rechecked on every run. |
 | <a href="../../python/antecedent/joint_distribution.html#DistributionIdentity"><code>DistributionIdentity</code></a> | <code>(semantic: DistributionMeaning, quantities: tuple[ScientificQuantity, ...], alignment: DrawAlignment, ...)</code> | The scientific and provenance identity that a producer and a consumer of draws agree on. |
 | <a href="../../python/antecedent/joint_distribution.html#JointDistributionArtifact"><code>JointDistributionArtifact</code></a> | <code>(identity, draws, *, weights=None, supported=None, calibration='not_measured', claimed_trust=None, trust=None)</code> | A finite table of draws whose columns carry typed scientific coordinates and an identity. |
 | <a href="../../python/antecedent/joint_distribution.html#QuantityCondition"><code>QuantityCondition</code></a> | <code>(variable_id: str, value_id: str)</code> | One conditioning event of a <code>ScientificQuantity</code>, bound by stable identities. |
@@ -263,6 +282,7 @@ Composition-aware uncertainty: propagate uncertain inputs under the dependence t
 
 | Name | Signature | Purpose |
 | --- | --- | --- |
+| <a href="../../python/antecedent/joint_law_propagation.html#prepare"><code>prepare</code></a> | <code>(operation: Callable[..., Any], /, *args: Any, execution: Execution &#124; None = None, **kwargs: Any) -&gt; PreparedPropagation</code> | Bind the same scientific arguments as a joint-law operation without sealing a claim. |
 | <a href="../../python/antecedent/joint_law_propagation.html#aligned_functional"><code>aligned_functional</code></a> | <code>(operation: str, x: PropagationDraws, y: PropagationDraws, functional: str, *, execution: Execution &#124; None = None)</code> | <code>E[g(X, Y)]</code> under the aligned joint law of two artifact columns. |
 | <a href="../../python/antecedent/joint_law_propagation.html#aligned_linear"><code>aligned_linear</code></a> | <code>(operation, coefficients, x, y, *, execution=None) -&gt; PropagationClaim</code> | Mean and variance of <code>a X + b Y</code> from two aligned artifact columns. |
 | <a href="../../python/antecedent/joint_law_propagation.html#aligned_linear_spread"><code>aligned_linear_spread</code></a> | <code>(operation, coefficients, x, y, *, execution=None) -&gt; PropagationClaim</code> | The variance (and covariance) of <code>a X + b Y</code> from aligned columns, as a spread. |
@@ -277,7 +297,7 @@ Composition-aware uncertainty: propagate uncertain inputs under the dependence t
 | <a href="../../python/antecedent/joint_law_propagation.html#mixture"><code>mixture</code></a> | <code>(components: Sequence[MixtureComponent], *, weights_declared: bool = True, execution: Execution &#124; None = None)</code> | Mean and variance of a finite mixture with known weights (law of total variance). |
 | <a href="../../python/antecedent/joint_law_propagation.html#mixture_exceedance"><code>mixture_exceedance</code></a> | <code>(components: Sequence[MixtureDraws], *, threshold: float, execution: Execution &#124; None = None) -&gt; PropagationClaim</code> | <code>P(X &gt; threshold)</code> of a known-weight mixture of draw sets (components never paired). |
 | <a href="../../python/antecedent/joint_law_propagation.html#spread"><code>spread</code></a> | <code>(operation: str, x: PropagationDraws, y: PropagationDraws, functional: str, *, execution: Execution &#124; None = None)</code> | The spread of <code>g(X, Y)</code> under the aligned joint law of two artifact columns. |
-| <a href="../../python/antecedent/joint_law_propagation.html#transported_spread"><code>transported_spread</code></a> | <code>(pieces, coefficients, covariance, *, dependence='covariance', covariance_id=None, execution=None)</code> | The spread of a transported claim from its pieces and their covariance. |
+| <a href="../../python/antecedent/joint_law_propagation.html#transported_spread"><code>transported_spread</code></a> | <code>(pieces, coefficients, covariance, *, dependence='covariance', covariance_id=None, execution=None) -&gt; PropagationClaim</code> | The spread of a transported claim from its pieces and their covariance. |
 | <a href="../../python/antecedent/joint_law_propagation.html#transported_spread_aligned"><code>transported_spread_aligned</code></a> | <code>(source_sampling, target_sampling, transport_functional, *, coefficients=(1.0, 1.0, 1.0), execution=None)</code> | The spread of a transported claim from the aligned draws of its three pieces. |
 | <a href="../../python/antecedent/joint_law_propagation.html#ComposedInterval"><code>ComposedInterval</code></a> | <code>(coordinate_id: str, record_id: str &#124; None, calibration: Mapping[str, Any], construction: str, ...)</code> | A composed interval annotated with the calibration of its composed coordinate. |
 | <a href="../../python/antecedent/joint_law_propagation.html#CoverageRecord"><code>CoverageRecord</code></a> | <code>(record_id: str, coordinate_id: str, construction: str, nominal_level: float, measured: bool)</code> | A coverage record the caller supplies for one composed coordinate and construction. |
@@ -290,6 +310,7 @@ Composition-aware uncertainty: propagate uncertain inputs under the dependence t
 | <a href="../../python/antecedent/joint_law_propagation.html#PropagationClaim"><code>PropagationClaim</code></a> | <code>(identity: str, operation: str, route: str, label: str, is_envelope: bool, alignment_id: str &#124; None, ...)</code> | A composed uncertain quantity: the supported route, the labelled values and the artifact. |
 | <a href="../../python/antecedent/joint_law_propagation.html#PropagationDraws"><code>PropagationDraws</code></a> | <code>(id: str, evidence_id: str, role: str, alignment: str, alignment_id: str &#124; None, values: np.ndarray)</code> | The draws of one uncertain input with the identities the rule reads. |
 | <a href="../../python/antecedent/joint_law_propagation.html#PropagationPlan"><code>PropagationPlan</code></a> | <code>(operation: str, route: str, alignment_id: str &#124; None, covariance_id: str &#124; None, ...)</code> | What a passed check of a composition recorded, before any number is formed. |
+| <a href="../../python/antecedent/joint_law_propagation.html#PreparedPropagation"><code>PreparedPropagation</code></a> | <code>()</code> | A retained propagation program. |
 
 ### `antecedent.propagation_chain`
 
@@ -344,6 +365,7 @@ Uncertainty carried through a chain of transformations.
 | <a href="../../python/antecedent/propagation_chain.html#RobustActionBound"><code>RobustActionBound</code></a> | <code>(id: str, utility_lower: float, utility_upper: float, constraints: tuple[RobustConstraintBound, ...], ...)</code> | Conservative expected-utility bounds and feasibility of one action. |
 | <a href="../../python/antecedent/propagation_chain.html#RobustConstraintBound"><code>RobustConstraintBound</code></a> | <code>(id: str, probability_lower: float, probability_upper: float, required: float)</code> | Probability bounds for one hard constraint under every admissible assumption. |
 | <a href="../../python/antecedent/propagation_chain.html#StageResult"><code>StageResult</code></a> | <code>(stage: str, status: str, invalidated_by: tuple[str, ...], values: Mapping[str, float &#124; int])</code> | The stored result of one stage. |
+| <a href="../../python/antecedent/propagation_chain.html#prepare"><code>prepare</code></a> | <code>= _FamilyPreparation(compile_chain_decision, compile_chain_robust_decision)</code> |  |
 
 ### `antecedent.horizon_composition`
 
@@ -519,6 +541,9 @@ Retained multichannel panel execution through the Rust causal compiler.
 | <a href="../../python/antecedent/joint_panel.html#consume_randomized_selection"><code>consume_randomized_selection</code></a> | <code>(artifact: bytes, *, execution: Execution &#124; None = None, retained_identity: str &#124; None = None) -&gt; dict[str, Any]</code> | Replay the original observational selection procedure without current authorization. |
 | <a href="../../python/antecedent/joint_panel.html#prepare"><code>prepare</code></a> | <code>(groups, *, channels, outcome, confounder, season, seasons, interval_ns, worlds, interactions, options, ...)</code> | Compile an explicitly declared panel through <code>Study.prepare_joint_panel</code>. |
 | <a href="../../python/antecedent/joint_panel.html#prepare_randomized_selection"><code>prepare_randomized_selection</code></a> | <code>(*, design, training, validation, policy, execution=None) -&gt; PreparedRandomizedProgramSelection</code> | Compile complete-program selection with known randomization and reserved data. |
+| <a href="../../python/antecedent/joint_panel.html#PanelNutsDiagnostics"><code>PanelNutsDiagnostics</code></a> | <code>(selected: bool, max_depth: int, chains: tuple[NutsChain, ...])</code> | Telemetry of a retry, including whether the fit retained its draws. |
+| <a href="../../python/antecedent/joint_panel.html#NutsChain"><code>NutsChain</code></a> | <code>(chain: int, warmup: NutsPhase, sampling: NutsPhase, energy_bfmi: float &#124; None)</code> | Separate warmup and sampling diagnostics for one zero-based chain. |
+| <a href="../../python/antecedent/joint_panel.html#NutsPhase"><code>NutsPhase</code></a> | <code>(transitions: int, divergences: int, u_turns: int, max_depth_hits: int, depth_limit_stops: int, ...)</code> | One warmup or sampling phase of a panel retry. |
 | <a href="../../python/antecedent/joint_panel.html#JointResponseLaw"><code>JointResponseLaw</code></a> | <code>(world_ids: tuple[int, ...], means: tuple[float, ...], covariance: tuple[tuple[float, ...], ...], ...)</code> | Joint means of every compiled world on one shared fit, with their full covariance. |
 | <a href="../../python/antecedent/joint_panel.html#PreparedJointResponse"><code>PreparedJointResponse</code></a> | <code>()</code> | Immutable worlds lowered from a prepared, identified static response. |
 | <a href="../../python/antecedent/joint_panel.html#HistoricalJointExperiment"><code>HistoricalJointExperiment</code></a> | <code>(posterior_weights: tuple[float, ...], dependency: str, grants_current_authority: bool)</code> | A joint update replayed from its retained inputs alone (never current authority). |

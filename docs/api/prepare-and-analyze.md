@@ -58,7 +58,7 @@ The names you reach for first, in the order you use them. A name is written as y
 | Name | Signature | Purpose |
 | --- | --- | --- |
 | <a href="../../python/antecedent.html#analyze"><code>antecedent.analyze</code></a> | <code>(data, *, query, graph=None, discovery=None, inference=None, execution=None, identifier=None, estimator=None, ...)</code> | Prepare and estimate a causal question in one call. |
-| <a href="../../python/antecedent.html#prepare"><code>antecedent.prepare</code></a> | <code>(data, *, query, graph=None, discovery=None, inference=None, execution=None, identifier=None, estimator=None, ...)</code> | Validate a causal question against data and a structure, and identify it, without fitting. |
+| <a href="../../python/antecedent.html#prepare"><code>antecedent.prepare</code></a> | <code>(*args: Any, **kwargs: Any) -&gt; Any</code> | Prepare a declaration, or a data set with a graph and a query, for analysis. |
 | <a href="../../python/antecedent.html#estimate"><code>antecedent.estimate</code></a> | <code>(study: Any) -&gt; Outcome[Any]</code> | Execute a prepared study and return its outcome. |
 | <a href="../../python/antecedent.html#rebind"><code>antecedent.rebind</code></a> | <code>(study: Any, *, data: Any) -&gt; Any</code> | Return a new prepared study on other observations, keeping every declaration. |
 | <a href="../../python/antecedent.html#reconfigure"><code>antecedent.reconfigure</code></a> | <code>(study: Any, **declarations: Any) -&gt; Any</code> | Return a new prepared study with changed declarations or execution, without executing it. |
@@ -71,7 +71,7 @@ The names you reach for first, in the order you use them. A name is written as y
 
 ## Every public name
 
-112 names in 7 modules, functions before classes, in the order each module exports them. Each name links to its full entry in the generated API reference.
+113 names in 7 modules, functions before classes, in the order each module exports them. Each name links to its full entry in the generated API reference.
 
 - [`antecedent`](#antecedent)
 - [`antecedent.prepared`](#antecedentprepared): Prepared studies and the prepare / estimate / rebind / reconfigure lifecycle.
@@ -86,7 +86,7 @@ The names you reach for first, in the order you use them. A name is written as y
 | Name | Signature | Purpose |
 | --- | --- | --- |
 | <a href="../../python/antecedent.html#analyze"><code>analyze</code></a> | <code>(data, *, query, graph=None, discovery=None, inference=None, execution=None, identifier=None, estimator=None, ...)</code> | Prepare and estimate a causal question in one call. |
-| <a href="../../python/antecedent.html#prepare"><code>prepare</code></a> | <code>(data, *, query, graph=None, discovery=None, inference=None, execution=None, identifier=None, estimator=None, ...)</code> | Validate a causal question against data and a structure, and identify it, without fitting. |
+| <a href="../../python/antecedent.html#prepare"><code>prepare</code></a> | <code>(*args: Any, **kwargs: Any) -&gt; Any</code> | Prepare a declaration, or a data set with a graph and a query, for analysis. |
 | <a href="../../python/antecedent.html#identify"><code>identify</code></a> | <code>(*, graph, query, names=None, identifier=None) -&gt; Identification</code> | Decide whether <code>query</code> is identified on <code>graph</code>, without data and without estimating. |
 | <a href="../../python/antecedent.html#estimate"><code>estimate</code></a> | <code>(study: Any) -&gt; Outcome[Any]</code> | Execute a prepared study and return its outcome. |
 | <a href="../../python/antecedent.html#rebind"><code>rebind</code></a> | <code>(study: Any, *, data: Any) -&gt; Any</code> | Return a new prepared study on other observations, keeping every declaration. |
@@ -94,6 +94,7 @@ The names you reach for first, in the order you use them. A name is written as y
 | <a href="../../python/antecedent.html#build_flavor"><code>build_flavor</code></a> | <code>() -&gt; str</code> | <code>"release"</code> or <code>"development"</code> (a development build runs <code>not_supported</code> routes). |
 | <a href="../../python/antecedent.html#PreparedAnalysis"><code>PreparedAnalysis</code></a> | <code>(execution: Execution, reuse: Reuse = ...)</code> | An immutable prepared study: a validated question, its owned data and its identification. |
 | <a href="../../python/antecedent.html#Identification"><code>Identification</code></a> | <code>(status: str, method: str, adjustment_set: Sequence[str], ...)</code> | Whether a causal query is identified on a structure, and how, before any data is seen. |
+| <a href="../../python/antecedent.html#Estimate"><code>Estimate</code></a> | <code>(data: Any, query: Any, graph: Any = None, **options: Any)</code> | Declare a causal estimate using an explicit graph and question. |
 
 ### `antecedent.prepared`
 

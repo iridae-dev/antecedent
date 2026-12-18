@@ -68,7 +68,7 @@ The names you reach for first, in the order you use them. A name is written as y
 
 ## Every public name
 
-135 names in 15 modules, functions before classes, in the order each module exports them. Each name links to its full entry in the generated API reference.
+136 names in 15 modules, functions before classes, in the order each module exports them. Each name links to its full entry in the generated API reference.
 
 - [`antecedent`](#antecedent)
 - [`antecedent.recalc`](#antecedentrecalc): Selective recalculation with a visible receipt.
@@ -208,6 +208,7 @@ One shared workflow for a retained native response and any number of attested me
 | <a href="../../python/antecedent/recalc_composite.html#CompositeRequest"><code>CompositeRequest</code></a> | <code>(native: StaticResponseRequest, native_program: ProgramBinding, externals: tuple[ExternalCallbackRequest, ...], ...)</code> | Request for the shared workflow of one native response and attested mean callbacks. |
 | <a href="../../python/antecedent/recalc_composite.html#CompositeResult"><code>CompositeResult</code></a> | <code>(plan: RecalcPlan, receipt: RecalcReceipt, decision: SupportedDecision)</code> | A composite recalculation: its plan, receipt and the supported decision. |
 | <a href="../../python/antecedent/recalc_composite.html#CompositeSession"><code>CompositeSession</code></a> | <code>(native: StaticResponseSession, request: StaticResponseRequest)</code> | Hold actual issued native state; plan and publish branches as one transaction. |
+| <a href="../../python/antecedent/recalc_composite.html#PreparedConditionalRanking"><code>PreparedConditionalRanking</code></a> | <code>()</code> | Reuse the policy, reading the actual selected action at each execution. |
 | <a href="../../python/antecedent/recalc_composite.html#ConditionalStudyPolicy"><code>ConditionalStudyPolicy</code></a> | <code>(policy_id: str, branches: Mapping[str, tuple[StructuralCandidate, ...]])</code> | Explicit action→study tables. |
 | <a href="../../python/antecedent/recalc_composite.html#ConditionalStudyRanking"><code>ConditionalStudyRanking</code></a> | <code>(identity: str, selected_action: str, entries: tuple[StructuralEntry, ...], source: Mapping[str, object], ...)</code> | Source-backed conditional point ranking, with no EVSI or joint-state inference. |
 | <a href="../../python/antecedent/recalc_composite.html#ConditionalStudyRankingRefusal"><code>ConditionalStudyRankingRefusal</code></a> | <code>(wire: Mapping[str, Any])</code> | A bounded policy, actual-source or independent projection refusal. |
