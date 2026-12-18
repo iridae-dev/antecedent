@@ -13,6 +13,9 @@ use crate::analysis::supplied_identity::{Declaration, Digest, SetOf, Wire};
 use crate::analysis::supplied_terminal::enter_family;
 use crate::planner::lowered::ProgramCell;
 
+/// Kind of the study-container node that holds the encoding.
+const FAMILY_KIND: &str = "learned-trial";
+
 /// The identity of the rows of a trial input: every column, treatment, membership and
 /// randomization value by its exact bits, and the declared sampling design.
 pub(super) fn input_identity(input: &TrialAipwInput) -> [u8; 32] {
@@ -71,7 +74,7 @@ impl LearnedTrialResult {
     /// # Errors
     /// Inconsistent claim or encoding failure.
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
-        self.wire.export()
+        crate::analysis::family_container::wrap(FAMILY_KIND, &self.wire.export()?)
     }
     /// Core compiler reasoning; structural premises and estimation assumptions are distinct.
     #[must_use]
@@ -82,6 +85,7 @@ impl LearnedTrialResult {
     /// # Errors
     /// Invalid artifact or score evidence.
     pub fn consume(bytes: &[u8]) -> Result<Self, IoError> {
+        let bytes = &crate::analysis::family_container::unwrap(bytes, FAMILY_KIND)?;
         let wire = LearnedTrialWire::consume(bytes)?;
         let identity = wire.identity()?;
         Ok(Self { wire, identity })

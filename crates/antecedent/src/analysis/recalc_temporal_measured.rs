@@ -14,6 +14,9 @@ use antecedent_io::temporal_recalc_artifact::{TemporalFunctionalWire, TemporalRe
 use antecedent_io_core::unit_calibration::{LEGACY_WIRE_STATUS, is_v1_wire_status};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
+
+/// Kind of the study-container node that holds the encoding.
+const FAMILY_KIND: &str = "measured-temporal";
 /// Optional caller byte bound of the original source inside a measured temporal artifact.
 /// The default states none: the source is admitted against the context's memory limit.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -264,7 +267,8 @@ impl CheckedMeasuredTemporal {
                 },
             }],
         )?;
-        let envelope = encode_report(&bytes, &report)?;
+        let envelope =
+            crate::analysis::family_container::wrap(FAMILY_KIND, &encode_report(&bytes, &report)?)?;
         Ok(Self { report, bytes: Arc::from(envelope), source: Arc::from(bytes) })
     }
     /// Consume by freshly reidentifying/refitting the original source and both arms,
@@ -287,7 +291,8 @@ impl CheckedMeasuredTemporal {
         ctx: &ExecutionContext,
         limits: MeasuredLimits,
     ) -> Result<Self, TemporalRunError> {
-        let wire = decode(bytes, expected)?;
+        let encoding = crate::analysis::family_container::unwrap(bytes, FAMILY_KIND)?;
+        let wire = decode(&encoding, expected)?;
         let bundle: CheckedSource = antecedent_io::from_cbor(&wire.source)?;
         if bundle.version != 1
             || bundle.required_features != ["checked_temporal_measured_source_v1"]
@@ -335,7 +340,7 @@ impl CheckedMeasuredTemporal {
     pub fn source_artifact(&self) -> &[u8] {
         &self.source
     }
-    /// Immutable canonical measured envelope; export performs no fits.
+    /// Immutable measured study container; export performs no fits.
     #[must_use]
     pub fn export(&self) -> &[u8] {
         &self.bytes

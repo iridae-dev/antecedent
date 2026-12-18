@@ -32,6 +32,9 @@ use antecedent_io::temporal_transport_artifact::{
     temporal_refusal,
 };
 
+/// Kind of the study-container node that holds the encoding.
+const FAMILY_KIND: &str = "temporal-transport";
+
 const TARGET_LAW_MISSING: &str =
     antecedent_core::reason_details::temporal_transport::TARGET_LAW_MISSING;
 const TARGET_LAW_MISMATCH: &str =
@@ -315,7 +318,9 @@ impl PreparedTemporalTransport {
     /// # Errors
     /// The premises do not encode.
     pub fn export(&self, report: &TemporalSequenceReport) -> Result<Vec<u8>, IoError> {
-        TemporalSequenceArtifactWire::checked(&self.inner, &self.catalog, report)?.export()
+        TemporalSequenceArtifactWire::checked(&self.inner, &self.catalog, report)?
+            .export()
+            .and_then(|bytes| crate::analysis::family_container::wrap(FAMILY_KIND, &bytes))
     }
 }
 
@@ -328,6 +333,7 @@ pub fn consume_temporal_transport_artifact(
     limits: TemporalTransportConsumeLimits,
     ctx: &ExecutionContext,
 ) -> Result<TemporalSequenceReport, IoError> {
+    let bytes = &crate::analysis::family_container::unwrap(bytes, FAMILY_KIND)?;
     Ok(TemporalSequenceArtifactWire::consume_with_limits(bytes, limits, ctx)?.1)
 }
 

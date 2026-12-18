@@ -44,6 +44,9 @@ use crate::analysis::supplied_terminal::enter_family;
 use crate::error::CausalError;
 use crate::planner::lowered::ProgramCell;
 
+/// Kind of the study-container node that holds the encoding.
+const FAMILY_KIND: &str = "vector-treatment";
+
 /// A vector-treatment request: every column, name, snapshot, the covariance estimator and the
 /// contrasts with their weights, each in declared order.
 struct RequestIdentity<'a>(&'a VectorTreatmentRequest);
@@ -204,6 +207,7 @@ impl VectorTreatment {
         bytes: &[u8],
         expected: Option<&VectorTreatmentIdentity>,
     ) -> Result<Self, VectorTreatmentArtifactError> {
+        let bytes = &crate::analysis::family_container::unwrap(bytes, FAMILY_KIND)?;
         Ok(Self { artifact: VectorTreatmentArtifact::from_bytes(bytes, expected)? })
     }
 
@@ -217,6 +221,7 @@ impl VectorTreatment {
         expected: Option<&VectorTreatmentIdentity>,
         ctx: &ExecutionContext,
     ) -> Result<Self, VectorTreatmentArtifactError> {
+        let bytes = &crate::analysis::family_container::unwrap(bytes, FAMILY_KIND)?;
         Ok(Self { artifact: VectorTreatmentArtifact::from_bytes_with(bytes, expected, ctx)? })
     }
 
@@ -225,7 +230,8 @@ impl VectorTreatment {
     /// # Errors
     /// An empty id or an oversized payload.
     pub fn export(&self, artifact_id: &str) -> Result<Vec<u8>, VectorTreatmentArtifactError> {
-        self.artifact.to_bytes(artifact_id)
+        let bytes = self.artifact.to_bytes(artifact_id)?;
+        Ok(crate::analysis::family_container::wrap(FAMILY_KIND, &bytes)?)
     }
 
     /// Export within `export_budget` bytes. A refusal
@@ -238,7 +244,8 @@ impl VectorTreatment {
         artifact_id: &str,
         export_budget: usize,
     ) -> Result<Vec<u8>, VectorTreatmentArtifactError> {
-        self.artifact.to_bytes_within(artifact_id, export_budget)
+        let bytes = self.artifact.to_bytes_within(artifact_id, export_budget)?;
+        Ok(crate::analysis::family_container::wrap(FAMILY_KIND, &bytes)?)
     }
 
     /// Check rows still held against the digest the artifact's summary was computed from.

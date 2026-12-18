@@ -10,6 +10,9 @@ use antecedent_io::{IoError, from_cbor, to_cbor};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
+/// Kind of the study-container node that holds the encoding.
+const FAMILY_KIND: &str = "source-backed-sensitivity";
+
 const MAGIC: &[u8] = b"ANTE-SENSITIVITY-SOURCE-1\0";
 /// The former fixed envelope ceiling; [`SourceLimits::default`] now follows the ambient memory
 /// limit.
@@ -201,7 +204,7 @@ impl SourceBackedSensitivity {
                 antecedent_core::reason_details::sensitivity_source::LIMITS_EXCEEDED,
             ));
         }
-        Ok(bytes)
+        crate::analysis::family_container::wrap(FAMILY_KIND, &bytes)
     }
     /// Independently replay the original source and verify the entire scientific surface.
     /// # Errors
@@ -217,6 +220,7 @@ impl SourceBackedSensitivity {
         ctx: &ExecutionContext,
         limits: SourceLimits,
     ) -> Result<Self, IoError> {
+        let bytes = &crate::analysis::family_container::unwrap(bytes, FAMILY_KIND)?;
         if bytes.len() > limits.max_bytes {
             return Err(sensitivity_invalid(
                 antecedent_core::reason_details::sensitivity_source::LIMITS_EXCEEDED,

@@ -69,6 +69,9 @@ mod deferred;
 
 pub use deferred::DeferredTransportGrid;
 
+/// Kind of the study-container node that holds the encoding.
+const FAMILY_KIND: &str = "transport-grid";
+
 fn local_failure(
     error: EvalError,
     functional: &BoundTransportFunctional,
@@ -399,6 +402,7 @@ impl TransportGridResult {
                 .collect::<Result<_, _>>()?;
         }
         wire.export(&self.identity)
+            .and_then(|bytes| crate::analysis::family_container::wrap(FAMILY_KIND, &bytes))
     }
 }
 
@@ -1207,6 +1211,7 @@ impl PreparedStudy<TransportGridState> {
         limits: ExactEvaluationLimits,
         ctx: &ExecutionContext,
     ) -> Result<(Self, TransportGridResult), IoError> {
+        let bytes = &crate::analysis::family_container::unwrap(bytes, FAMILY_KIND)?;
         let (wire, artifact_id) = read_grid_wire(bytes, limits, ctx)?;
         let (diagram, functional, data) = rebuild_grid_premises(&wire, limits, ctx)?;
         let at: Vec<_> = wire.at.iter().map(|values| request(values)).collect();

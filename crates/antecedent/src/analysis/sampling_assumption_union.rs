@@ -42,6 +42,31 @@ use crate::planner::statistical::{Realization, StatisticalProgram};
 /// detail.
 const SAMPLING_ASSUMPTION_UNION_NAMESPACE: &str = "sampling_assumption_union";
 
+/// Kind of the study-container node that holds the sampling-assumption-union encoding.
+const FAMILY_KIND_SAMPLING_ASSUMPTION_UNION: &str = "sampling-assumption-union";
+
+/// Kind of the study-container node that holds the iid-sampling-assumption-union encoding.
+const FAMILY_KIND_IID_SAMPLING_ASSUMPTION_UNION: &str = "iid-sampling-assumption-union";
+
+/// Kind of the study-container node that holds the cluster-sampling-assumption-union encoding.
+const FAMILY_KIND_CLUSTER_SAMPLING_ASSUMPTION_UNION: &str = "cluster-sampling-assumption-union";
+
+/// Kind of the study-container node that holds the stratified-cluster-sampling-assumption-union encoding.
+const FAMILY_KIND_STRATIFIED_CLUSTER_SAMPLING_ASSUMPTION_UNION: &str =
+    "stratified-cluster-sampling-assumption-union";
+
+/// Kind of the study-container node that holds the moving-block-sampling-assumption-union encoding.
+const FAMILY_KIND_MOVING_BLOCK_SAMPLING_ASSUMPTION_UNION: &str =
+    "moving-block-sampling-assumption-union";
+
+/// Kind of the study-container node that holds the stratified-moving-block-sampling-assumption-union encoding.
+const FAMILY_KIND_STRATIFIED_MOVING_BLOCK_SAMPLING_ASSUMPTION_UNION: &str =
+    "stratified-moving-block-sampling-assumption-union";
+
+/// Kind of the study-container node that holds the panel-block-sampling-assumption-union encoding.
+const FAMILY_KIND_PANEL_BLOCK_SAMPLING_ASSUMPTION_UNION: &str =
+    "panel-block-sampling-assumption-union";
+
 const FEATURE: &str = "sampling_assumption_union_v1";
 const IID_FEATURE: &str = "iid_sampling_assumption_union_v1";
 const STRATIFIED_MOVING_BLOCK_FEATURE: &str =
@@ -662,7 +687,7 @@ impl CompiledSamplingAssumptionUnion {
                 "sampling union artifact exceeds its bound",
             ));
         }
-        Ok(bytes)
+        Ok(crate::analysis::family_container::wrap(FAMILY_KIND_SAMPLING_ASSUMPTION_UNION, &bytes)?)
     }
 }
 
@@ -676,6 +701,8 @@ pub fn consume_sampling_assumption_union(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<SamplingAssumptionUnionResult, SamplingAssumptionUnionError> {
+    let bytes =
+        &crate::analysis::family_container::unwrap(bytes, FAMILY_KIND_SAMPLING_ASSUMPTION_UNION)?;
     if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(SamplingAssumptionUnionError::Invalid(
             "sampling union artifact exceeds its bound",
@@ -1132,7 +1159,10 @@ impl CompiledIidSamplingAssumptionUnion {
                 "IID bootstrap artifact exceeds its byte bound",
             ));
         }
-        Ok(bytes)
+        Ok(crate::analysis::family_container::wrap(
+            FAMILY_KIND_IID_SAMPLING_ASSUMPTION_UNION,
+            &bytes,
+        )?)
     }
 }
 
@@ -1146,6 +1176,10 @@ pub fn consume_iid_sampling_assumption_union(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<SamplingAssumptionUnionResult, SamplingAssumptionUnionError> {
+    let bytes = &crate::analysis::family_container::unwrap(
+        bytes,
+        FAMILY_KIND_IID_SAMPLING_ASSUMPTION_UNION,
+    )?;
     if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(SamplingAssumptionUnionError::Invalid(
             "IID bootstrap artifact exceeds its byte bound",
@@ -1538,7 +1572,10 @@ impl CompiledClusterSamplingAssumptionUnion {
                 "cluster bootstrap artifact exceeds its byte bound",
             ));
         }
-        Ok(bytes)
+        Ok(crate::analysis::family_container::wrap(
+            FAMILY_KIND_CLUSTER_SAMPLING_ASSUMPTION_UNION,
+            &bytes,
+        )?)
     }
 }
 
@@ -1552,6 +1589,10 @@ pub fn consume_cluster_sampling_assumption_union(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<SamplingAssumptionUnionResult, SamplingAssumptionUnionError> {
+    let bytes = &crate::analysis::family_container::unwrap(
+        bytes,
+        FAMILY_KIND_CLUSTER_SAMPLING_ASSUMPTION_UNION,
+    )?;
     if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(SamplingAssumptionUnionError::Invalid(
             "cluster bootstrap artifact exceeds its byte bound",
@@ -1984,7 +2025,10 @@ impl CompiledStratifiedClusterSamplingAssumptionUnion {
                 "cluster bootstrap artifact exceeds its byte bound",
             ));
         }
-        Ok(bytes)
+        Ok(crate::analysis::family_container::wrap(
+            FAMILY_KIND_STRATIFIED_CLUSTER_SAMPLING_ASSUMPTION_UNION,
+            &bytes,
+        )?)
     }
 }
 
@@ -1998,6 +2042,10 @@ pub fn consume_stratified_cluster_sampling_assumption_union(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<SamplingAssumptionUnionResult, SamplingAssumptionUnionError> {
+    let bytes = &crate::analysis::family_container::unwrap(
+        bytes,
+        FAMILY_KIND_STRATIFIED_CLUSTER_SAMPLING_ASSUMPTION_UNION,
+    )?;
     if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(SamplingAssumptionUnionError::Invalid(
             "cluster bootstrap artifact exceeds its byte bound",
@@ -2379,7 +2427,10 @@ impl CompiledMovingBlockSamplingAssumptionUnion {
                 "moving-block bootstrap artifact exceeds its byte bound",
             ));
         }
-        Ok(bytes)
+        Ok(crate::analysis::family_container::wrap(
+            FAMILY_KIND_MOVING_BLOCK_SAMPLING_ASSUMPTION_UNION,
+            &bytes,
+        )?)
     }
 }
 
@@ -2393,6 +2444,10 @@ pub fn consume_moving_block_sampling_assumption_union(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<SamplingAssumptionUnionResult, SamplingAssumptionUnionError> {
+    let bytes = &crate::analysis::family_container::unwrap(
+        bytes,
+        FAMILY_KIND_MOVING_BLOCK_SAMPLING_ASSUMPTION_UNION,
+    )?;
     if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(SamplingAssumptionUnionError::Invalid(
             "moving-block bootstrap artifact exceeds its byte bound",
@@ -2820,7 +2875,10 @@ impl CompiledStratifiedMovingBlockSamplingAssumptionUnion {
                 "moving-block bootstrap artifact exceeds its byte bound",
             ));
         }
-        Ok(bytes)
+        Ok(crate::analysis::family_container::wrap(
+            FAMILY_KIND_STRATIFIED_MOVING_BLOCK_SAMPLING_ASSUMPTION_UNION,
+            &bytes,
+        )?)
     }
 }
 
@@ -2834,6 +2892,10 @@ pub fn consume_stratified_moving_block_sampling_assumption_union(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<SamplingAssumptionUnionResult, SamplingAssumptionUnionError> {
+    let bytes = &crate::analysis::family_container::unwrap(
+        bytes,
+        FAMILY_KIND_STRATIFIED_MOVING_BLOCK_SAMPLING_ASSUMPTION_UNION,
+    )?;
     if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(SamplingAssumptionUnionError::Invalid(
             "moving-block bootstrap artifact exceeds its byte bound",
@@ -3254,7 +3316,10 @@ impl CompiledPanelBlockSamplingAssumptionUnion {
                 "moving-block bootstrap artifact exceeds its byte bound",
             ));
         }
-        Ok(bytes)
+        Ok(crate::analysis::family_container::wrap(
+            FAMILY_KIND_PANEL_BLOCK_SAMPLING_ASSUMPTION_UNION,
+            &bytes,
+        )?)
     }
 }
 
@@ -3268,6 +3333,10 @@ pub fn consume_panel_block_sampling_assumption_union(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<SamplingAssumptionUnionResult, SamplingAssumptionUnionError> {
+    let bytes = &crate::analysis::family_container::unwrap(
+        bytes,
+        FAMILY_KIND_PANEL_BLOCK_SAMPLING_ASSUMPTION_UNION,
+    )?;
     if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(SamplingAssumptionUnionError::Invalid(
             "moving-block bootstrap artifact exceeds its byte bound",

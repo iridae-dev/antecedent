@@ -169,6 +169,9 @@ pub(super) fn enter_joint_sensitivity(
 /// The joint sensitivity artifact format this reader writes and accepts.
 pub const JOINT_SENSITIVITY_ARTIFACT_VERSION: u32 = 3;
 
+/// Kind of the study-container node that holds the encoding.
+const FAMILY_KIND: &str = "joint-sensitivity";
+
 fn joint_error(error: &JointSensitivityError) -> IoError {
     IoError::Refused { code: error.reason_code(), message: error.to_string() }
 }
@@ -518,8 +521,12 @@ impl JointSensitivityArtifactWire {
         limits: ZTransportConsumeLimits,
         ctx: &ExecutionContext,
     ) -> Result<Self, IoError> {
+        let baseline_encoding = crate::analysis::family_container::unwrap(
+            &baseline_artifact,
+            super::z_transport::FAMILY_KIND,
+        )?;
         let consumed =
-            ZTransportArtifactWire::consume_with_limits(&baseline_artifact, limits, ctx)?;
+            ZTransportArtifactWire::consume_with_limits(&baseline_encoding, limits, ctx)?;
         let result = z_transport_joint_mechanism_sensitivity(
             &consumed.diagram,
             &consumed.functional,
@@ -621,7 +628,7 @@ impl JointSensitivityArtifactWire {
     ///
     /// Serialization failure.
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
-        to_cbor(self)
+        super::family_container::wrap(FAMILY_KIND, &to_cbor(self)?)
     }
 
     /// [`Self::consume_with_limits`] under the default consumer limits.
@@ -650,6 +657,7 @@ impl JointSensitivityArtifactWire {
         limits: JointSensitivityConsumeLimits,
         ctx: &ExecutionContext,
     ) -> Result<Self, IoError> {
+        let bytes = &super::family_container::unwrap(bytes, FAMILY_KIND)?;
         let wire: Self = decode_with_version(bytes, |version: u32| {
             if version == JOINT_SENSITIVITY_ARTIFACT_VERSION {
                 Ok(())
@@ -732,8 +740,12 @@ impl JointSensitivityArtifactWire {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<JointMechanismSensitivityResult, IoError> {
-        let baseline = ZTransportArtifactWire::consume_with_limits(
+        let baseline_encoding = crate::analysis::family_container::unwrap(
             &self.baseline_artifact,
+            super::z_transport::FAMILY_KIND,
+        )?;
+        let baseline = ZTransportArtifactWire::consume_with_limits(
+            &baseline_encoding,
             ZTransportConsumeLimits::default(),
             ctx,
         )?;

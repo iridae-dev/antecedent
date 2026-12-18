@@ -99,6 +99,9 @@ use antecedent_stats::measurement_error::{ObservedClassSummary, TwoByTwoCounts};
 
 use super::StudyBuilder;
 
+/// Kind of the study-container node that holds the encoding.
+const FAMILY_KIND: &str = "measurement-model";
+
 /// One refusal as plain data: registered reason code, namespaced
 /// `measurement_model.*` detail and the explanation of what was refused and
 /// what would support it.
@@ -1264,6 +1267,7 @@ impl MeasurementEstimate {
         };
         MeasurementModelArtifact::new(&self.model, Some(&result))
             .and_then(|artifact| artifact.to_bytes(artifact_id))
+            .and_then(|bytes| crate::analysis::family_container::wrap(FAMILY_KIND, &bytes))
             .map_err(|error| MeasurementModelRefusal::from_io(&error))
     }
 }
@@ -1353,7 +1357,9 @@ pub fn consume_measurement_model_artifact(
     bytes: &[u8],
     expected_model_identity_hex: &str,
 ) -> Result<ConsumedMeasurement, MeasurementModelRefusal> {
-    let artifact = MeasurementModelArtifact::from_bytes(bytes, expected_model_identity_hex)
+    let bytes = crate::analysis::family_container::unwrap(bytes, FAMILY_KIND)
+        .map_err(|error| MeasurementModelRefusal::from_io(&error))?;
+    let artifact = MeasurementModelArtifact::from_bytes(&bytes, expected_model_identity_hex)
         .map_err(|error| MeasurementModelRefusal::from_io(&error))?;
     let model = artifact.model().map_err(|error| MeasurementModelRefusal::from_io(&error))?;
     let result = artifact.result().map_err(|error| MeasurementModelRefusal::from_io(&error))?;

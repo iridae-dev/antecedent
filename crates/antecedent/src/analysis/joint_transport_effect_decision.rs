@@ -53,6 +53,9 @@ use crate::planner::statistical::{
     ModelRole, ModelSlot, PosteriorAlgorithm, PosteriorPlan, Realization, StatisticalProgram,
 };
 
+/// Kind of the study-container node that holds the encoding.
+const FAMILY_KIND: &str = "joint-transport-effect-decision";
+
 const FEATURE: &str = "joint_transport_effect_decision_v1";
 
 /// The complete structural and numerical declaration. The quantity must name
@@ -558,7 +561,7 @@ impl CompiledJointTransportEffectDecision {
                 "combined artifact exceeds its byte bound",
             ));
         }
-        Ok(bytes)
+        Ok(super::family_container::wrap(FAMILY_KIND, &bytes)?)
     }
 }
 
@@ -574,6 +577,7 @@ pub fn consume_joint_transport_effect_decision(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<JointTransportEffectDecisionResult, JointTransportEffectDecisionError> {
+    let bytes = &super::family_container::unwrap(bytes, FAMILY_KIND)?;
     if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(JointTransportEffectDecisionError::Invalid(
             "combined artifact exceeds its byte bound",

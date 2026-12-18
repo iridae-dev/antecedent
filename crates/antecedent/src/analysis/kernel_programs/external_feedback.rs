@@ -28,6 +28,9 @@ use crate::planner::lowered::{
     EvidenceRole, FunctionalKind, LoweredProgram, ProgramCell, UncertaintyReading,
 };
 
+/// Kind of the study-container node that holds the encoding.
+const FAMILY_KIND: &str = "external-feedback";
+
 const EXTERNAL_FEEDBACK: KernelProgramShape = KernelProgramShape {
     cell: ProgramCell::ExternalFeedbackEquilibrium,
     plan_id: "cyclic.external_mechanisms",
@@ -123,7 +126,12 @@ impl CompiledExternalFeedback {
             .gate(ctx)
             .map_err(|refusal| ExternalCyclicArtifactError::Invalid(refusal.to_string()))?;
         #[allow(deprecated)]
-        let exported = self.program.input().export(artifact_id, resolver, ctx);
+        let exported =
+            self.program.input().export(artifact_id, resolver, ctx).and_then(|(report, bytes)| {
+                let bytes = crate::analysis::family_container::wrap(FAMILY_KIND, &bytes)
+                    .map_err(|error| ExternalCyclicArtifactError::Invalid(error.to_string()))?;
+                Ok((report, bytes))
+            });
         publication.finish(exported)
     }
 }

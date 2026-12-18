@@ -40,6 +40,12 @@ use std::collections::BTreeSet;
 
 use crate::error::io_refused as refused;
 
+/// Kind of the study-container node that holds the encoding.
+const INITIAL_STATE_KIND: &str = "temporal-initial-state";
+
+/// Kind of the study-container node that holds a temporal refresh encoding.
+const REFRESH_KIND: &str = "temporal-refresh";
+
 /// A declared observation window of a prepared result.
 #[derive(Clone, Debug)]
 pub struct TemporalWindow {
@@ -329,6 +335,7 @@ impl TemporalInitialState {
             &self.panel,
         )?
         .export()
+        .and_then(|bytes| crate::analysis::family_container::wrap(INITIAL_STATE_KIND, &bytes))
     }
 
     fn held(
@@ -421,6 +428,7 @@ impl TemporalInitialState {
             interval_invalidated: lineage.interval_invalidated,
         })?
         .export()
+        .and_then(|bytes| crate::analysis::family_container::wrap(REFRESH_KIND, &bytes))
     }
 
     /// The receipt a reusable refresh from this window to `new` would carry.
@@ -442,7 +450,10 @@ pub fn consume_temporal_initial_state_artifact(
     bytes: &[u8],
     limits: &TemporalInitialStateConsumeLimits,
 ) -> Result<(TemporalInitialStateArtifactWire, InitialStateReplay), IoError> {
-    TemporalInitialStateArtifactWire::consume(bytes, limits)
+    TemporalInitialStateArtifactWire::consume(
+        &crate::analysis::family_container::unwrap(bytes, INITIAL_STATE_KIND)?,
+        limits,
+    )
 }
 
 /// Independently re-decide and replay a refresh artifact.
@@ -453,7 +464,10 @@ pub fn consume_temporal_refresh_artifact(
     bytes: &[u8],
     limits: &TemporalInitialStateConsumeLimits,
 ) -> Result<(TemporalRefreshArtifactWire, RefreshReplay), IoError> {
-    TemporalRefreshArtifactWire::consume(bytes, limits)
+    TemporalRefreshArtifactWire::consume(
+        &crate::analysis::family_container::unwrap(bytes, REFRESH_KIND)?,
+        limits,
+    )
 }
 
 /// Independently recompute a period-refresh ledger from its retained blocks.
@@ -468,7 +482,10 @@ pub fn consume_temporal_refresh_artifact(
 pub fn consume_period_refresh_artifact(
     bytes: &[u8],
 ) -> Result<(PeriodRefreshArtifactWire, PeriodRefreshReplay), IoError> {
-    PeriodRefreshArtifactWire::consume(bytes)
+    PeriodRefreshArtifactWire::consume(&crate::analysis::family_container::unwrap(
+        bytes,
+        crate::period_refresh::PERIOD_REFRESH_KIND,
+    )?)
 }
 
 /// The estimand a dependent interval is requested for.

@@ -1210,6 +1210,7 @@ impl PreparedStudy<StatisticalPreparedState> {
                 .map(|rows| rows.iter().map(|row| row.to_vec()).collect()),
             reasoning: super::contract::reasoning_section(&result.reasoning),
         })
+        .and_then(|bytes| crate::analysis::family_container::wrap(FAMILY_KIND, &bytes))
     }
 
     /// Independently consume a statistical artifact. Recomputes the point from
@@ -1235,6 +1236,7 @@ impl PreparedStudy<StatisticalPreparedState> {
         limits: ExactEvaluationLimits,
         ctx: &ExecutionContext,
     ) -> Result<(Self, StatisticalStudyResult, Vec<String>), IoError> {
+        let bytes = &crate::analysis::family_container::unwrap(bytes, FAMILY_KIND)?;
         if ctx.cancellation.is_cancelled()
             || ctx.memory_limit_bytes().is_some_and(|limit| bytes.len() as u64 > limit)
         {
@@ -1674,6 +1676,9 @@ pub(super) use artifact_checks::validate_sample_summaries;
 use artifact_checks::{
     PosteriorFault, UncertaintyFault, validate_bayesian_posterior, validate_uncertainty,
 };
+
+/// Kind of the study-container node that holds the encoding.
+const FAMILY_KIND: &str = "statistical-transport";
 
 impl From<IoError> for UncertaintyFault {
     fn from(error: IoError) -> Self {

@@ -47,6 +47,9 @@ pub use transported_wire::{
 
 use crate::error::CausalError;
 
+/// Kind of the study-container node that holds the encoding.
+const FAMILY_KIND: &str = "transported-counterfactual";
+
 /// Evaluate the transported path-specific mean contrast `theta_T = sum_z P_T(z) G(z)`.
 ///
 /// Checks, in order: model, query and law well-formedness (`invalid_argument`);
@@ -110,6 +113,7 @@ impl TransportedCounterfactual {
         bytes: &[u8],
         expected: Option<&TransportedCounterfactualIdentity>,
     ) -> Result<Self, TransportedCounterfactualArtifactError> {
+        let bytes = &crate::analysis::family_container::unwrap(bytes, FAMILY_KIND)?;
         Ok(Self { artifact: TransportedCounterfactualArtifact::from_bytes(bytes, expected)? })
     }
 
@@ -121,7 +125,8 @@ impl TransportedCounterfactual {
         &self,
         artifact_id: &str,
     ) -> Result<Vec<u8>, TransportedCounterfactualArtifactError> {
-        self.artifact.to_bytes(artifact_id)
+        let bytes = self.artifact.to_bytes(artifact_id)?;
+        Ok(crate::analysis::family_container::wrap(FAMILY_KIND, &bytes)?)
     }
 
     /// The target contrast `sum_z P_T(z) G(z)`.

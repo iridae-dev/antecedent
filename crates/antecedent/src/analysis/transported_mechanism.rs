@@ -603,6 +603,21 @@ impl TransportedMechanismComposition {
                 .with_offending(error.to_string()),
             ],
         })?;
+        let bytes = crate::analysis::family_container::wrap_as(
+            crate::analysis::mechanism_composition::FAMILY_KIND,
+            &wire.premises_digest,
+            &bytes,
+        )
+        .map_err(|error| MechanismCompositionRefusal {
+            refusals: vec![
+                ExternalRefusal::new(
+                    antecedent_core::reason_code!("invalid_argument"),
+                    "export",
+                    antecedent_core::reason_details::mechanism_composition::ARTIFACT_INVALID,
+                )
+                .with_offending(error.to_string()),
+            ],
+        })?;
         publication.finish(Ok(MechanismCompositionExport {
             bytes,
             premises_digest: wire.premises_digest.clone(),

@@ -26,6 +26,9 @@ use crate::planner::{
     lowered::{EvidenceRole, FunctionalKind, LoweredProgram, ProgramCell, UncertaintyReading},
 };
 
+/// Kind of the study-container node that holds the encoding.
+const FAMILY_KIND: &str = "bridge-image";
+
 /// A refusal at compilation, numerical mapping, or release admission.
 #[derive(Debug, thiserror::Error)]
 pub enum ExactImageError {
@@ -237,6 +240,8 @@ impl CompiledBridgeImage {
     ) -> Result<(Vec<u8>, SemanticDigest), ExactImageError> {
         let result = self.execute(ctx)?;
         let bytes = self.0.input().export(&result, self.lowered().identity(), artifact_id)?;
+        let bytes = crate::analysis::family_container::wrap(FAMILY_KIND, &bytes)
+            .map_err(BridgeImageError::from)?;
         Ok((bytes, result.identity()))
     }
 }
@@ -252,8 +257,10 @@ pub fn consume_bridge_image(
     result: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<BridgeImageResult, ExactImageError> {
+    let bytes = crate::analysis::family_container::unwrap(bytes, FAMILY_KIND)
+        .map_err(BridgeImageError::from)?;
     let (request, binding) =
-        StoredBridgeImage::open_with_context(bytes, program, result, ctx)?.into_parts();
+        StoredBridgeImage::open_with_context(&bytes, program, result, ctx)?.into_parts();
     Ok(replay_stored_image(request, &binding, ctx)?.1)
 }
 

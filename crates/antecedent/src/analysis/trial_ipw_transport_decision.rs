@@ -47,6 +47,9 @@ use crate::planner::statistical::{
     ModelRole, ModelSlot, PosteriorAlgorithm, PosteriorPlan, Realization, StatisticalProgram,
 };
 
+/// Kind of the study-container node that holds the encoding.
+const FAMILY_KIND: &str = "trial-ipw-transport-decision";
+
 const FEATURE: &str = "trial_ipw_transport_effect_decision_v1";
 
 /// Independent source-trial and target units with supplied design probabilities.
@@ -674,7 +677,7 @@ impl CompiledTrialIpwTransportDecision {
         if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
             return Err(Error::Invalid("trial IPW artifact too large"));
         }
-        Ok(bytes)
+        Ok(crate::analysis::family_container::wrap(FAMILY_KIND, &bytes)?)
     }
 }
 
@@ -687,6 +690,7 @@ pub fn consume_trial_ipw_transport_decision(
     expected: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<TrialIpwTransportDecisionResult, Error> {
+    let bytes = &crate::analysis::family_container::unwrap(bytes, FAMILY_KIND)?;
     if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(Error::Invalid("trial IPW artifact too large"));
     }

@@ -13,6 +13,9 @@ use crate::analysis::z_transport_sensitivity_program::{
     TerminalError, compile_z_transport_mechanism_sensitivity,
 };
 
+/// Kind of the study-container node that holds the encoding.
+const FAMILY_KIND: &str = "z-transport-sensitivity";
+
 /// The sensitivity artifact format this reader writes and accepts.
 pub const Z_TRANSPORT_SENSITIVITY_ARTIFACT_VERSION: u32 = 2;
 
@@ -108,8 +111,14 @@ impl ZTransportSensitivityArtifactWire {
         ctx: &ExecutionContext,
         publish: bool,
     ) -> Result<Self, IoError> {
-        let consumed =
-            ZTransportArtifactWire::consume_with_limits(&baseline_artifact, limits, ctx)?;
+        let consumed = ZTransportArtifactWire::consume_with_limits(
+            &crate::analysis::family_container::unwrap(
+                &baseline_artifact,
+                super::z_transport::FAMILY_KIND,
+            )?,
+            limits,
+            ctx,
+        )?;
         let provider_snapshots =
             consumed.data.laws().iter().map(|law| law.snapshot_identity().to_owned()).collect();
         let program = compile_z_transport_mechanism_sensitivity(
@@ -162,7 +171,7 @@ impl ZTransportSensitivityArtifactWire {
     ///
     /// Returns an error if serialization fails.
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
-        to_cbor(self)
+        crate::analysis::family_container::wrap(FAMILY_KIND, &to_cbor(self)?)
     }
 
     /// Validate bindings and independently recompute the response range under
@@ -187,6 +196,7 @@ impl ZTransportSensitivityArtifactWire {
         limits: ZTransportConsumeLimits,
         ctx: &ExecutionContext,
     ) -> Result<Self, IoError> {
+        let bytes = &crate::analysis::family_container::unwrap(bytes, FAMILY_KIND)?;
         let wire: Self = decode_with_version(bytes, |version: u32| {
             if version == Z_TRANSPORT_SENSITIVITY_ARTIFACT_VERSION {
                 Ok(())

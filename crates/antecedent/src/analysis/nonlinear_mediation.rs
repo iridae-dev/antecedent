@@ -45,6 +45,9 @@ use antecedent_core::ExecutionContext;
 
 use crate::error::CausalError;
 
+/// Kind of the study-container node that holds the encoding.
+const FAMILY_KIND: &str = "nonlinear-mediation";
+
 /// The question of one estimate under the family's `tag`: the request's premises, configuration
 /// and dataset, as its wire.
 fn estimate_question(tag: &str, request: &NonlinearMediationRequestWire) -> [u8; 32] {
@@ -195,6 +198,7 @@ impl NonlinearMediation {
         bytes: &[u8],
         expected: Option<&NonlinearMediationIdentity>,
     ) -> Result<Self, NonlinearMediationArtifactError> {
+        let bytes = &crate::analysis::family_container::unwrap(bytes, FAMILY_KIND)?;
         Ok(Self { artifact: NonlinearMediationArtifact::from_bytes(bytes, expected)? })
     }
 
@@ -212,6 +216,7 @@ impl NonlinearMediation {
         data: Option<&MediationDataWire>,
         ctx: &ExecutionContext,
     ) -> Result<Self, NonlinearMediationArtifactError> {
+        let bytes = &crate::analysis::family_container::unwrap(bytes, FAMILY_KIND)?;
         Ok(Self {
             artifact: NonlinearMediationArtifact::from_bytes_with(bytes, expected, data, ctx)?,
         })
@@ -222,7 +227,8 @@ impl NonlinearMediation {
     /// # Errors
     /// An empty id or an oversized payload.
     pub fn export(&self, artifact_id: &str) -> Result<Vec<u8>, NonlinearMediationArtifactError> {
-        self.artifact.to_bytes(artifact_id)
+        let bytes = self.artifact.to_bytes(artifact_id)?;
+        Ok(crate::analysis::family_container::wrap(FAMILY_KIND, &bytes)?)
     }
 
     /// Export, embedding the dataset, within `export_budget` bytes. A refusal
@@ -235,7 +241,8 @@ impl NonlinearMediation {
         artifact_id: &str,
         export_budget: usize,
     ) -> Result<Vec<u8>, NonlinearMediationArtifactError> {
-        self.artifact.to_bytes_within(artifact_id, export_budget)
+        let bytes = self.artifact.to_bytes_within(artifact_id, export_budget)?;
+        Ok(crate::analysis::family_container::wrap(FAMILY_KIND, &bytes)?)
     }
 
     /// Export the record without its dataset, bound to it by the digest `identity().data_id`.
@@ -246,7 +253,8 @@ impl NonlinearMediation {
         &self,
         artifact_id: &str,
     ) -> Result<Vec<u8>, NonlinearMediationArtifactError> {
-        self.artifact.to_bytes_digest_bound(artifact_id)
+        let bytes = self.artifact.to_bytes_digest_bound(artifact_id)?;
+        Ok(crate::analysis::family_container::wrap(FAMILY_KIND, &bytes)?)
     }
 
     /// The core estimate.

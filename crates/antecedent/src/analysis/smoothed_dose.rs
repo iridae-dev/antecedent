@@ -155,7 +155,7 @@ impl SmoothedDoseResult {
             SmoothedDoseConsumeLimits::default(),
             &ExecutionContext::production_default(self.wire.seed),
         )?;
-        self.wire.export()
+        crate::analysis::family_container::wrap(FAMILY_KIND, &self.wire.export()?)
     }
 }
 
@@ -173,6 +173,7 @@ pub fn consume_smoothed_dose_artifact(
     limits: SmoothedDoseConsumeLimits,
     ctx: &ExecutionContext,
 ) -> Result<SmoothedDoseResult, IoError> {
+    let bytes = &crate::analysis::family_container::unwrap(bytes, FAMILY_KIND)?;
     let consumed = SmoothedDoseArtifactWire::consume(bytes, limits, ctx)?;
     let identity = consumed.wire.identity()?;
     Ok(SmoothedDoseResult { wire: consumed.wire, identity, unit: None })
@@ -467,6 +468,12 @@ use antecedent_io::smoothed_dose_posterior_artifact::{
     SmoothedDosePosteriorModelWire,
 };
 
+/// Kind of the study-container node that holds the encoding.
+const FAMILY_KIND: &str = "smoothed-dose";
+
+/// Kind of the study-container node that holds a posterior encoding.
+const POSTERIOR_KIND: &str = "smoothed-dose-posterior";
+
 /// One posterior execution: the verified artifact wire that carries the joint posterior of
 /// `psi_h` over the grid and the evidence it replays from.
 ///
@@ -511,7 +518,7 @@ impl SmoothedDosePosteriorResult {
     /// # Errors
     /// Encoding failure.
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
-        self.wire.export()
+        crate::analysis::family_container::wrap(POSTERIOR_KIND, &self.wire.export()?)
     }
 }
 
@@ -525,6 +532,7 @@ pub fn consume_smoothed_dose_posterior_artifact(
     bytes: &[u8],
     limits: PosteriorRowConsumeLimits,
 ) -> Result<SmoothedDosePosteriorResult, IoError> {
+    let bytes = &crate::analysis::family_container::unwrap(bytes, POSTERIOR_KIND)?;
     let wire = SmoothedDosePosteriorArtifactWire::consume_typed(bytes, limits)?;
     Ok(SmoothedDosePosteriorResult { wire, unit: None })
 }
@@ -538,6 +546,7 @@ pub fn consume_smoothed_dose_posterior_artifact_with_context(
     limits: PosteriorRowConsumeLimits,
     ctx: &ExecutionContext,
 ) -> Result<SmoothedDosePosteriorResult, IoError> {
+    let bytes = &crate::analysis::family_container::unwrap(bytes, POSTERIOR_KIND)?;
     let wire = SmoothedDosePosteriorArtifactWire::consume_typed_with_context(bytes, limits, ctx)?;
     Ok(SmoothedDosePosteriorResult { wire, unit: None })
 }

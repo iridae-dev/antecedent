@@ -598,6 +598,9 @@ impl std::fmt::Debug for PreparedMechanismComposition {
 
 use super::mechanism_revision::identity::question;
 
+/// Kind of the study-container node that holds the encoding.
+pub(crate) const FAMILY_KIND: &str = "mechanism-composition";
+
 pub(super) fn check_cancelled(ctx: &ExecutionContext) -> Result<(), MechanismCompositionRefusal> {
     if ctx.cancellation.is_cancelled() {
         return Err(cancelled());
@@ -1349,6 +1352,14 @@ impl PreparedMechanismComposition {
                 let wire = MechanismCompositionArtifactWire::seal(&self.spec, query, ctx)
                     .map_err(artifact_refusal)?;
                 let bytes = wire.export().map_err(artifact_refusal)?;
+                let bytes = crate::analysis::family_container::wrap_as(
+                    FAMILY_KIND,
+                    &wire.premises_digest,
+                    &bytes,
+                )
+                .map_err(|error| {
+                    artifact_refusal(MechanismCompositionArtifactError::from(error))
+                })?;
                 Ok(MechanismCompositionExport {
                     bytes,
                     premises_digest: wire.premises_digest.clone(),
@@ -1443,6 +1454,8 @@ pub fn consume_mechanism_composition_artifact(
     ctx: &ExecutionContext,
 ) -> Result<ConsumedComposition, MechanismCompositionRefusal> {
     check_cancelled(ctx)?;
+    let bytes = &crate::analysis::family_container::unwrap(bytes, FAMILY_KIND)
+        .map_err(|error| artifact_refusal(MechanismCompositionArtifactError::from(error)))?;
     // A readable container of another kind is a recognised artifact this consumer
     // does not read; the composition artifact itself is not a container.
     let expected =
