@@ -157,7 +157,7 @@ pub(crate) fn supplied_claims(
     sources: &[Option<PyRef<'_, PyJointDistributionArtifact>>],
     subject: &str,
 ) -> Result<SuppliedClaimSet, String> {
-    let wires: Vec<ClaimWire> = serde_json::from_str(claims_json).map_err(|e| {
+    let wires: Vec<ClaimWire> = crate::bridge::from_str_bounded(claims_json).map_err(|e| {
         invalid_json(
             antecedent::reason::reason_details::decision_adapters::INVALID_CLAIMS,
             Some(e.to_string()),

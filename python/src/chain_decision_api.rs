@@ -115,7 +115,7 @@ fn invalid_json(message: &str) -> String {
 fn parse_record(record_json: &str) -> Result<PropagationChainRecordWire, String> {
     crate::bridge::check_declared_size(record_json, "chain record")
         .map_err(|_| invalid_json("the chain record exceeds the memory limit"))?;
-    serde_json::from_str(record_json).map_err(|error| invalid_json(&error.to_string()))
+    crate::bridge::from_str_bounded(record_json).map_err(|error| invalid_json(&error.to_string()))
 }
 
 fn expected_digest(expected: Option<&str>) -> PyResult<Option<SemanticDigest>> {

@@ -89,8 +89,8 @@ struct PythonImplementation {
 impl PythonImplementation {
     fn from_object(object: &Bound<'_, PyAny>) -> PyResult<Self> {
         let spec_json: String = object.getattr("spec_json")?.extract()?;
-        let spec: ExternalMechanismSpec =
-            serde_json::from_str(&spec_json).map_err(|e| crate::value_err(e.to_string()))?;
+        let spec: ExternalMechanismSpec = crate::bridge::from_str_bounded(&spec_json)
+            .map_err(|e| crate::value_err(e.to_string()))?;
         let content = object.getattr("content")?.cast::<PyBytes>()?.as_bytes().to_vec();
         Ok(Self { object: object.clone().unbind(), spec, content })
     }
@@ -217,14 +217,14 @@ fn external_content_digest(content: &[u8]) -> String {
 #[pyfunction]
 fn external_spec_identity(spec_json: &str) -> PyResult<String> {
     let spec: ExternalMechanismSpec =
-        serde_json::from_str(spec_json).map_err(|e| crate::value_err(e.to_string()))?;
+        crate::bridge::from_str_bounded(spec_json).map_err(|e| crate::value_err(e.to_string()))?;
     spec.validate().map_err(|e| crate::value_err(e.to_string()))?;
     Ok(spec.identity())
 }
 
 /// Parse a request document; a malformed one is an operation error under the context.
 fn parse_request(request_json: &str, ctx: &ExecutionContext) -> PyResult<ExternalCyclicRequest> {
-    serde_json::from_str(request_json).map_err(|e| operation_error(e, ctx))
+    crate::bridge::from_str_bounded(request_json).map_err(|e| operation_error(e, ctx))
 }
 
 /// Verify, fit and evaluate a request; the report as JSON.
@@ -371,7 +371,7 @@ fn external_fit(
     let ctx = execution_context(max_bytes, cancel);
     let _input = input_admission(request_json, &ctx)?;
     let request: FitRequest =
-        serde_json::from_str(request_json).map_err(|e| operation_error(e, &ctx))?;
+        crate::bridge::from_str_bounded(request_json).map_err(|e| operation_error(e, &ctx))?;
     let resolver = resolver_of(resolver);
     crate::detach_catch(py, move || {
         let fit = fit_external_feedback(
@@ -411,7 +411,7 @@ fn external_ode(
     let ctx = execution_context(max_bytes, cancel);
     let _input = input_admission(request_json, &ctx)?;
     let request: OdeRequest =
-        serde_json::from_str(request_json).map_err(|e| operation_error(e, &ctx))?;
+        crate::bridge::from_str_bounded(request_json).map_err(|e| operation_error(e, &ctx))?;
     let resolver = resolver_of(resolver);
     crate::detach_catch(py, move || {
         let resolved = request

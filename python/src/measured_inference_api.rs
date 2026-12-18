@@ -271,7 +271,7 @@ fn consume_measured_inference(
         ));
     }
     before_work(artifact.len(), 0, memory_limit_bytes, cancel.as_ref())?;
-    let expected: MeasuredExpectation = serde_json::from_str(expected_identity_json)
+    let expected: MeasuredExpectation = crate::bridge::from_str_bounded(expected_identity_json)
         .map_err(|e| crate::value_err(format!("measured_inference.invalid_expectation: {e}")))?;
     let digest = |text: &str| {
         text.len() == 64 && text.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))

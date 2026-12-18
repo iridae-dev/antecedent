@@ -46,9 +46,10 @@ fn produce_source_projection(
 ) -> PyResult<(String, Vec<u8>)> {
     bounded(source)?;
     crate::bridge::check_declared_size(projection_json, "source projection")?;
-    let projection: SourceProjection = serde_json::from_str(projection_json).map_err(|e| {
-        invalid(antecedent::reason::reason_details::source_projection::INVALID_REQUEST, e)
-    })?;
+    let projection: SourceProjection =
+        crate::bridge::from_str_bounded(projection_json).map_err(|e| {
+            invalid(antecedent::reason::reason_details::source_projection::INVALID_REQUEST, e)
+        })?;
     let source = if native {
         ProjectionSource::NativeResponse(source.to_vec())
     } else {

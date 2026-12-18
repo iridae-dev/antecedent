@@ -157,7 +157,7 @@ pub(super) fn smoothed_dose_learner_transport(
     let (diagram, query) = crate::smoothed_dose_api::build(graph, &selections, query)?;
     let input = crate::smoothed_dose_api::parse_input(data, &graph.names)?;
     let options: SmoothedDoseOptions =
-        serde_json::from_str(options).map_err(|e| crate::value_err(e.to_string()))?;
+        crate::bridge::from_str_bounded(options).map_err(|e| crate::value_err(e.to_string()))?;
     let names = graph.names.clone();
     let ctx = callback_context(seed, cancel, memory_limit_bytes)?;
     let result: PyResult<String> = py.detach(|| {

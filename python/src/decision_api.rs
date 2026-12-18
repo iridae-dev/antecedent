@@ -101,7 +101,8 @@ fn evaluate_compiled_contract(
 /// A decision reply with the result's standing, statement and measurement added at the top
 /// level.
 pub(crate) fn with_outcome(json: &str, outcome: &DecisionResult) -> PyResult<String> {
-    let mut value: serde_json::Value = serde_json::from_str(json).map_err(serialization)?;
+    let mut value: serde_json::Value =
+        crate::bridge::from_str_bounded(json).map_err(serialization)?;
     value["standing"] = outcome.standing().as_str().into();
     value["statement"] = outcome.statement().into();
     value["measurement"] = crate::measurement_api::measurement_value(&outcome.measurement());
@@ -217,7 +218,7 @@ fn prepare_decision_means(
             Ok(contract) => contract,
             Err(refusal) => return Ok((None, Some(external_refusal_json(&refusal)))),
         };
-        let wires: Vec<ScientificQuantityWire> = serde_json::from_str(coordinates_json)
+        let wires: Vec<ScientificQuantityWire> = crate::bridge::from_str_bounded(coordinates_json)
             .map_err(|e| crate::value_err(format!("invalid coordinates: {e}")))?;
         let coordinates = wires
             .into_iter()
@@ -464,7 +465,7 @@ fn composition_lineage(links_json: &str) -> PyResult<String> {
     crate::catch_ffi(|| {
         check_size(links_json)?;
         let rows: Vec<(String, String, Vec<String>)> =
-            serde_json::from_str(links_json).map_err(serialization)?;
+            crate::bridge::from_str_bounded(links_json).map_err(serialization)?;
         let parents: Vec<Vec<&str>> = rows
             .iter()
             .map(|(_, _, parents)| parents.iter().map(String::as_str).collect())
@@ -631,7 +632,7 @@ struct ReceiptJson {
 }
 
 fn receipts_from(json: &str) -> Result<Vec<ExternalCallbackReceipt>, String> {
-    let wires: Vec<ReceiptJson> = serde_json::from_str(json)
+    let wires: Vec<ReceiptJson> = crate::bridge::from_str_bounded(json)
         .map_err(|e| invalid_json("decision_robust.invalid_receipts", Some(e.to_string())))?;
     wires
         .into_iter()
@@ -764,7 +765,7 @@ fn seal(
 
 fn robust_value(artifact: &RobustResultArtifact) -> Result<serde_json::Value, String> {
     let json = artifact.to_json().map_err(|e| io_refusal(&e, "seal"))?;
-    serde_json::from_str(&json)
+    crate::bridge::from_str_bounded(&json)
         .map_err(|e| invalid_json("decision_robust.json", Some(e.to_string())))
 }
 
@@ -1077,12 +1078,13 @@ fn prepare_identified_set_decision(
                 &crate::transport_common::execution_context(0, None, None),
             )
             .map_err(|refusal| external_refusal_json(&refusal))?;
-            let wires: Vec<UtilityWire> = serde_json::from_str(utilities_json).map_err(|e| {
-                invalid_json(
-                    antecedent::reason::reason_details::decision_adapters::INVALID_UTILITIES,
-                    Some(e.to_string()),
-                )
-            })?;
+            let wires: Vec<UtilityWire> =
+                crate::bridge::from_str_bounded(utilities_json).map_err(|e| {
+                    invalid_json(
+                        antecedent::reason::reason_details::decision_adapters::INVALID_UTILITIES,
+                        Some(e.to_string()),
+                    )
+                })?;
             let utilities = wires
                 .into_iter()
                 .map(|w| {

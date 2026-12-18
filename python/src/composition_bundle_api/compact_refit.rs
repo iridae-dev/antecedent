@@ -56,7 +56,7 @@ pub(super) fn training(
             fault(stage, admission, node)
         },
     )?;
-    let rows = serde_json::from_str::<CompactRefitTraining>(training_json)
+    let rows = crate::bridge::from_str_bounded::<CompactRefitTraining>(training_json)
         .map_err(|error| fault(BundleStage::SwappedEvidence, error, node))?;
     Ok(NativeFitRows {
         outcome: rows.outcome,

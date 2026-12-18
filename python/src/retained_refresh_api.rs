@@ -225,7 +225,7 @@ impl RetainedRefreshHandle {
     /// `recomputed`.
     fn apply(&mut self, mutation_json: &str) -> PyResult<&'static str> {
         crate::catch_ffi(|| {
-            let value: Value = serde_json::from_str(mutation_json)
+            let value: Value = crate::bridge::from_str_bounded(mutation_json)
                 .map_err(|e| value_err(format!("invalid refresh mutation: {e}")))?;
             let mutation = mutation_of(&value)?;
             self.study
@@ -352,7 +352,7 @@ fn retained_refresh_start(
     prior_json: Option<&str>,
 ) -> PyResult<RetainedRefreshHandle> {
     crate::catch_ffi(|| {
-        let rows_value: Value = serde_json::from_str(rows_json)
+        let rows_value: Value = crate::bridge::from_str_bounded(rows_json)
             .map_err(|e| value_err(format!("invalid refresh rows: {e}")))?;
         let rows = rows_value
             .as_array()
@@ -362,7 +362,7 @@ fn retained_refresh_start(
             .collect::<PyResult<Vec<_>>>()?;
         let prior = prior_json
             .map(|text| -> PyResult<(ConjugateOlsPrior, String)> {
-                let value: Value = serde_json::from_str(text)
+                let value: Value = crate::bridge::from_str_bounded(text)
                     .map_err(|e| value_err(format!("invalid prior: {e}")))?;
                 let prior = ConjugateOlsPrior::new(
                     reals(&value, "mean")?,

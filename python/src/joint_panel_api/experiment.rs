@@ -29,8 +29,8 @@ fn origin(s: &str) -> PyResult<SourceId> {
 }
 fn parse_update(declaration_json: &str) -> PyResult<facade::PanelExperimentUpdate> {
     crate::bridge::check_declared_size(declaration_json, "panel experiment")?;
-    let d: Declaration =
-        serde_json::from_str(declaration_json).map_err(|e| crate::value_err(e.to_string()))?;
+    let d: Declaration = crate::bridge::from_str_bounded(declaration_json)
+        .map_err(|e| crate::value_err(e.to_string()))?;
     let dependency = antecedent::contract::evidence_ledger::parse_digest_hex(&d.mapping_dependency)
         .ok_or_else(|| crate::value_err("invalid mapping dependency digest"))?;
     Ok(facade::PanelExperimentUpdate {
@@ -57,8 +57,8 @@ fn parse_update(declaration_json: &str) -> PyResult<facade::PanelExperimentUpdat
 impl PyJointPanelResult {
     fn experiment_quantity(&self, functional_json: &str) -> PyResult<String> {
         crate::bridge::check_declared_size(functional_json, "experimental response functional")?;
-        let functional: ContrastFunctional =
-            serde_json::from_str(functional_json).map_err(|e| crate::value_err(e.to_string()))?;
+        let functional: ContrastFunctional = crate::bridge::from_str_bounded(functional_json)
+            .map_err(|e| crate::value_err(e.to_string()))?;
         let quantity = self.inner.experiment_quantity(&functional.native()).map_err(panel_error)?;
         serde_json::to_string(&antecedent::io::quantity_wire::ScientificQuantityWire::from(
             &quantity,
@@ -181,8 +181,8 @@ type FutureProblem = (
 );
 fn future_problem(declaration_json: &str) -> PyResult<FutureProblem> {
     crate::bridge::check_declared_size(declaration_json, "future-study ranking")?;
-    let d: FutureDeclaration =
-        serde_json::from_str(declaration_json).map_err(|e| crate::value_err(e.to_string()))?;
+    let d: FutureDeclaration = crate::bridge::from_str_bounded(declaration_json)
+        .map_err(|e| crate::value_err(e.to_string()))?;
     if d.actions.is_empty()
         || d.actions.len() > 512
         || d.actions.iter().any(|a| {
@@ -384,8 +384,8 @@ impl PyPanelExperiment {
     ) -> PyResult<String> {
         let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         crate::bridge::check_declared_size(declaration_json, "future-study ranking")?;
-        let d: FutureStudiesDeclaration =
-            serde_json::from_str(declaration_json).map_err(|e| crate::value_err(e.to_string()))?;
+        let d: FutureStudiesDeclaration = crate::bridge::from_str_bounded(declaration_json)
+            .map_err(|e| crate::value_err(e.to_string()))?;
         if d.actions.is_empty()
             || d.actions.len() > 512
             || d.actions.iter().any(|a| {
@@ -432,8 +432,8 @@ impl PyPanelExperiment {
 impl super::designs::PyJointDesignResult {
     fn experiment_quantity(&self, functional_json: &str) -> PyResult<String> {
         crate::bridge::check_declared_size(functional_json, "experimental response functional")?;
-        let functional: ContrastFunctional =
-            serde_json::from_str(functional_json).map_err(|e| crate::value_err(e.to_string()))?;
+        let functional: ContrastFunctional = crate::bridge::from_str_bounded(functional_json)
+            .map_err(|e| crate::value_err(e.to_string()))?;
         if !matches!(functional, ContrastFunctional::TerminalMean) {
             return Err(crate::value_err(
                 "native design source retains its declared whole-world mean; another time functional requires recompilation",
@@ -513,8 +513,8 @@ impl PyDesignExperiment {
     ) -> PyResult<String> {
         let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         crate::bridge::check_declared_size(declaration_json, "future-study ranking")?;
-        let d: FutureDeclaration =
-            serde_json::from_str(declaration_json).map_err(|e| crate::value_err(e.to_string()))?;
+        let d: FutureDeclaration = crate::bridge::from_str_bounded(declaration_json)
+            .map_err(|e| crate::value_err(e.to_string()))?;
         if d.actions.is_empty()
             || d.actions.len() > 512
             || d.actions.iter().any(|a| {
@@ -626,7 +626,8 @@ impl super::designs::PyNativeJointDesignResult {
     fn experiment_quantity(&self, binding_json: &str) -> PyResult<String> {
         crate::bridge::check_declared_size(binding_json, "native target projection")?;
         let binding: facade::NativeExperimentBinding =
-            serde_json::from_str(binding_json).map_err(|e| crate::value_err(e.to_string()))?;
+            crate::bridge::from_str_bounded(binding_json)
+                .map_err(|e| crate::value_err(e.to_string()))?;
         let quantity = self.inner.experiment_quantity(&binding).map_err(panel_error)?;
         serde_json::to_string(&antecedent::io::quantity_wire::ScientificQuantityWire::from(
             &quantity,
@@ -648,7 +649,8 @@ impl super::designs::PyNativeJointDesignResult {
         let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         crate::bridge::check_declared_size(binding_json, "native target projection")?;
         let binding: facade::NativeExperimentBinding =
-            serde_json::from_str(binding_json).map_err(|e| crate::value_err(e.to_string()))?;
+            crate::bridge::from_str_bounded(binding_json)
+                .map_err(|e| crate::value_err(e.to_string()))?;
         let update = parse_update(declaration_json)?;
         if !matches!(update.functional, facade::JointPanelResponseFunctional::TerminalMean) {
             return Err(crate::value_err(
@@ -706,8 +708,8 @@ impl PyNativeExperiment {
     ) -> PyResult<String> {
         let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         crate::bridge::check_declared_size(declaration_json, "future-study ranking")?;
-        let d: FutureDeclaration =
-            serde_json::from_str(declaration_json).map_err(|e| crate::value_err(e.to_string()))?;
+        let d: FutureDeclaration = crate::bridge::from_str_bounded(declaration_json)
+            .map_err(|e| crate::value_err(e.to_string()))?;
         if d.actions.is_empty()
             || d.actions.len() > 512
             || d.actions.iter().any(|a| {

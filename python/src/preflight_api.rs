@@ -850,7 +850,7 @@ mod nonfinite_json_tests {
         let clean = Example { nested: vec![], absent: None, finite: 1.0, single: 2.0 };
         let batch = [clean, example()];
         let json = checked_json(&batch).unwrap();
-        let parsed: serde_json::Value = serde_json::from_str(&json).unwrap();
+        let parsed: serde_json::Value = crate::bridge::from_str_bounded(&json).unwrap();
         assert!(parsed[0].get("nonfinite_numeric_fields").is_none());
         assert_eq!(parsed[1]["nonfinite_numeric_fields"][0], "/nested/0/a~0~1b");
         assert_eq!(checked_json(&batch[0]).unwrap(), serde_json::to_string(&batch[0]).unwrap());
@@ -867,7 +867,7 @@ mod nonfinite_json_tests {
             }
         }
         let json = checked_json(&FloatKey).unwrap();
-        let value: serde_json::Value = serde_json::from_str(&json).unwrap();
+        let value: serde_json::Value = crate::bridge::from_str_bounded(&json).unwrap();
         assert_eq!(value["nonfinite_numeric_fields"], serde_json::json!(["/1.25"]));
         let nested = BTreeMap::from([("0", BTreeMap::from([("nonfinite_numeric_fields", 7)]))]);
         assert_eq!(checked_json(&nested).unwrap(), serde_json::to_string(&nested).unwrap());

@@ -258,7 +258,8 @@ struct DeclaredTarget {
 
 fn parse<T: DeserializeOwned>(text: &str, what: &str) -> PyResult<T> {
     check_declared_size(text, what)?;
-    serde_json::from_str(text).map_err(|error| crate::value_err(format!("invalid {what}: {error}")))
+    crate::bridge::from_str_bounded(text)
+        .map_err(|error| crate::value_err(format!("invalid {what}: {error}")))
 }
 
 /// Read a native target declaration into the type the route's compiler takes.

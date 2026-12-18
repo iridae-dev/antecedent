@@ -31,13 +31,13 @@ pub(super) fn cohort_decision_compiled_interval(
     level: f64,
 ) -> PyResult<(Option<crate::measured_inference_api::NativeMeasuredInference>, Option<String>)> {
     check_size(expectation_json, "cohort expectation")?;
-    let parsed: ExpectationJson = serde_json::from_str(expectation_json)
+    let parsed: ExpectationJson = crate::bridge::from_str_bounded(expectation_json)
         .map_err(|e| invalid_argument(format!("cohort_decision.invalid_request: {e}")))?;
     let fit: Option<NativeFitJson> =
         match &fit_json {
             Some(text) => {
                 check_size(text, "native fit")?;
-                Some(serde_json::from_str(text).map_err(|e| {
+                Some(crate::bridge::from_str_bounded(text).map_err(|e| {
                     invalid_argument(format!("cohort_decision.invalid_request: {e}"))
                 })?)
             }

@@ -121,7 +121,7 @@ mod enabled {
         learned: bool,
     ) -> PyResult<Prepared> {
         check_declared_size(request_json, "joint transport request")?;
-        let request: Request = serde_json::from_str(request_json)
+        let request: Request = crate::bridge::from_str_bounded(request_json)
             .map_err(|e| invalid(&format!("joint_transport.invalid_request: {e}")))?;
         for source in &request.sources {
             check_identity(&source.identity, source.outcome.len())?;
@@ -393,8 +393,8 @@ mod enabled {
         };
         check_declared_len(data.len(), "joint transport artifact")?;
         check_declared_size(expectation_json, "joint transport expectation")?;
-        let expected: Expectation =
-            serde_json::from_str(expectation_json).map_err(|e| invalid(&e.to_string()))?;
+        let expected: Expectation = crate::bridge::from_str_bounded(expectation_json)
+            .map_err(|e| invalid(&e.to_string()))?;
         let ctx = crate::execution_api::context(0);
         py.detach(|| {
             if learned {

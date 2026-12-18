@@ -136,7 +136,7 @@ fn claim_from(object: &Bound<'_, PyAny>) -> PyResult<ForwardClaim> {
     }
     if let Ok(text) = object.extract::<String>() {
         check_size(&text)?;
-        let means: MeansIn = serde_json::from_str(&text)
+        let means: MeansIn = crate::bridge::from_str_bounded(&text)
             .map_err(|e| crate::value_err(format!("invalid mean claim: {e}")))?;
         let coordinates = means
             .coordinates
@@ -285,7 +285,7 @@ fn bind_evidence(
             Ok(contract) => contract,
             Err(refusal) => return Ok(Err(external_refusal_json(&refusal))),
         };
-        let wire: InverseQueryWire = match serde_json::from_str(query_json) {
+        let wire: InverseQueryWire = match crate::bridge::from_str_bounded(query_json) {
             Ok(wire) => wire,
             Err(error) => return Ok(Err(declaration_refusal(&error.to_string()))),
         };
@@ -473,7 +473,7 @@ impl PyInverseQueryArtifact {
             let expected: Option<InverseQueryIdentity> = match expected_identity_json {
                 Some(text) => {
                     check_size(text)?;
-                    match serde_json::from_str(text) {
+                    match crate::bridge::from_str_bounded(text) {
                         Ok(identity) => Some(identity),
                         Err(error) => {
                             return Ok((None, Some(declaration_refusal(&error.to_string()))));
@@ -570,7 +570,7 @@ fn prepare_inverse_query_baseline(
             "at_most" => Comparison::AtMost,
             other => return Err(crate::value_err(format!("unknown comparison `{other}`"))),
         };
-        let points: Vec<BaselinePointIn> = match serde_json::from_str(points_json) {
+        let points: Vec<BaselinePointIn> = match crate::bridge::from_str_bounded(points_json) {
             Ok(points) => points,
             Err(error) => return Ok((None, Some(declaration_refusal(&error.to_string())))),
         };

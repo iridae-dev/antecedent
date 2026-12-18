@@ -917,7 +917,7 @@ fn finite_joint_decision_produce(
         finite_joint_admission_error(format!("finite joint input admission: {error}"), &ctx)
     })?;
     let mut request: antecedent::analysis::finite_joint_observation::Request =
-        serde_json::from_str(request_json)
+        crate::bridge::from_str_bounded(request_json)
             .map_err(|e| crate::value_err(format!("invalid finite joint declaration: {e}")))?;
     if request.measurement.is_some() {
         return Err(crate::value_err(
@@ -927,8 +927,8 @@ fn finite_joint_decision_produce(
     let (bridge, bridge_id, map) = match (bridge_receipt, bridge_retained, mapping_json) {
         (None, None, None) => (None, None, None),
         (Some(bytes), Some(id), Some(mapping)) => {
-            let map: JointMeasurementMap =
-                serde_json::from_str(mapping).map_err(|e| crate::value_err(e.to_string()))?;
+            let map: JointMeasurementMap = crate::bridge::from_str_bounded(mapping)
+                .map_err(|e| crate::value_err(e.to_string()))?;
             request.measurement = Some(verified_joint_measurement(bytes, id, &map)?.0);
             (Some(bytes.to_vec()), Some(id.to_owned()), Some(map))
         }
@@ -1084,7 +1084,7 @@ fn joint_participant_decision_produce(
         finite_joint_admission_error(format!("joint participant input admission: {error}"), &ctx)
     })?;
     let request: antecedent::analysis::joint_participant_inference::Request =
-        serde_json::from_str(request_json)
+        crate::bridge::from_str_bounded(request_json)
             .map_err(|e| crate::value_err(format!("invalid joint participant declaration: {e}")))?;
     let contract = antecedent::design::decision_artifact::contract_from_json_within(
         contract_json,

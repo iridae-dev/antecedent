@@ -87,7 +87,7 @@ struct BindingWire {
 }
 
 fn binding_from(json: &str, names: &[String]) -> Result<ScenarioClaimBinding, String> {
-    let wire: BindingWire = serde_json::from_str(json)
+    let wire: BindingWire = crate::bridge::from_str_bounded(json)
         .map_err(|e| invalid_json("scenario_decision.invalid_binding", Some(e.to_string())))?;
     let mut outcomes = Vec::with_capacity(wire.outcomes.len());
     for item in wire.outcomes {
@@ -449,7 +449,7 @@ fn identified_utilities_json(utilities: &[IdentifiedUtility]) -> String {
 }
 
 fn support_of(json: &str) -> Result<AtomSupport, String> {
-    let wire: SupportWire = serde_json::from_str(json)
+    let wire: SupportWire = crate::bridge::from_str_bounded(json)
         .map_err(|e| invalid_json("scenario_decision.invalid_support", Some(e.to_string())))?;
     support_from(wire)
 }
@@ -564,7 +564,7 @@ fn interval_identified_action_utilities(
                 return Err(invalid_json("scenario_decision.unknown_reading", Some(other.into())));
             }
         };
-        let wires: Vec<IntervalWire> = serde_json::from_str(intervals_json)
+        let wires: Vec<IntervalWire> = crate::bridge::from_str_bounded(intervals_json)
             .map_err(|e| invalid_json("scenario_decision.invalid_interval", Some(e.to_string())))?;
         let mut intervals = Vec::with_capacity(wires.len());
         for wire in wires {

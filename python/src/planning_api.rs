@@ -271,8 +271,8 @@ fn goal(value: &Value) -> PyResult<PlanningGoal> {
 }
 
 fn request(text_json: &str) -> PyResult<PlanningRequest> {
-    let value: Value =
-        serde_json::from_str(text_json).map_err(|error| invalid(format!("not JSON: {error}")))?;
+    let value: Value = crate::bridge::from_str_bounded(text_json)
+        .map_err(|error| invalid(format!("not JSON: {error}")))?;
     let map = object(&value, "request")?;
     let mut request = PlanningRequest::new(
         design(field(map, "design")?)?,

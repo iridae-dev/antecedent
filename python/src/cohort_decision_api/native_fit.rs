@@ -96,7 +96,7 @@ fn compile_native_cohort_fit(
             Ok(lease) => lease,
             Err(error) => return Ok((None, Some(resource_refusal(error.into(), "compile")))),
         };
-        let parsed: NativeFitJson = serde_json::from_str(fit_json).map_err(|error| {
+        let parsed: NativeFitJson = crate::bridge::from_str_bounded(fit_json).map_err(|error| {
             invalid_argument(format!("cohort_decision.invalid_request: {error}"))
         })?;
         let (response, quantities) = match fit_quantities(&parsed) {

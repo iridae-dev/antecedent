@@ -197,7 +197,7 @@ fn patient_surrogate_compile(
     crate::bridge::check_declared_size(request, "patient surrogate declaration")?;
     let ctx = context(seed, threads, cancel, memory_bytes);
     crate::detach_catch(py, move || {
-        let request: PatientSurrogateRequest = match serde_json::from_str(request) {
+        let request: PatientSurrogateRequest = match crate::bridge::from_str_bounded(request) {
             Ok(value) => value,
             Err(error) => {
                 return Ok((

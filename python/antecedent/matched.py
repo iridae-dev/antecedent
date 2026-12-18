@@ -33,6 +33,8 @@ Refused, with a registered reason code:
 from __future__ import annotations
 
 import json
+import struct
+import sys
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
@@ -65,8 +67,21 @@ __all__ = [
 ]
 
 _FORMAT = "matched_case_control_v1"
-_EXPANDED_ROW_BYTES = 128
-"""Planned bytes one rebuilt row occupies across the stratum, case and exposure lists."""
+_POINTER = struct.calcsize("P")
+_EXPANDED_ROW_BYTES = (
+    # The expansion keeps one pointer per row in each of the stratum, case and exposed lists
+    # (the labels and the 0/1 floats themselves are shared objects).
+    3 * _POINTER
+    # The odds-ratio entry rebuilds the labels (one str object and its pointer per row) and
+    # converts case and exposed to fresh float lists (a float object and a pointer each).
+    + (_POINTER + sys.getsizeof("0"))
+    + 2 * (_POINTER + sys.getsizeof(1.0))
+    # The native call copies them: a String header per label (pointer, capacity, length) and
+    # two f64 vectors.
+    + 3 * _POINTER
+    + 2 * struct.calcsize("d")
+)
+"""Planned bytes one rebuilt row occupies across the Python lists and their native copies."""
 
 
 @dataclass(frozen=True, slots=True)

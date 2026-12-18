@@ -332,7 +332,7 @@ fn regime_from(
 
 fn arrival_from(names: &[String], json: &str) -> PyResult<Result<Arrival, String>> {
     check_size(json)?;
-    let wire: ArrivalWire = serde_json::from_str(json)
+    let wire: ArrivalWire = crate::bridge::from_str_bounded(json)
         .map_err(|e| value_err(format!("invalid arrival declaration: {e}")))?;
     let evidence = match wire.evidence {
         ArrivedWire::ObservedLaw { population, measured, joint } => {
@@ -398,7 +398,7 @@ impl PyProposalBundle {
     #[staticmethod]
     fn from_json(json: &str) -> PyResult<Self> {
         check_size(json)?;
-        let wire: BundleWire = serde_json::from_str(json)
+        let wire: BundleWire = crate::bridge::from_str_bounded(json)
             .map_err(|e| value_err(format!("invalid proposal bundle: {e}")))?;
         Ok(Self {
             inner: ProposalBundle {

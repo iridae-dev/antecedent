@@ -201,7 +201,7 @@ struct ComparisonIn {
 
 pub(crate) fn declaration<T: serde::de::DeserializeOwned>(text: &str, what: &str) -> PyResult<T> {
     check_declared_size(text, what)?;
-    serde_json::from_str(text)
+    crate::bridge::from_str_bounded(text)
         .map_err(|error| crate::value_err(format!("invalid {what} declaration: {error}")))
 }
 

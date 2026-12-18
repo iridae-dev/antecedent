@@ -1312,9 +1312,9 @@ fn mapped_posterior_transfer_py<'py>(
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let ctx = crate::transport_common::execution_context(0, memory_bytes, cancel);
     let expected: DistributionIdentity =
-        serde_json::from_str(expected_source_json).map_err(pyvalue)?;
+        crate::bridge::from_str_bounded(expected_source_json).map_err(pyvalue)?;
     let targets: Vec<ScientificQuantityWire> =
-        serde_json::from_str(target_quantities_json).map_err(pyvalue)?;
+        crate::bridge::from_str_bounded(target_quantities_json).map_err(pyvalue)?;
     let n = targets.len();
     let mut baseline = prior_set_from_moments(&vec![0.0; n], &vec![baseline_variance; n])?;
     baseline.push(PriorSpec::KnownResidualVariance(known_residual_variance));

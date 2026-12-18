@@ -43,8 +43,8 @@ impl PyPreparedJointDesign {
     ) -> PyResult<PyJointDesignResult> {
         let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         bounded_json(inference_json, "joint-design statistical procedure")?;
-        let inference: JointDesignInference =
-            serde_json::from_str(inference_json).map_err(|e| crate::value_err(e.to_string()))?;
+        let inference: JointDesignInference = crate::bridge::from_str_bounded(inference_json)
+            .map_err(|e| crate::value_err(e.to_string()))?;
         let ctx = context(seed, threads, max_bytes, cancel)?;
         let inner =
             crate::detach_catch(py, || self.inner.execute(inference, &ctx).map_err(panel_error))?;
@@ -189,8 +189,8 @@ impl PyJointDesignResult {
         }
         let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         bounded_json(declaration_json, "joint-design component decomposition")?;
-        let declaration: Bindings =
-            serde_json::from_str(declaration_json).map_err(|e| crate::value_err(e.to_string()))?;
+        let declaration: Bindings = crate::bridge::from_str_bounded(declaration_json)
+            .map_err(|e| crate::value_err(e.to_string()))?;
         let bindings = antecedent::analysis::joint_panel::ReferenceComponentBindings {
             exposure: declaration
                 .exposure
@@ -255,10 +255,11 @@ fn prepare_joint_design(
     bounded_json(target_json, "joint-design scientific target")?;
     bounded_json(proof_json, "joint-design proof")?;
     let target: antecedent::io::scientific_target_wire::ScientificTargetWire =
-        serde_json::from_str(target_json).map_err(|e| crate::value_err(e.to_string()))?;
+        crate::bridge::from_str_bounded(target_json)
+            .map_err(|e| crate::value_err(e.to_string()))?;
     let target = target.to_domain().map_err(|e| crate::value_err(e.to_string()))?;
     let proof: JointDesignProof =
-        serde_json::from_str(proof_json).map_err(|e| crate::value_err(e.to_string()))?;
+        crate::bridge::from_str_bounded(proof_json).map_err(|e| crate::value_err(e.to_string()))?;
     let ctx = context(seed, threads, max_bytes, cancel)?;
     let inner = crate::detach_catch(py, || {
         PreparedJointDesign::compile(target, proof, &ctx).map_err(panel_error)
@@ -279,7 +280,7 @@ fn prepare_joint_design_for_panel(
     let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     bounded_json(proof_json, "joint-design proof")?;
     let proof: JointDesignProof =
-        serde_json::from_str(proof_json).map_err(|e| crate::value_err(e.to_string()))?;
+        crate::bridge::from_str_bounded(proof_json).map_err(|e| crate::value_err(e.to_string()))?;
     let target = panel_result.inner.request().target.clone();
     let ctx = context(seed, threads, max_bytes, cancel)?;
     let inner = crate::detach_catch(py, || {
@@ -357,8 +358,8 @@ impl PyPreparedNativeJointDesign {
         let _input =
             antecedent::execution::retain(&ctx, (inference_json.len() as u64).saturating_mul(128))
                 .map_err(|e| crate::CausalResourceError::new_err(e.to_string()))?;
-        let inference: JointDesignInference =
-            serde_json::from_str(inference_json).map_err(|e| crate::value_err(e.to_string()))?;
+        let inference: JointDesignInference = crate::bridge::from_str_bounded(inference_json)
+            .map_err(|e| crate::value_err(e.to_string()))?;
         let inner =
             crate::detach_catch(py, || self.inner.execute(inference, &ctx).map_err(panel_error))?;
         Ok(PyNativeJointDesignResult { inner })
@@ -392,8 +393,8 @@ impl PyPreparedNativeJointDesign {
         let bootstrap = match bootstrap_json {
             Some(json) => {
                 bounded_json(json, "design bootstrap")?;
-                let wire: BootstrapWire =
-                    serde_json::from_str(json).map_err(|e| crate::value_err(e.to_string()))?;
+                let wire: BootstrapWire = crate::bridge::from_str_bounded(json)
+                    .map_err(|e| crate::value_err(e.to_string()))?;
                 Some(antecedent::analysis::preference_decision::DesignBootstrap {
                     replicates: wire.replicates,
                     seed: wire.seed,
@@ -496,7 +497,8 @@ fn prepare_native_joint_design(
         antecedent::execution::retain(&ctx, (recipe_json.len() as u64).saturating_mul(128))
             .map_err(|e| crate::CausalResourceError::new_err(e.to_string()))?;
     let recipe: antecedent::estimate::joint_design::compiled::JointDesignRecipe =
-        serde_json::from_str(recipe_json).map_err(|e| crate::value_err(e.to_string()))?;
+        crate::bridge::from_str_bounded(recipe_json)
+            .map_err(|e| crate::value_err(e.to_string()))?;
     let inner = crate::detach_catch(py, || {
         antecedent::analysis::joint_panel::designs::PreparedNativeJointDesign::compile(recipe, &ctx)
             .map_err(panel_error)

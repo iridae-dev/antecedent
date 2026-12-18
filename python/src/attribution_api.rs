@@ -650,7 +650,7 @@ fn attribution_uncertainty(
              (Frequentist)",
         ));
     }
-    let params: serde_json::Value = serde_json::from_str(&params_json)
+    let params: serde_json::Value = crate::bridge::from_str_bounded(&params_json)
         .map_err(|error| crate::value_err(format!("attribution parameters: {error}")))?;
     let input = GcmInput::load(&names, columns, edges, seed, threads)?;
     detach_catch(py, move || {
@@ -879,7 +879,7 @@ fn temporal_model_query(
     if posterior_draws > 0 && bootstrap_replicates > 0 {
         return Err(crate::value_err("ask for posterior_draws or bootstrap_replicates, not both"));
     }
-    let params: serde_json::Value = serde_json::from_str(&params_json)
+    let params: serde_json::Value = crate::bridge::from_str_bounded(&params_json)
         .map_err(|error| crate::value_err(format!("query parameters: {error}")))?;
     let batch = tabular_from_numpy_receipt(&names, &columns)?;
     drop(columns);

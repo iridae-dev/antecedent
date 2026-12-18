@@ -60,7 +60,7 @@ fn context(
 use crate::value_err_display as invalid;
 fn target(schema: &CausalSchema, text: &str) -> PyResult<ScientificTarget> {
     crate::bridge::check_declared_size(text, "joint response declaration")?;
-    let d: Declaration = serde_json::from_str(text).map_err(invalid)?;
+    let d: Declaration = crate::bridge::from_str_bounded(text).map_err(invalid)?;
     let binding = WorldBinding::new(
         TargetPopulation::AllObserved,
         ObservationUnit::new("row").map_err(invalid)?,

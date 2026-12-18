@@ -72,7 +72,7 @@ pub(crate) fn build(
     selections: &[String],
     spec: &str,
 ) -> PyResult<(antecedent::graph::SelectionDiagram, SmoothedDoseTransportQuery)> {
-    let spec: QuerySpec = serde_json::from_str(spec).map_err(value_error)?;
+    let spec: QuerySpec = crate::bridge::from_str_bounded(spec).map_err(value_error)?;
     let kernel =
         antecedent::estimate::smoothed_dose::parse_smoothing_kernel(&spec.kernel).map_err(error)?;
     let query = SmoothedDoseTransportQuery {
@@ -177,7 +177,7 @@ impl PreparedSmoothedDoseNative {
     #[pyo3(signature=(model))]
     fn posterior(&self, py: Python<'_>, model: &str) -> PyResult<(String, Py<PyBytes>)> {
         let model: antecedent::io::smoothed_dose_posterior_artifact::SmoothedDosePosteriorModelWire =
-            serde_json::from_str(model).map_err(value_error)?;
+            crate::bridge::from_str_bounded(model).map_err(value_error)?;
         let inner = self.inner.clone();
         // Built on the calling thread: the Execution's policy is thread-local.
         let ctx = execution_context(self.seed, self.memory_bytes, None);
@@ -282,7 +282,8 @@ fn prepare_smoothed_dose(
     target_name.parse::<antecedent::declared::SmoothedDoseTarget>().map_err(error)?;
     let (diagram, query) = build(graph, &selections, query)?;
     let input = parse_input(data, &graph.names)?;
-    let options: SmoothedDoseOptions = serde_json::from_str(options).map_err(value_error)?;
+    let options: SmoothedDoseOptions =
+        crate::bridge::from_str_bounded(options).map_err(value_error)?;
     let ctx = execution_context(seed, memory_bytes, cancel);
     let inner = antecedent::StudyBuilder::smoothed_dose_transport(
         diagram,
@@ -314,7 +315,7 @@ fn smoothed_dose_estimator_menu(
 ) -> PyResult<String> {
     let (diagram, query) = build(graph, &selections, query)?;
     let options: Option<SmoothedDoseOptions> =
-        options.map(serde_json::from_str).transpose().map_err(value_error)?;
+        options.map(crate::bridge::from_str_bounded).transpose().map_err(value_error)?;
     let menu = antecedent::StudyBuilder::smoothed_dose_menu(&diagram, &query, options.as_ref())
         .map_err(error)?;
     serde_json::to_string(&menu).map_err(serialization_error)

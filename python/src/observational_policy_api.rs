@@ -101,8 +101,8 @@ pub(crate) fn policy_request(
     declaration_json: &str,
 ) -> PyResult<ObservationalPolicyRequest> {
     check_declared_size(declaration_json, "observational policy value")?;
-    let spec: ObservationalPolicySpecWire =
-        serde_json::from_str(declaration_json).map_err(|e| {
+    let spec: ObservationalPolicySpecWire = crate::bridge::from_str_bounded(declaration_json)
+        .map_err(|e| {
             with_reason_code(
                 value_err(format!("policy_value.invalid_request: {e}")),
                 antecedent::reason::reason_code!("invalid_argument"),

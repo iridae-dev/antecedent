@@ -33,7 +33,7 @@ struct DeclarationWire {
 #[pyfunction]
 fn project_winning_design(rows_json: &str) -> PyResult<String> {
     crate::bridge::check_declared_len(rows_json.len(), "winning design rows")?;
-    let wire: RowsWire = serde_json::from_str(rows_json)
+    let wire: RowsWire = crate::bridge::from_str_bounded(rows_json)
         .map_err(|_| value_err("winning design rows are not the stored ranking"))?;
     let declaration = project_stored_winner(wire.rows.iter().map(|row| StoredDesignRow {
         candidate_id: row.candidate_id.as_str(),

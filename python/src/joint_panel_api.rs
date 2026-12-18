@@ -538,7 +538,7 @@ impl PyPreparedJointPanel {
     ) -> PyResult<Self> {
         let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         crate::bridge::check_declared_size(worlds_json, "panel worlds")?;
-        let declarations = serde_json::from_str(worlds_json)
+        let declarations = crate::bridge::from_str_bounded(worlds_json)
             .map_err(|error| crate::value_err(error.to_string()))?;
         let worlds = worlds(&self.names, declarations)?;
         let request = self.inner.request();
@@ -644,7 +644,7 @@ impl PyJointPanelResult {
                         crate::CausalResourceError::new_err(e.to_string())
                     }
                 })?;
-        let declaration: CertificateDeclaration = serde_json::from_str(declaration_json)
+        let declaration: CertificateDeclaration = crate::bridge::from_str_bounded(declaration_json)
             .map_err(|error| crate::value_err(error.to_string()))?;
         let controls = declaration
             .controls
@@ -726,8 +726,9 @@ impl PyJointPanelResult {
         let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         crate::bridge::check_declared_size(declaration_json, "panel reference decomposition")?;
         let ctx = context(seed, threads, max_bytes, cancel)?;
-        let declaration: DecompositionDeclaration = serde_json::from_str(declaration_json)
-            .map_err(|error| crate::value_err(error.to_string()))?;
+        let declaration: DecompositionDeclaration =
+            crate::bridge::from_str_bounded(declaration_json)
+                .map_err(|error| crate::value_err(error.to_string()))?;
         let endpoint = |id, weights| {
             self.inner
                 .request()
@@ -792,7 +793,7 @@ impl PyJointPanelResult {
     #[pyo3(signature=(functional_json,level))]
     fn scheduled_contrast(&self, functional_json: &str, level: f64) -> PyResult<String> {
         crate::bridge::check_declared_size(functional_json, "panel contrast functional")?;
-        let functional: ContrastFunctional = serde_json::from_str(functional_json)
+        let functional: ContrastFunctional = crate::bridge::from_str_bounded(functional_json)
             .map_err(|error| crate::value_err(error.to_string()))?;
         let contrast =
             self.inner.scheduled_contrast(&functional.native(), level).map_err(panel_error)?;
@@ -966,7 +967,7 @@ fn prepare_joint_panel(
     let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     let ctx = context(seed, threads, max_bytes, cancel)?;
     let _input = admit_declaration(&ctx, declaration_json)?;
-    let mut declaration: Declaration = serde_json::from_str(declaration_json)
+    let mut declaration: Declaration = crate::bridge::from_str_bounded(declaration_json)
         .map_err(|error| crate::value_err(error.to_string()))?;
     let _buffers = bind_source_buffers(&mut declaration.groups, buffers, &ctx)?;
     crate::detach_catch(py, || prepare(declaration, &ctx))
@@ -1001,7 +1002,7 @@ fn dummy_code_joint_panel(
     let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     let ctx = context(seed, threads, max_bytes, cancel)?;
     let _input = admit_declaration(&ctx, declaration_json)?;
-    let mut declaration: CodingDeclaration = serde_json::from_str(declaration_json)
+    let mut declaration: CodingDeclaration = crate::bridge::from_str_bounded(declaration_json)
         .map_err(|error| crate::value_err(error.to_string()))?;
     let _buffers = bind_source_buffers(&mut declaration.groups, buffers, &ctx)?;
     // The coding rewrites the panel: the source copy, the coded copy with one indicator per

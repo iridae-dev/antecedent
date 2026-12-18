@@ -160,8 +160,8 @@ fn result_json(fold: &RelationalFold, value: Option<f64>, reason: Option<&str>) 
 /// the typed code. The result JSON carries the snapshot and the information scope either way.
 #[pyfunction]
 fn relational_fold_read(request_json: &str) -> PyResult<Refused<String>> {
-    let request: Json =
-        serde_json::from_str(request_json).map_err(|error| crate::value_err(error.to_string()))?;
+    let request: Json = crate::bridge::from_str_bounded(request_json)
+        .map_err(|error| crate::value_err(error.to_string()))?;
     let declaration = declaration_of(&request)?;
     let path = path_of(text(&request, "path")?)?;
     let snapshot = text(&request, "snapshot")?;

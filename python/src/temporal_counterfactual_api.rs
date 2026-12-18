@@ -96,8 +96,8 @@ fn prepare_temporal_counterfactual(
     artifact_id: &str,
     seed: u64,
 ) -> PyResult<PreparedTemporalCounterfactual> {
-    let request: TemporalCounterfactualRequestWire =
-        serde_json::from_str(request_json).map_err(|e| {
+    let request: TemporalCounterfactualRequestWire = crate::bridge::from_str_bounded(request_json)
+        .map_err(|e| {
             with_reason_code(
                 value_err(format!("temporal_counterfactual.invalid_request: {e}")),
                 antecedent::reason::reason_code!("invalid_argument"),
@@ -198,12 +198,13 @@ fn evaluate_general_temporal_counterfactual(
     artifact_id: &str,
     seed: u64,
 ) -> PyResult<EvaluatePayload> {
-    let request: GeneralTemporalRequestWire = serde_json::from_str(request_json).map_err(|e| {
-        with_reason_code(
-            value_err(format!("temporal_counterfactual.invalid_request: {e}")),
-            antecedent::reason::reason_code!("invalid_argument"),
-        )
-    })?;
+    let request: GeneralTemporalRequestWire = crate::bridge::from_str_bounded(request_json)
+        .map_err(|e| {
+            with_reason_code(
+                value_err(format!("temporal_counterfactual.invalid_request: {e}")),
+                antecedent::reason::reason_code!("invalid_argument"),
+            )
+        })?;
     let artifact_id = artifact_id.to_owned();
     detach_catch(py, move || {
         let ctx = py_execution_context(seed, 1);
@@ -354,8 +355,8 @@ impl PyTemporalExecutor {
         seed: u64,
     ) -> PyResult<(Option<String>, Option<String>)> {
         check_size(request_json)?;
-        let request: TemporalCounterfactualRequestWire = serde_json::from_str(request_json)
-            .map_err(|e| {
+        let request: TemporalCounterfactualRequestWire =
+            crate::bridge::from_str_bounded(request_json).map_err(|e| {
                 with_reason_code(
                     value_err(format!("temporal_counterfactual.invalid_request: {e}")),
                     antecedent::reason::reason_code!("invalid_argument"),

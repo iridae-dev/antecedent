@@ -373,7 +373,7 @@ fn structure(
 ) -> PyResult<(SelectionDiagram, TransportQuery)> {
     check_declared_size(structure_json, "transport structure")?;
     let declared: StructureIn =
-        serde_json::from_str(structure_json).map_err(json_err("transport structure"))?;
+        crate::bridge::from_str_bounded(structure_json).map_err(json_err("transport structure"))?;
     let names = &graph.names;
     let resolve_all = |list: &[String]| -> PyResult<Arc<[VariableId]>> {
         list.iter().map(|name| resolve(names, name)).collect::<PyResult<Vec<_>>>().map(Arc::from)
@@ -852,7 +852,7 @@ fn trial_ipw_decision_compile(
         let inner = match target_of(effect_json, worlds_json)? {
             Target::Effect(quantity) => {
                 let rows: trial_ipw_transport_decision::TrialIpwRows =
-                    serde_json::from_str(rows_json).map_err(json_err("trial rows"))?;
+                    crate::bridge::from_str_bounded(rows_json).map_err(json_err("trial rows"))?;
                 CompiledDecision::TrialEffect(Box::new(
                     compile_trial_ipw_transport_decision(TrialIpwTransportDecisionRequest {
                         diagram,
@@ -866,7 +866,7 @@ fn trial_ipw_decision_compile(
             }
             Target::Worlds(worlds) => {
                 let rows: trial_ipw_predictive_decision::TrialIpwRows =
-                    serde_json::from_str(rows_json).map_err(json_err("trial rows"))?;
+                    crate::bridge::from_str_bounded(rows_json).map_err(json_err("trial rows"))?;
                 CompiledDecision::TrialPredictive(Box::new(
                     compile_trial_ipw_predictive_decision(TrialIpwPredictiveDecisionRequest {
                         diagram,
@@ -960,8 +960,8 @@ fn joint_inputs(
     request_json: &str,
 ) -> PyResult<(JointTransportModel, Vec<SourceData>, TargetData, JointTransportOptions)> {
     check_declared_size(request_json, "joint transport request")?;
-    let request: JointRequestIn =
-        serde_json::from_str(request_json).map_err(json_err("joint transport request"))?;
+    let request: JointRequestIn = crate::bridge::from_str_bounded(request_json)
+        .map_err(json_err("joint transport request"))?;
     // The model class is a fixed DAG; a graph with a latent district is another route.
     if (0..graph.admg.node_count()).any(|i| {
         antecedent::graph::DenseNodeId::try_from_usize(i)
@@ -1343,13 +1343,15 @@ impl CompiledTransportNodeBundleNative {
             let bytes = match &self.inner {
                 CompiledBundle::Trial(plan) => {
                     let receipt: TrialIpwNodeBundleReceipt =
-                        serde_json::from_str(receipt_json).map_err(json_err("bundle receipt"))?;
+                        crate::bridge::from_str_bounded(receipt_json)
+                            .map_err(json_err("bundle receipt"))?;
                     plan.export_portable(&receipt, &ctx)
                         .map_err(|error| raise(error.into(), Stage::Bind, bind))?
                 }
                 CompiledBundle::Joint(plan) => {
                     let receipt: JointTransportEffectNodeBundleReceipt =
-                        serde_json::from_str(receipt_json).map_err(json_err("bundle receipt"))?;
+                        crate::bridge::from_str_bounded(receipt_json)
+                            .map_err(json_err("bundle receipt"))?;
                     plan.export_portable(&receipt, &ctx)
                         .map_err(|error| raise(error.into(), Stage::Bind, bind))?
                 }
@@ -1751,7 +1753,8 @@ struct PathIn {
 /// The raw-id path specification; time labels are ordered by variable id.
 fn path_spec(names: &[String], path_json: &str) -> PyResult<TemporalPathSpec> {
     check_declared_size(path_json, "temporal path")?;
-    let path: PathIn = serde_json::from_str(path_json).map_err(json_err("temporal path"))?;
+    let path: PathIn =
+        crate::bridge::from_str_bounded(path_json).map_err(json_err("temporal path"))?;
     let raw = |name: &str| resolve(names, name).map(VariableId::raw);
     let bits = |level: f64| (level + 0.0).to_bits();
     let mut times = path
@@ -1939,7 +1942,7 @@ fn continuous_chain_compile(
     crate::catch_ffi(|| {
         check_declared_size(request_json, "continuous chain")?;
         let request: ContinuousChainTransportRequest =
-            serde_json::from_str(request_json).map_err(json_err("continuous chain"))?;
+            crate::bridge::from_str_bounded(request_json).map_err(json_err("continuous chain"))?;
         let ctx = context(seed, threads, memory_bytes, cancel);
         let plan = compile_continuous_chain_transport(request, &ctx)
             .map_err(|error| raise(error.into(), Stage::Compile, Some(&ctx)))?;

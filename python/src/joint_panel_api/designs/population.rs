@@ -46,8 +46,8 @@ fn parse(
     antecedent::execution::Retention,
 )> {
     bounded_json(text, "population reference decomposition")?;
-    let declaration: Declaration =
-        serde_json::from_str(text).map_err(|error| crate::value_err(error.to_string()))?;
+    let declaration: Declaration = crate::bridge::from_str_bounded(text)
+        .map_err(|error| crate::value_err(error.to_string()))?;
     let worlds = declaration
         .stratum_worlds
         .iter()
@@ -199,8 +199,8 @@ struct Components {
 }
 fn components(text: &str) -> PyResult<(ReferenceComponentBindings, ScientificConsumptionScope)> {
     bounded_json(text, "scientific component reference artifact")?;
-    let declaration: Components =
-        serde_json::from_str(text).map_err(|error| crate::value_err(error.to_string()))?;
+    let declaration: Components = crate::bridge::from_str_bounded(text)
+        .map_err(|error| crate::value_err(error.to_string()))?;
     let variables = |values: Vec<u32>| {
         values.into_iter().map(antecedent::prelude::VariableId::from_raw).collect()
     };

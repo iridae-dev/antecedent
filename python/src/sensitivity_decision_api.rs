@@ -404,7 +404,7 @@ impl PySensitivityArtifact {
         let expected: Option<SensitivityIdentity> = match expected_identity_json {
             Some(text) => {
                 check_size(text)?;
-                match serde_json::from_str(text) {
+                match crate::bridge::from_str_bounded(text) {
                     Ok(identity) => Some(identity),
                     Err(error) => {
                         return Ok((None, Some(declaration_refusal(&error.to_string()))));
@@ -439,7 +439,7 @@ fn sensitivity_artifact_from_surface(
     surface_json: &str,
 ) -> PyResult<(Option<PySensitivityArtifact>, Option<String>)> {
     check_size(surface_json)?;
-    let surface: SurfaceIn = match serde_json::from_str(surface_json) {
+    let surface: SurfaceIn = match crate::bridge::from_str_bounded(surface_json) {
         Ok(surface) => surface,
         Err(error) => return Ok((None, Some(declaration_refusal(&error.to_string())))),
     };
@@ -497,14 +497,14 @@ fn sensitivity_artifact_from_z_joint(
         Ok(factors) => factors,
         Err(message) => return Ok((None, Some(declaration_refusal(&message)))),
     };
-    let effect = match serde_json::from_str::<ScientificQuantityWire>(effect_json)
+    let effect = match crate::bridge::from_str_bounded::<ScientificQuantityWire>(effect_json)
         .map_err(|e| e.to_string())
         .and_then(|wire| ScientificQuantity::try_from(wire).map_err(String::from))
     {
         Ok(effect) => effect,
         Err(message) => return Ok((None, Some(declaration_refusal(&message)))),
     };
-    let actions: Vec<ActionUtility> = match serde_json::from_str(actions_json) {
+    let actions: Vec<ActionUtility> = match crate::bridge::from_str_bounded(actions_json) {
         Ok(actions) => actions,
         Err(error) => return Ok((None, Some(declaration_refusal(&error.to_string())))),
     };
@@ -624,7 +624,7 @@ fn prepare_sensitivity_decision(
             ));
         }
     };
-    let spec: SpecIn = match serde_json::from_str(spec_json) {
+    let spec: SpecIn = match crate::bridge::from_str_bounded(spec_json) {
         Ok(spec) => spec,
         Err(error) => return Ok((None, Some(declaration_refusal(&error.to_string())))),
     };
@@ -674,7 +674,7 @@ fn prepare_confounder_value(
     prior_json: &str,
 ) -> PyResult<SurfaceBinding> {
     check_size(prior_json)?;
-    let prior: ConfounderPriorIn = match serde_json::from_str(prior_json) {
+    let prior: ConfounderPriorIn = match crate::bridge::from_str_bounded(prior_json) {
         Ok(prior) => prior,
         Err(error) => return Ok((None, Some(declaration_refusal(&error.to_string())))),
     };

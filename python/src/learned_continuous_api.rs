@@ -251,7 +251,8 @@ fn prepare_learned_continuous(
     target_name.parse::<antecedent::declared::LearnedContinuousTarget>().map_err(error)?;
     let (diagram, query) = build(graph, &selections, source, target, &treatment, &outcome)?;
     let input = parse_input(data, &graph.names)?;
-    let options: LearnedContinuousOptions = serde_json::from_str(&options).map_err(value_error)?;
+    let options: LearnedContinuousOptions =
+        crate::bridge::from_str_bounded(&options).map_err(value_error)?;
     let ctx = execution_context(seed, memory_bytes, cancel);
     let inner = antecedent::StudyBuilder::learned_continuous_transport(
         diagram,
@@ -292,7 +293,7 @@ fn learned_continuous_estimator_menu(
                 outcome: LearnerSpec,
                 membership: LearnerSpec,
             }
-            serde_json::from_str::<Learners>(&text)
+            crate::bridge::from_str_bounded::<Learners>(&text)
                 .map(|l| (l.outcome, l.membership))
                 .map_err(value_error)
         })

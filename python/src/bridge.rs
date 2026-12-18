@@ -71,6 +71,44 @@ pub(crate) fn check_declared_size_for(text: &str, what: &str, detail: &str) -> P
     check_declared_len_for(text.len(), &format!("{what} declaration"), Some(detail))
 }
 
+/// Refuse caller-supplied JSON of `len` encoded bytes before it is parsed: over the artifact
+/// ceiling of the active execution context (its memory limit, else the untrusted-artifact
+/// default), or too large for the decoded tree to fit that memory limit.
+fn refuse_oversize_json(len: usize) -> Result<(), String> {
+    let ctx = crate::execution_api::context(0);
+    let ceiling = antecedent::io::artifact_admission::artifact_byte_ceiling(&ctx);
+    if len > ceiling {
+        return Err(format!("JSON text exceeds the untrusted artifact ceiling of {ceiling} bytes"));
+    }
+    let tree = (len as u64).saturating_mul(DECLARED_COPY_FACTOR);
+    if let Some(limit) = ctx.memory_limit_bytes().filter(|limit| tree > *limit) {
+        return Err(format!(
+            "JSON text is too large: {tree} bytes of working copies exceed the execution memory \
+             limit of {limit} bytes"
+        ));
+    }
+    Ok(())
+}
+
+/// `serde_json::from_str` for caller-supplied text: the encoded length is admitted against the
+/// execution context before parsing, and `serde_json`'s default 128-level recursion limit
+/// bounds the nesting (the `unbounded_depth` feature is not enabled). The refusal is a
+/// `serde_json::Error`, so the call site's own error mapping reports it.
+pub(crate) fn from_str_bounded<'a, T: serde::Deserialize<'a>>(
+    text: &'a str,
+) -> serde_json::Result<T> {
+    refuse_oversize_json(text.len()).map_err(<serde_json::Error as serde::de::Error>::custom)?;
+    serde_json::from_str(text)
+}
+
+/// [`from_str_bounded`] for caller-supplied bytes.
+pub(crate) fn from_slice_bounded<'a, T: serde::Deserialize<'a>>(
+    bytes: &'a [u8],
+) -> serde_json::Result<T> {
+    refuse_oversize_json(bytes.len()).map_err(<serde_json::Error as serde::de::Error>::custom)?;
+    serde_json::from_slice(bytes)
+}
+
 /// A caller-chosen count limit (`max_rows`, `max_depth`, ...) read from Python.
 ///
 /// A negative or out-of-range integer raises `CausalValueError`; a bare extraction would raise

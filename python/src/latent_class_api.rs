@@ -25,7 +25,7 @@ const FAMILY: &str = "latent_class";
 
 fn parse<T: serde::de::DeserializeOwned>(text: &str, what: &str) -> PyResult<T> {
     check_declared_size(text, "latent class")?;
-    serde_json::from_str(text).map_err(|e| {
+    crate::bridge::from_str_bounded(text).map_err(|e| {
         with_reason_code(
             value_err(format!("latent_class.invalid_request: {what}: {e}")),
             antecedent::reason::reason_code!("invalid_argument"),

@@ -29,7 +29,7 @@ pub(super) fn external_compiled_fit(
     let ctx = execution_context(max_bytes, cancel);
     let _input = input_admission(request_json, &ctx)?;
     let request: FitRequest =
-        serde_json::from_str(request_json).map_err(|e| operation_error(e, &ctx))?;
+        crate::bridge::from_str_bounded(request_json).map_err(|e| operation_error(e, &ctx))?;
     let resolver = resolver_of(resolver);
     crate::detach_catch(py, move || {
         let refused = |error: ExternalFeedbackFitError| match error {

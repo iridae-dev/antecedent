@@ -27,11 +27,11 @@ fn joint_target_contrast(target_json: &str, contrast_json: &str) -> PyResult<Str
         {
             crate::bridge::check_declared_size(text, what)?;
         }
-        let wire: ScientificTargetWire =
-            serde_json::from_str(target_json).map_err(|e| crate::value_err(e.to_string()))?;
+        let wire: ScientificTargetWire = crate::bridge::from_str_bounded(target_json)
+            .map_err(|e| crate::value_err(e.to_string()))?;
         let target = wire.to_domain().map_err(|e| crate::value_err(e.to_string()))?;
-        let declaration: Contrast =
-            serde_json::from_str(contrast_json).map_err(|e| crate::value_err(e.to_string()))?;
+        let declaration: Contrast = crate::bridge::from_str_bounded(contrast_json)
+            .map_err(|e| crate::value_err(e.to_string()))?;
         let worlds = match target.form() {
             TargetForm::Worlds(worlds) => worlds.clone(),
             TargetForm::Contrast(contrast) => contrast.worlds().clone(),

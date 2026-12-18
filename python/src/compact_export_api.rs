@@ -97,7 +97,7 @@ fn build_compact_export(
     artifact_id: &str,
 ) -> PyResult<BuildPayload> {
     check_size(spec_json)?;
-    let parsed: SpecJson = serde_json::from_str(spec_json)
+    let parsed: SpecJson = crate::bridge::from_str_bounded(spec_json)
         .map_err(|e| invalid_argument(format!("compact_export.invalid_request: {e}")))?;
     let spec = ExportSpec {
         response: parsed.response,
@@ -154,7 +154,7 @@ fn evaluate_compact_export(
 ) -> PyResult<ConsumePayload> {
     let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     check_size(queries_json)?;
-    let parsed: Vec<BTreeMap<String, QueryJson>> = serde_json::from_str(queries_json)
+    let parsed: Vec<BTreeMap<String, QueryJson>> = crate::bridge::from_str_bounded(queries_json)
         .map_err(|e| invalid_argument(format!("compact_export.invalid_query: {e}")))?;
     let queries: Vec<ExportQuery> = parsed
         .into_iter()

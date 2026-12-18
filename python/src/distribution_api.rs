@@ -19,7 +19,7 @@ fn artifact_error(error: impl std::fmt::Display) -> PyErr {
 /// `native_supported` and `verified_extension` are not caller claims.
 fn normalize_distribution_metadata(metadata_json: &str) -> PyResult<String> {
     let mut value: serde_json::Value =
-        serde_json::from_str(metadata_json).map_err(artifact_error)?;
+        crate::bridge::from_str_bounded(metadata_json).map_err(artifact_error)?;
     let Some(trust) = value.get("trust").and_then(|item| item.as_str()).map(str::to_owned) else {
         return Ok(metadata_json.to_owned());
     };
@@ -67,7 +67,7 @@ impl PyJointDistributionArtifact {
             check_declared_size(metadata_json, "distribution metadata")?;
             let metadata_json = normalize_distribution_metadata(metadata_json)?;
             let metadata: DistributionMetadata =
-                serde_json::from_str(&metadata_json).map_err(artifact_error)?;
+                crate::bridge::from_str_bounded(&metadata_json).map_err(artifact_error)?;
             let shape = draws.shape();
             // The draw table is already resident; only an empty table or an overflowing byte
             // count is refused here, and no fixed draw or coordinate count applies.
@@ -89,7 +89,7 @@ impl PyJointDistributionArtifact {
             check_declared_len(data.len(), "distribution artifact")?;
             check_declared_size(expected_identity_json, "distribution identity")?;
             let expected: DistributionIdentity =
-                serde_json::from_str(expected_identity_json).map_err(artifact_error)?;
+                crate::bridge::from_str_bounded(expected_identity_json).map_err(artifact_error)?;
             let artifact =
                 antecedent::analysis::joint_law_propagation::consume_joint_distribution_in(
                     data,
@@ -196,9 +196,9 @@ fn convert_legacy_posterior(
         check_declared_size(expected_identity_json, "distribution identity")?;
         check_declared_size(bindings_json, "legacy posterior bindings")?;
         let expected: DistributionIdentity =
-            serde_json::from_str(expected_identity_json).map_err(artifact_error)?;
+            crate::bridge::from_str_bounded(expected_identity_json).map_err(artifact_error)?;
         let bindings: Vec<LegacyPosteriorBinding> =
-            serde_json::from_str(bindings_json).map_err(artifact_error)?;
+            crate::bridge::from_str_bounded(bindings_json).map_err(artifact_error)?;
         let encoded = EncodedArtifact::read_from(legacy).map_err(crate::py_err)?;
         let artifact = legacy_posterior::convert_legacy_posterior_in(
             &encoded,
@@ -293,7 +293,7 @@ impl PreparedDistributionSummary {
         check_declared_len(data.len(), "distribution artifact")?;
         check_declared_size(expected_identity_json, "distribution identity")?;
         let expected: DistributionIdentity =
-            serde_json::from_str(expected_identity_json).map_err(artifact_error)?;
+            crate::bridge::from_str_bounded(expected_identity_json).map_err(artifact_error)?;
         let retained = crate::retained_artifact_api::retained(retained_identity)?;
         let ctx = crate::execution_api::context(0);
         crate::detach_catch(py, || {

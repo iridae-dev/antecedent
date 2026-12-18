@@ -292,7 +292,7 @@ impl FailureStage {
     #[pyo3(signature = (quantities_json=None))]
     fn obligations(&self, py: Python<'_>, quantities_json: Option<&str>) -> PyResult<Py<PyAny>> {
         if let Some(text) = quantities_json {
-            let declared: serde_json::Map<String, Value> = serde_json::from_str(text)
+            let declared: serde_json::Map<String, Value> = crate::bridge::from_str_bounded(text)
                 .map_err(|e| crate::value_err(format!("invalid coordinate declaration: {e}")))?;
             if !declared.is_empty() {
                 return Err(crate::value_err(
@@ -446,7 +446,7 @@ fn plan_request(
     let candidates = parse_candidates(names, candidates_json)?;
     let value: Option<EvidenceValueRequest> = value_json
         .map(|text| {
-            serde_json::from_str(text)
+            crate::bridge::from_str_bounded(text)
                 .map_err(|e| crate::value_err(format!("invalid value declaration: {e}")))
         })
         .transpose()?;

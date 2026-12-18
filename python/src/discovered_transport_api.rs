@@ -159,7 +159,7 @@ pub(crate) fn refusal_of(error: &DiscoveredTransportError) -> PyResult<String> {
 }
 
 pub(crate) fn query_of(text: &str) -> PyResult<TransportQuery> {
-    let parsed: Json = serde_json::from_str(text)
+    let parsed: Json = crate::bridge::from_str_bounded(text)
         .map_err(|e| crate::value_err(format!("the query is not valid JSON: {e}")))?;
     let map: &Map<String, Json> =
         parsed.as_object().ok_or_else(|| crate::value_err("a query is a JSON object"))?;

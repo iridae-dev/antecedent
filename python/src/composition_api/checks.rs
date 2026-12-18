@@ -64,7 +64,7 @@ fn route_from(wire: RouteWire) -> Result<DependenceRoute, BoundaryError> {
 }
 
 fn relations_from(json: &str) -> Result<Vec<PairRelation>, BoundaryError> {
-    let wires: Vec<RelationWire> = serde_json::from_str(json)
+    let wires: Vec<RelationWire> = crate::bridge::from_str_bounded(json)
         .map_err(|_| BoundaryError::InvalidInput("a relation declaration"))?;
     wires
         .into_iter()
@@ -161,7 +161,7 @@ struct AtomWire {
 #[pyfunction]
 fn composition_check_atoms(atoms_json: &str, combination: &str) -> PyResult<Pair> {
     check_size(atoms_json)?;
-    let wires: Vec<AtomWire> = serde_json::from_str(atoms_json)
+    let wires: Vec<AtomWire> = crate::bridge::from_str_bounded(atoms_json)
         .map_err(|e| crate::value_err(format!("invalid atoms: {e}")))?;
     let combination = match combination {
         "report_each" => AtomCombination::ReportEach,

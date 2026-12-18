@@ -22,7 +22,8 @@ use crate::{
 };
 
 fn parse_declaration(text: &str) -> PyResult<DerivedTreatmentDeclaration> {
-    serde_json::from_str(text).map_err(|e| value_err(format!("derived-treatment declaration: {e}")))
+    crate::bridge::from_str_bounded(text)
+        .map_err(|e| value_err(format!("derived-treatment declaration: {e}")))
 }
 
 fn json_text(value: &Value) -> PyResult<String> {

@@ -50,7 +50,7 @@ pub(super) fn trial_aipw_learner_transport(
     )?;
     let input = crate::learned_trial_api::parse_input(data, &graph.names)?;
     let options: TrialAipwOptions =
-        serde_json::from_str(options).map_err(|e| crate::value_err(e.to_string()))?;
+        crate::bridge::from_str_bounded(options).map_err(|e| crate::value_err(e.to_string()))?;
     let ctx = callback_context(seed, cancel, memory_limit_bytes)?;
     let result = py.detach(|| {
         let compiled = Study::compile_trial_aipw_learners(

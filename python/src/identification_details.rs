@@ -241,7 +241,7 @@ pub(crate) fn to_json(
         Identification::CpdagEnvelope { envelope: e, .. } => {
             let mut payload = envelope(e, &[], names, registry, |g| {
                 let text = antecedent::io::dag_to_json(g, Some(names)).map_err(error)?;
-                serde_json::from_str(&text).map_err(error)
+                crate::bridge::from_str_bounded(&text).map_err(error)
             })?;
             payload["kind"] = json!("cpdag_envelope");
             payload
@@ -249,7 +249,7 @@ pub(crate) fn to_json(
         Identification::Envelope { envelope: e, .. } => {
             let mut payload = envelope(e, &[], names, registry, |g| {
                 let text = antecedent::io::pag_to_json(g, Some(names)).map_err(error)?;
-                serde_json::from_str(&text).map_err(error)
+                crate::bridge::from_str_bounded(&text).map_err(error)
             })?;
             payload["kind"] = json!("envelope");
             payload
@@ -473,7 +473,7 @@ mod temporal_metadata_context_tests {
             let retained = original.clone();
             let json =
                 to_json(&identification, &query, &names, "temporal_dag", None, &retained).unwrap();
-            let payload: Value = serde_json::from_str(&json).unwrap();
+            let payload: Value = crate::bridge::from_str_bounded(&json).unwrap();
             assert_eq!(payload["treatments"][0]["offset"], -1);
 
             let mut limits = original.temporal_materialization_limits();

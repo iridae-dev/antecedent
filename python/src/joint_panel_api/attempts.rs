@@ -112,7 +112,7 @@ impl PyJointPanelResult {
         let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         crate::bridge::check_declared_size(declaration_json, "panel coarser explanation")?;
         let ctx = context(seed, threads, max_bytes, cancel)?;
-        let fallback: Fallback = serde_json::from_str(declaration_json)
+        let fallback: Fallback = crate::bridge::from_str_bounded(declaration_json)
             .map_err(|error| crate::value_err(error.to_string()))?;
         let request = fallback.native();
         crate::detach_catch(py, || {
@@ -134,7 +134,7 @@ impl PyJointPanelResult {
         let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         crate::bridge::check_declared_size(declaration_json, "panel identified reference attempt")?;
         let ctx = context(seed, threads, max_bytes, cancel)?;
-        let attempt: Attempt = serde_json::from_str(declaration_json)
+        let attempt: Attempt = crate::bridge::from_str_bounded(declaration_json)
             .map_err(|error| crate::value_err(error.to_string()))?;
         let request = self.decomposition_request(&attempt.reference)?;
         let fallback = attempt
@@ -180,7 +180,7 @@ impl PyJointPanelResult {
             "panel design-adaptive reference attempt",
         )?;
         let ctx = context(seed, threads, max_bytes, cancel)?;
-        let attempt: Attempt = serde_json::from_str(declaration_json)
+        let attempt: Attempt = crate::bridge::from_str_bounded(declaration_json)
             .map_err(|error| crate::value_err(error.to_string()))?;
         let request = self.decomposition_request(&attempt.reference)?;
         let fallback = attempt.fallback.map(Fallback::native);

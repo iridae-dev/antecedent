@@ -247,7 +247,7 @@ fn invalid_json(message: String) -> String {
 }
 
 fn parse<T: serde::de::DeserializeOwned>(text: &str, what: &str) -> Result<T, String> {
-    serde_json::from_str(text).map_err(|error| invalid_json(format!("{what}: {error}")))
+    crate::bridge::from_str_bounded(text).map_err(|error| invalid_json(format!("{what}: {error}")))
 }
 
 fn inspection_json(inspection: &DecisionReliabilityInspection) -> String {

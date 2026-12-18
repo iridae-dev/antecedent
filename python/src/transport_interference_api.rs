@@ -258,7 +258,7 @@ fn checked_program_from_wire(
     identification: &TransportIdentificationResult,
     wire_json: &str,
 ) -> PyResult<FunctionalProgram> {
-    let wire: FunctionalProgramWire = serde_json::from_str(wire_json).map_err(error)?;
+    let wire: FunctionalProgramWire = crate::bridge::from_str_bounded(wire_json).map_err(error)?;
     let expected = checked_program_from_identification(identification)?;
     let expected_wire = functional_program_to_wire(&expected).map_err(py_err)?;
     if wire != expected_wire {
@@ -1120,7 +1120,8 @@ type ReloadedExpression = (String, String, Vec<String>, Vec<Option<u32>>, Vec<u3
 
 #[pyfunction]
 fn roundtrip_expr_arena(wire_json: &str, root: u32) -> PyResult<ReloadedExpression> {
-    let wire: antecedent::io::ExprArenaWire = serde_json::from_str(wire_json).map_err(error)?;
+    let wire: antecedent::io::ExprArenaWire =
+        crate::bridge::from_str_bounded(wire_json).map_err(error)?;
     let arena = expr_arena_from_wire(&wire).map_err(py_err)?;
     if root as usize >= arena.len() {
         return Err(serialization_error("expression root is out of range"));

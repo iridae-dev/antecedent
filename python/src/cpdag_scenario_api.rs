@@ -633,7 +633,7 @@ fn scenario_covariance_step(
         }
         Err(e) => return Err(crate::CausalResourceError::new_err(e.to_string())),
     };
-    let spec: CovarianceSpec = match serde_json::from_str(spec_json) {
+    let spec: CovarianceSpec = match crate::bridge::from_str_bounded(spec_json) {
         Ok(spec) => spec,
         Err(e) => {
             return Ok((

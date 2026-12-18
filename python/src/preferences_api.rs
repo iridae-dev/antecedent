@@ -73,7 +73,8 @@ type Reply = (Option<String>, Option<String>);
 
 fn parse<T: DeserializeOwned>(text: &str, what: &str) -> PyResult<T> {
     check_declared_size(text, what)?;
-    serde_json::from_str(text).map_err(|e| crate::value_err(format!("invalid {what}: {e}")))
+    crate::bridge::from_str_bounded(text)
+        .map_err(|e| crate::value_err(format!("invalid {what}: {e}")))
 }
 
 fn refusal(value: &ExternalRefusal) -> String {
@@ -1085,7 +1086,7 @@ fn preference_relation_terms(
     expression_json: &str,
     parameter_names: Vec<String>,
 ) -> PyResult<(Vec<(usize, f64)>, f64)> {
-    let node: Value = serde_json::from_str(expression_json)
+    let node: Value = crate::bridge::from_str_bounded(expression_json)
         .map_err(|error| crate::value_err(format!("malformed relation expression: {error}")))?;
     let resolved = resolve_names(&node, &|op: &str, name: &Value| match op {
         "parameter" => {
@@ -1118,7 +1119,7 @@ fn constraint_expression_wire(
     expression_json: &str,
     attribute_ids: Vec<String>,
 ) -> PyResult<String> {
-    let node: Value = serde_json::from_str(expression_json)
+    let node: Value = crate::bridge::from_str_bounded(expression_json)
         .map_err(|error| crate::value_err(format!("malformed constraint expression: {error}")))?;
     let resolved = resolve_names(&node, &|op: &str, name: &Value| match op {
         "attribute" => {
@@ -1169,7 +1170,9 @@ fn preference_model_describe(model_json: &str) -> PyResult<Reply> {
 fn ordinary_form(contract: &PreferenceContract) -> (Value, Value, bool) {
     match contract.ordinary_contract() {
         Ok(ordinary) => match contract_to_json(&ordinary) {
-            Ok(text) => (serde_json::from_str(&text).unwrap_or(Value::Null), Value::Null, false),
+            Ok(text) => {
+                (crate::bridge::from_str_bounded(&text).unwrap_or(Value::Null), Value::Null, false)
+            }
             Err(error) => (
                 Value::Null,
                 serde_json::from_str(&crate::decision_api::io_refusal(&error, "describe"))
@@ -2076,7 +2079,8 @@ fn ordinary_json(
         }
     }
     .map_err(crate::bridge::serialization)?;
-    let mut body: Value = serde_json::from_str(&text).map_err(crate::bridge::serialization)?;
+    let mut body: Value =
+        crate::bridge::from_str_bounded(&text).map_err(crate::bridge::serialization)?;
     body["standing"] = json!(result.standing().as_str());
     body["statement"] = json!(result.statement());
     body["form"] = json!("ordinary");

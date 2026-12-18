@@ -101,7 +101,7 @@ fn prepare_categorical_treatment(
     serial_lag: Option<u64>,
 ) -> PyResult<PreparedCategoricalTreatment> {
     check_size(declaration_json)?;
-    let declared: Declaration = serde_json::from_str(declaration_json)
+    let declared: Declaration = crate::bridge::from_str_bounded(declaration_json)
         .map_err(|e| value_err(format!("categorical_treatment.invalid_request: {e}")))?;
     if declared.adjustment.len() != adjustment_columns.len() {
         return Err(with_reason_code(

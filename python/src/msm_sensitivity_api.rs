@@ -312,14 +312,14 @@ fn msm_sensitivity_artifact_run<'py>(
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<(Option<Bound<'py, PyBytes>>, Option<String>)> {
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
-    let effect = match serde_json::from_str::<ScientificQuantityWire>(effect_json)
+    let effect = match crate::bridge::from_str_bounded::<ScientificQuantityWire>(effect_json)
         .map_err(|e| e.to_string())
         .and_then(quantity_of)
     {
         Ok(effect) => effect,
         Err(message) => return Ok((None, Some(declaration_refusal(&message)))),
     };
-    let wires: Vec<PointQuantityIn> = match serde_json::from_str(point_quantities_json) {
+    let wires: Vec<PointQuantityIn> = match crate::bridge::from_str_bounded(point_quantities_json) {
         Ok(wires) => wires,
         Err(error) => return Ok((None, Some(declaration_refusal(&error.to_string())))),
     };
@@ -330,7 +330,7 @@ fn msm_sensitivity_artifact_run<'py>(
             Err(message) => return Ok((None, Some(declaration_refusal(&message)))),
         }
     }
-    let actions: Vec<ActionUtility> = match serde_json::from_str(actions_json) {
+    let actions: Vec<ActionUtility> = match crate::bridge::from_str_bounded(actions_json) {
         Ok(actions) => actions,
         Err(error) => return Ok((None, Some(declaration_refusal(&error.to_string())))),
     };

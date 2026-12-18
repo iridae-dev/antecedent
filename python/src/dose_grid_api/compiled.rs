@@ -45,7 +45,7 @@ pub(super) fn evaluate_dose_grid_bias_aware_compiled(
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<EvaluatePayload> {
     check_declared_size(request_json, "dose grid")?;
-    let mut request: DoseGridRequestWire = serde_json::from_str(request_json)
+    let mut request: DoseGridRequestWire = crate::bridge::from_str_bounded(request_json)
         .map_err(|e| value_err(format!("dose_grid.invalid_request: {e}")))?;
     if request.bias_aware.is_none() {
         return Err(value_err(format!(

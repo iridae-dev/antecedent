@@ -62,7 +62,7 @@ fn declared_law_store(
 
 #[pyfunction]
 fn declared_law_load(bytes: &[u8], identity_json_text: &str) -> Refused<String> {
-    let identity: DistributionIdentity = match serde_json::from_str(identity_json_text) {
+    let identity: DistributionIdentity = match crate::bridge::from_str_bounded(identity_json_text) {
         Ok(identity) => identity,
         Err(error) => return refused(error.to_string()),
     };

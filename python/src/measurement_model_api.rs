@@ -52,7 +52,7 @@ use crate::transport_common::execution_context;
 
 pub(crate) fn parse(text: &str, what: &str) -> PyResult<Json> {
     crate::bridge::check_declared_size(text, what)?;
-    serde_json::from_str(text)
+    crate::bridge::from_str_bounded(text)
         .map_err(|error| crate::value_err(format!("invalid {what} declaration: {error}")))
 }
 

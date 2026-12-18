@@ -63,8 +63,8 @@ fn parse_coverage_record(text: &str) -> Result<CoverageRecord, String> {
         nominal_level: f64,
         measured: bool,
     }
-    let wire: Wire =
-        serde_json::from_str(text).map_err(|error| format!("invalid coverage record: {error}"))?;
+    let wire: Wire = crate::bridge::from_str_bounded(text)
+        .map_err(|error| format!("invalid coverage record: {error}"))?;
     Ok(CoverageRecord {
         record_id: wire.record_id,
         coordinate_id: wire.coordinate_id,
@@ -793,7 +793,7 @@ fn joint_law_mixture_exceedance(
 fn parse_bounded<T: serde::de::DeserializeOwned>(text: &str) -> Result<T, String> {
     crate::bridge::check_declared_size(text, "joint law text")
         .map_err(|error| error.to_string())?;
-    serde_json::from_str(text).map_err(|error| error.to_string())
+    crate::bridge::from_str_bounded(text).map_err(|error| error.to_string())
 }
 
 /// The spread of a transported claim from the aligned draws of its three pieces (columns of

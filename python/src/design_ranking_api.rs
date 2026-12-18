@@ -105,7 +105,7 @@ fn signal_request_fingerprint(
 ) -> PyResult<String> {
     check_size(signal_json)?;
     let signal: SignalDeclWire =
-        serde_json::from_str(signal_json).map_err(|e| invalid_declaration(&e))?;
+        crate::bridge::from_str_bounded(signal_json).map_err(|e| invalid_declaration(&e))?;
     signal.fingerprint(candidate_id, sample_size).map_err(|e| value_err(e.to_string()))
 }
 
@@ -124,7 +124,7 @@ fn evaluate_design_ranking(
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     check_size(request_json)?;
     let mut request: DesignRankingRequestWire =
-        serde_json::from_str(request_json).map_err(|e| invalid_declaration(&e))?;
+        crate::bridge::from_str_bounded(request_json).map_err(|e| invalid_declaration(&e))?;
     if let Some(prior) = checked_prior
         && let Err(refusal) = prior.bind(&mut request)
     {
@@ -163,7 +163,7 @@ fn prepare_design_ranking(
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     check_size(request_json)?;
     let mut request: DesignRankingRequestWire =
-        serde_json::from_str(request_json).map_err(|e| invalid_declaration(&e))?;
+        crate::bridge::from_str_bounded(request_json).map_err(|e| invalid_declaration(&e))?;
     if let Some(prior) = checked_prior
         && let Err(refusal) = prior.bind(&mut request)
     {
@@ -297,7 +297,7 @@ fn consume_design_ranking(
     let expectation: ConsumeExpectation = match expectation_json {
         Some(text) => {
             check_size(&text)?;
-            serde_json::from_str::<ExpectationWire>(&text)
+            crate::bridge::from_str_bounded::<ExpectationWire>(&text)
                 .map_err(|e| invalid_declaration(&e))?
                 .into()
         }
@@ -339,7 +339,7 @@ struct PreparedStructuralRanking(Vec<StructuralCandidateDeclWire>);
 fn prepare_structural_designs(candidates_json: &str) -> PyResult<PreparedStructuralRanking> {
     check_size(candidates_json)?;
     let candidates: Vec<StructuralCandidateDeclWire> =
-        serde_json::from_str(candidates_json).map_err(|e| invalid_declaration(&e))?;
+        crate::bridge::from_str_bounded(candidates_json).map_err(|e| invalid_declaration(&e))?;
     Ok(PreparedStructuralRanking(candidates))
 }
 
@@ -438,7 +438,7 @@ fn study_refusal(error: DesignRankingError) -> PyResult<String> {
 
 fn parse_request(request_json: &str) -> PyResult<DesignRankingRequestWire> {
     check_size(request_json)?;
-    serde_json::from_str(request_json).map_err(|e| invalid_declaration(&e))
+    crate::bridge::from_str_bounded(request_json).map_err(|e| invalid_declaration(&e))
 }
 
 /// Compile a value-of-information request against a study as the state belief of the

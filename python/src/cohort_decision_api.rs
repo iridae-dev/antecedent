@@ -90,14 +90,14 @@ fn check_size(text: &str, what: &str) -> PyResult<()> {
 
 fn parse_cohort(text: &str) -> PyResult<Result<CohortBinding, CohortRefusal>> {
     check_size(text, "cohort")?;
-    let cohort: CohortBinding = serde_json::from_str(text)
+    let cohort: CohortBinding = crate::bridge::from_str_bounded(text)
         .map_err(|e| invalid_argument(format!("cohort_decision.invalid_request: {e}")))?;
     Ok(cohort.validate().map(|()| cohort))
 }
 
 fn options_of(text: &str) -> PyResult<CohortOptions> {
     check_size(text, "cohort options")?;
-    let parsed: OptionsJson = serde_json::from_str(text)
+    let parsed: OptionsJson = crate::bridge::from_str_bounded(text)
         .map_err(|e| invalid_argument(format!("cohort_decision.invalid_request: {e}")))?;
     Ok(CohortOptions {
         shift: parsed.shift.map(|s| {
@@ -233,7 +233,7 @@ fn consume_cohort_decision_source(
     expectation_json: &str,
 ) -> PyResult<ConsumePayload> {
     check_size(expectation_json, "cohort expectation")?;
-    let parsed: ExpectationJson = serde_json::from_str(expectation_json)
+    let parsed: ExpectationJson = crate::bridge::from_str_bounded(expectation_json)
         .map_err(|e| invalid_argument(format!("cohort_decision.invalid_request: {e}")))?;
     let expectation = CohortExpectation {
         identity: parsed.identity,
@@ -300,7 +300,7 @@ fn cohort_decision_forward_claim(
     expectation_json: &str,
 ) -> PyResult<ConsumePayload> {
     check_size(expectation_json, "cohort expectation")?;
-    let parsed: ExpectationJson = serde_json::from_str(expectation_json)
+    let parsed: ExpectationJson = crate::bridge::from_str_bounded(expectation_json)
         .map_err(|e| invalid_argument(format!("cohort_decision.invalid_request: {e}")))?;
     let expectation = CohortExpectation {
         identity: parsed.identity,
@@ -344,7 +344,7 @@ fn cohort_decision_evaluate(
 ) -> PyResult<ConsumePayload> {
     check_size(contract_json, "decision contract")?;
     check_size(expectation_json, "cohort expectation")?;
-    let parsed: ExpectationJson = serde_json::from_str(expectation_json)
+    let parsed: ExpectationJson = crate::bridge::from_str_bounded(expectation_json)
         .map_err(|e| invalid_argument(format!("cohort_decision.invalid_request: {e}")))?;
     let expectation = CohortExpectation {
         identity: parsed.identity,
@@ -405,7 +405,7 @@ struct SelectionShiftJson {
 fn selection_shift_of(text: Option<&str>) -> PyResult<Option<SelectionShiftDeclaration>> {
     let Some(text) = text else { return Ok(None) };
     check_size(text, "selection shift")?;
-    let parsed: SelectionShiftJson = serde_json::from_str(text)
+    let parsed: SelectionShiftJson = crate::bridge::from_str_bounded(text)
         .map_err(|e| invalid_argument(format!("transported_effect.invalid_request: {e}")))?;
     let children: Vec<&str> = parsed.selection_children.iter().map(String::as_str).collect();
     let modifiers: Vec<&str> = parsed.effect_modifiers.iter().map(String::as_str).collect();
@@ -792,7 +792,7 @@ fn fit_native_cohort_effect(
 ) -> PyResult<BuildPayload> {
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     check_size(fit_json, "native fit")?;
-    let parsed: NativeFitJson = serde_json::from_str(fit_json)
+    let parsed: NativeFitJson = crate::bridge::from_str_bounded(fit_json)
         .map_err(|e| invalid_argument(format!("cohort_decision.invalid_request: {e}")))?;
     let ctx = crate::chain_decision_api::context(0, threads, cancel, memory_bytes);
     detach_catch(py, move || {
@@ -835,13 +835,13 @@ fn cohort_decision_interval(
     level: f64,
 ) -> PyResult<(Option<crate::measured_inference_api::NativeMeasuredInference>, Option<String>)> {
     check_size(expectation_json, "cohort expectation")?;
-    let parsed: ExpectationJson = serde_json::from_str(expectation_json)
+    let parsed: ExpectationJson = crate::bridge::from_str_bounded(expectation_json)
         .map_err(|e| invalid_argument(format!("cohort_decision.invalid_request: {e}")))?;
     let fit: Option<NativeFitJson> =
         match &fit_json {
             Some(text) => {
                 check_size(text, "native fit")?;
-                Some(serde_json::from_str(text).map_err(|e| {
+                Some(crate::bridge::from_str_bounded(text).map_err(|e| {
                     invalid_argument(format!("cohort_decision.invalid_request: {e}"))
                 })?)
             }

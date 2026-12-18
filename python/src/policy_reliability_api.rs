@@ -88,8 +88,8 @@ fn observational_policy_export(
     let request =
         policy_request(outcome, treatment, adjustment_names, adjustment_columns, declaration_json)?;
     check_declared_size(report_json, "observational policy report")?;
-    let report: ObservationalPolicyReportWire =
-        serde_json::from_str(report_json).map_err(|error| {
+    let report: ObservationalPolicyReportWire = crate::bridge::from_str_bounded(report_json)
+        .map_err(|error| {
             crate::value_err(format!("invalid observational policy report: {error}"))
         })?;
     let ctx = execution_context(request.spec.seed, memory_bytes, cancel);
