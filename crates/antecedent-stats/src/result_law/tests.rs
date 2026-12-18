@@ -2495,3 +2495,80 @@ fn canonical_weight_sum_ignores_listing_order() {
     }
     assert_eq!(canonical_weight_sum([]).to_bits(), 0.0_f64.to_bits());
 }
+
+/// An obligation added where a law is declared reaches the declaration of every result
+/// computed from it through a plain function of declarations, however long the chain and
+/// whichever parent carries it, and a derived result adds its own without dropping it.
+#[test]
+fn an_obligation_declared_at_a_source_reaches_every_derived_result() {
+    let source_obligation = ObligationRef::new(digest(200), "positivity");
+    let source = DeclaredLaw::new(
+        gauss_law(0.0, 1.0),
+        declaration_with(10).with_obligation(source_obligation.clone()),
+        OperationOrigin::Form,
+    )
+    .expect("source");
+    let plain = declared(gauss_law(1.0, 1.0), 10);
+    assert!(plain.declaration().obligations().is_empty());
+
+    // One parent, no addition: the obligation is carried as it was.
+    let one = DeclaredLaw::derived(
+        gauss_law(0.0, 2.0),
+        &[&source],
+        &digest(1),
+        &[],
+        OperationOrigin::Form,
+    )
+    .expect("derived from one parent");
+    assert_eq!(one.declaration().obligations(), &[source_obligation.clone()][..]);
+
+    // Two parents: it does not matter which one carries the obligation.
+    for parents in [[&source, &plain], [&plain, &source]] {
+        let joined = DeclaredLaw::derived(
+            gauss_law(0.0, 3.0),
+            &parents,
+            &digest(2),
+            &[],
+            OperationOrigin::Form,
+        )
+        .expect("derived from two parents");
+        assert_eq!(joined.declaration().obligations(), &[source_obligation.clone()][..]);
+    }
+
+    // A result's own obligation joins the inherited one; a further step keeps both.
+    let own = ObligationRef::new(digest(201), "overlap");
+    let second = DeclaredLaw::derived(
+        gauss_law(0.0, 4.0),
+        &[&one],
+        &digest(3),
+        std::slice::from_ref(&own),
+        OperationOrigin::Form,
+    )
+    .expect("second step");
+    let third = DeclaredLaw::derived(
+        gauss_law(0.0, 5.0),
+        &[&second, &plain],
+        &digest(4),
+        &[],
+        OperationOrigin::Form,
+    )
+    .expect("third step");
+    let expected = antecedent_core::canonical_order::set(vec![source_obligation.clone(), own]);
+    assert_eq!(second.declaration().obligations(), expected.as_slice());
+    assert_eq!(third.declaration().obligations(), expected.as_slice());
+
+    // The declaration-level function the operations call carries the same union.
+    let base = source.identity();
+    let direct = LawDeclaration::derived((source.declaration(), &base), &[], &digest(5), &[]);
+    assert_eq!(direct.obligations(), &[source_obligation.clone()][..]);
+
+    // A set of laws mixed under a prior keeps a member's obligation beside the prior's.
+    let set = LawSet::new(
+        digest(90),
+        vec![(digest(1), source.clone()), (digest(2), declared(gauss_law(3.0, 1.0), 10))],
+    )
+    .expect("set");
+    let mixed = set.mixture(&[0.5, 0.5]).expect("mixture");
+    assert!(mixed.declaration().obligations().contains(&source_obligation));
+    assert!(mixed.declaration().obligations().iter().any(|o| o.kind() == DECLARED_PRIOR_KIND));
+}
