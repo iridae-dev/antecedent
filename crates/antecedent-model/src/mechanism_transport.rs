@@ -388,6 +388,9 @@ pub fn transport_linear_gaussian(
     // mechanism holds there by the transport assumption, so the model is compiled with every
     // mechanism in the target's context, and a transport out of it starts from its population.
     let identity = identity_of(&spec, &dispositions);
+    // Coherence is judged on the mechanisms as fitted, where a carried one is still seen to
+    // come from another population.
+    ComposedLinearGaussian::compile(&spec)?;
     let mut described = spec;
     for mechanism in &mut described.mechanisms {
         mechanism.context.population.clone_from(&request.target.population);

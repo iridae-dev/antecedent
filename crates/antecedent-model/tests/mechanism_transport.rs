@@ -316,7 +316,12 @@ fn a_transported_law_describes_the_target_and_transports_on_from_it() {
         source_mechanisms: first.model().spec().mechanisms.clone(),
         target_mechanisms: vec![native],
         edges: edges(),
-        invariances: vec![outcome_invariance()],
+        invariances: vec![{
+            let mut carried = outcome_invariance();
+            carried.source = "target".into();
+            carried.target = "third".into();
+            carried
+        }],
         dependence: PosteriorDependence::Unknown,
     })
     .expect("a law transported to B transports on to C");
