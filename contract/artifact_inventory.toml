@@ -1358,8 +1358,12 @@ category = "study"
 continuation_role = ""
 producer_role = ""
 bundle_kind = ""
-producers = []
-consumers = []
+producers = [
+    "crates/antecedent-io-core/src/compiled_study.rs",
+]
+consumers = [
+    "crates/antecedent-io-core/src/compiled_study.rs",
+]
 python_consumer = ""
 
 [[artifact]]
@@ -2351,8 +2355,12 @@ category = "study"
 continuation_role = ""
 producer_role = ""
 bundle_kind = ""
-producers = []
-consumers = []
+producers = [
+    "crates/antecedent-io-core/src/compiled_study.rs",
+]
+consumers = [
+    "crates/antecedent-io-core/src/compiled_study.rs",
+]
 python_consumer = ""
 
 [[artifact]]

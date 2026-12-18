@@ -171,3 +171,37 @@ pub struct NodeEdge {
     /// Digest of the upstream node (lowercase hex).
     pub upstream_digest: String,
 }
+
+fn frame(buffer: &mut Vec<u8>, field: &[u8]) {
+    buffer.extend_from_slice(&(field.len() as u64).to_le_bytes());
+    buffer.extend_from_slice(field);
+}
+
+/// The digest a node presents to its dependents.
+///
+/// It covers the node's kind, declared identity, what holds its content (the embedded
+/// bytes, or the reference and what must be supplied for it) and the digests of its inputs
+/// in the order given, so a changed upstream node changes every dependent. Lowercase hex.
+#[must_use]
+pub fn node_digest<K: AsRef<str>>(record: &NodeRecord<K>, upstream: &[&str]) -> String {
+    let mut buffer = Vec::new();
+    frame(&mut buffer, b"antecedent study node v1");
+    frame(&mut buffer, record.id.as_bytes());
+    frame(&mut buffer, record.kind.as_ref().as_bytes());
+    frame(&mut buffer, record.identity.as_bytes());
+    match &record.source {
+        NodeSource::Embedded { bytes } => {
+            frame(&mut buffer, b"embedded");
+            frame(&mut buffer, antecedent_core::blake3_hex(bytes).as_bytes());
+        }
+        NodeSource::Reference { identity, requires } => {
+            frame(&mut buffer, b"reference");
+            frame(&mut buffer, identity.as_bytes());
+            frame(&mut buffer, requires.canonical().as_bytes());
+        }
+    }
+    for digest in upstream {
+        frame(&mut buffer, digest.as_bytes());
+    }
+    antecedent_core::blake3_hex(&buffer)
+}

@@ -1,27 +1,39 @@
-//! Format 0.6 compiled study (`compiled_study_v1`).
+//! Format 0.7 saved study (`study`).
 //!
 //! The container is the existing CAUSAL frame: magic `CAUSAL\0\0`, a canonical
 //! CBOR manifest, length-prefixed sections, BLAKE3 over the on-wire bytes, and
-//! zstd for a logical section at or above 4 KiB. Format version is 0.6. The
+//! zstd for a logical section at or above 4 KiB. Format version is 0.7. The
 //! sections are:
 //!
-//! * `program.invariant` — the writer output, stored byte for byte;
-//! * `program.catalog` — one row per role: digest, length, and inline or external placement;
+//! * `program.invariant` — the writer output, stored byte for byte: program identity,
+//!   data-snapshot identity, plan-schema version and continuation recipe;
+//! * `program.catalog` — one row per role (and per source id): digest, length, and inline or
+//!   external placement;
 //! * `program.claim` — the sealed analysis result, when the study carries one;
-//! * `program.body.<role>` — inline bytes for that role.
+//! * `program.body.<role>` — inline bytes for that role;
+//! * `study.source.<id>` — an imported source, placed through the same catalog;
+//! * `study.plan` — the canonical plan payload, opaque to this layer;
+//! * `study.seals` — per node law identity and content digest;
+//! * `study.statements` — per node statements with standing, outside the identity;
+//! * `study.graph` and `study.embedded.<id>` — nodes in the record the composition bundle
+//!   uses ([`crate::study_node`]): an embedded node holds an earlier per-family artifact
+//!   verbatim and is verified by that family's consumer when opened, a reference node
+//!   names what must be supplied, and an edge carries the upstream node's digest;
+//! * `study.node.<id>` — optional stored node values, so a load returns the recorded outcome.
 //!
 //! An external row keeps the caller’s URI and has no body section. Opening
 //! accepts bytes the caller’s resolver supplies for that URI. The expected
 //! program identity is the retained digest of the invariant and is never read
-//! out of the container. [`open_expecting`] binds that digest before reading
-//! the catalog or sealed claim; a digest of the container bytes does not bind. Each resolved
-//! body must have the catalog’s length and
+//! out of the container, so statements, node values and the plan do not enter it; the
+//! digest of the container bytes covers them. [`open_expecting`] binds that digest before
+//! reading the catalog or sealed claim. Each resolved body must have the catalog’s length and
 //! BLAKE3 digest. Source rows must also rebuild to the content digest the
-//! catalog declares.
+//! catalog declares. `compiled_study_v1` is refused with a reason that names the conversion.
 //!
 //! This layer validates and opens the container. Estimator replay belongs to the
-//! executable study reader. A required body the resolver does not supply leaves
-//! the bound sealed claim available. A mismatched expectation or a body that
+//! executable study reader, and replay of a plan belongs to the plan's own reader. A
+//! required body the resolver does not supply leaves the bound sealed claim available. A
+//! mismatched expectation, a node whose consumer recomputes another identity, or a body that
 //! fails its digest is refused.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
@@ -42,12 +54,23 @@ use crate::retained_artifact::{
     RetainedArtifactIdentity, artifact_identity, bind_retained_artifact,
 };
 use crate::source_witness::{SourceWitnessLimits, SourceWitnessWire};
+use crate::study_node::{NodeEdge, NodeRecord, NodeSource, ProviderOrData, node_digest};
 use crate::wire::{ArtifactKind, FormatVersion, ProvenanceWire, SemanticVersion};
 
-/// Artifact kind of a compiled study.
-pub const KIND: &str = crate::artifact_kinds::COMPILED_STUDY;
+/// Artifact kind of a saved study.
+pub const KIND: &str = crate::artifact_kinds::STUDY;
 /// Format of [`KIND`]. It is not migrated to 0.5.
-pub const FORMAT: FormatVersion = FormatVersion { major: 0, minor: 6 };
+pub const FORMAT: FormatVersion = FormatVersion { major: 0, minor: 7 };
+/// Artifact kind of the earlier saved study, which a reader refuses.
+pub const RETIRED_KIND: &str = crate::artifact_kinds::RETIRED_COMPILED_STUDY;
+/// Canonical plan payload, held opaque.
+pub const PLAN_SECTION: &str = "study.plan";
+/// Per node law identities and content digests.
+pub const SEALS_SECTION: &str = "study.seals";
+/// Per node statements with standing, outside the identity.
+pub const STATEMENTS_SECTION: &str = "study.statements";
+/// Node records and edges.
+pub const GRAPH_SECTION: &str = "study.graph";
 /// Catalog schema version.
 pub const CATALOG_VERSION: u16 = 1;
 /// Exact writer output.
@@ -70,6 +93,9 @@ pub struct StudyInvariant {
     pub data_snapshot: [u8; 32],
     /// Versioned continuation recipe from the executable study writer.
     pub continuation: Vec<u8>,
+    /// Schema version of the plan payload in `study.plan`; zero when the study holds no plan.
+    #[serde(default)]
+    pub plan_schema: u16,
 }
 
 impl StudyInvariant {
@@ -101,6 +127,24 @@ impl StudyInvariant {
     ) -> Result<Option<Self>, IoError> {
         crate::retained_artifact::load_expecting(bytes, retained, Self::decode)
     }
+}
+
+/// Section id of an embedded node's artifact.
+#[must_use]
+pub fn embedded_section(id: &str) -> String {
+    format!("study.embedded.{id}")
+}
+
+/// Section id of a node's stored values.
+#[must_use]
+pub fn node_section(id: &str) -> String {
+    format!("study.node.{id}")
+}
+
+/// Section id of an imported source.
+#[must_use]
+pub fn source_section(id: &str) -> String {
+    format!("study.source.{id}")
 }
 
 /// Section id of an inline body.
@@ -149,6 +193,84 @@ pub struct StudyParts<'a> {
     pub claim: Option<&'a [u8]>,
 }
 
+/// One node of the saved plan: the record the composition bundle uses, with the family or
+/// operation name as its kind.
+pub type StudyNode = NodeRecord<String>;
+
+/// A node's law identity and content digest.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SealWire {
+    /// Node the seal belongs to.
+    pub node: String,
+    /// Identity of the law the node declares.
+    pub law_identity: String,
+    /// Digest of the node's content.
+    pub content_digest: String,
+    /// The seal is a terminal report's, not an intermediate node's.
+    pub terminal: bool,
+}
+
+/// A statement about a node, with the standing it had when written. Standing is outside the
+/// identity and is evaluated again when the study is used.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StatementWire {
+    /// Node the statement is about.
+    pub node: String,
+    /// Standing at the time of writing.
+    pub standing: String,
+    /// The statement.
+    pub text: String,
+}
+
+/// Stored values of a node, kept so a load returns the recorded outcome without recomputation.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct StoredNode {
+    /// Node the values belong to.
+    pub id: String,
+    /// Encoded values.
+    pub bytes: Vec<u8>,
+}
+
+/// An imported source, placed through the catalog like any other body.
+#[derive(Clone, Debug)]
+pub struct StudySource {
+    /// Source id, unique within the study.
+    pub id: String,
+    /// The body and its placement.
+    pub body: StudyBody,
+}
+
+/// What a saved study stores beyond the invariant, catalog bodies and claim.
+#[derive(Clone, Copy, Default)]
+pub struct StudyExtras<'a> {
+    /// Canonical plan payload.
+    pub plan: Option<&'a [u8]>,
+    /// Node seals.
+    pub seals: &'a [SealWire],
+    /// Node statements.
+    pub statements: &'a [StatementWire],
+    /// Nodes; an embedded node's bytes are stored verbatim.
+    pub nodes: &'a [StudyNode],
+    /// Edges, each carrying the upstream node's digest ([`node_digests`]).
+    pub edges: &'a [NodeEdge],
+    /// Stored node values.
+    pub values: &'a [StoredNode],
+    /// Imported sources.
+    pub sources: &'a [StudySource],
+}
+
+/// Recompute the identity an embedded artifact of `kind` carries, or `None` when no consumer
+/// is registered for the kind. The arguments are the kind, the identity the node declares and
+/// the artifact bytes. The consumer is the family's own reader: it verifies the bytes as it
+/// recomputes, and a reader that takes an expected identity binds the declared one.
+pub type NodeConsumer<'a> = dyn Fn(&str, &str, &[u8]) -> Option<Result<String, IoError>> + 'a;
+
+fn no_consumer(_: &str, _: &str, _: &[u8]) -> Option<Result<String, IoError>> {
+    None
+}
+
 /// Bytes of a compiled study and the program identity the caller retains apart from them.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct WrittenStudy {
@@ -192,6 +314,37 @@ pub struct OpenedStudy {
     pub source_names: Option<Vec<String>>,
     /// Resolved role bytes.
     pub bodies: BTreeMap<String, Vec<u8>>,
+    /// Canonical plan payload, when the study holds one.
+    pub plan: Option<Vec<u8>>,
+    /// Node seals.
+    pub seals: Vec<SealWire>,
+    /// Node statements, as written; standing is evaluated again by the user of the study.
+    pub statements: Vec<StatementWire>,
+    /// Nodes, with embedded bytes filled in and verified by their family's consumer.
+    pub nodes: Vec<StudyNode>,
+    /// Edges, each checked against the digest of its upstream node.
+    pub edges: Vec<NodeEdge>,
+    /// Stored node values.
+    pub node_values: BTreeMap<String, Vec<u8>>,
+    /// Resolved imported sources, by source id.
+    pub sources: BTreeMap<String, Vec<u8>>,
+}
+
+impl OpenedStudy {
+    /// Replay the plan the study holds.
+    ///
+    /// # Errors
+    /// Always: the plan is held as an opaque payload and has no recomputation path yet. The
+    /// recorded outcome is what a load returns.
+    pub fn replay_plan(&self) -> Result<(), IoError> {
+        Err(IoError::Refused {
+            code: antecedent_core::reason_code!("route_not_supported"),
+            message: format!(
+                "{} the saved plan is an opaque payload; load the recorded outcome",
+                antecedent_core::reason_details::compiled_study::PLAN_REPLAY_UNAVAILABLE
+            ),
+        })
+    }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
@@ -214,6 +367,42 @@ struct EntryWire {
     rows: Option<u64>,
     columns: Option<u64>,
     names: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    source_id: Option<String>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+struct ReferenceWire {
+    identity: String,
+    requires: ProviderOrData,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+struct NodeWire {
+    id: String,
+    kind: String,
+    identity: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    reference: Option<ReferenceWire>,
+    facts: BTreeMap<String, String>,
+    inspected: Vec<(String, f64)>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+struct EdgeWire {
+    from: String,
+    to: String,
+    upstream_digest: String,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+struct GraphWire {
+    nodes: Vec<NodeWire>,
+    edges: Vec<EdgeWire>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
@@ -306,6 +495,126 @@ fn admit_catalog_role<'a>(roles: &mut BTreeSet<&'a str>, role: &'a str) -> Resul
     Ok(())
 }
 
+fn valid_id(id: &str) -> bool {
+    !id.is_empty()
+        && id.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.'))
+}
+
+fn admit_id(ids: &mut BTreeSet<String>, what: &str, id: &str) -> Result<(), IoError> {
+    if !valid_id(id) {
+        return Err(refused(format!("{what} id `{id}` is not letters, digits, `_`, `-` or `.`")));
+    }
+    if !ids.insert(id.to_owned()) {
+        return Err(refused(format!("{what} id `{id}` is repeated")));
+    }
+    Ok(())
+}
+
+/// The digest each node presents to its dependents, from its record and its input edges.
+///
+/// A caller building [`StudyExtras::edges`] reads each edge's `upstream_digest` here.
+///
+/// # Errors
+/// A repeated or unknown node id, an edge to itself, or a cycle.
+pub fn node_digests(
+    nodes: &[StudyNode],
+    edges: &[NodeEdge],
+) -> Result<BTreeMap<String, String>, IoError> {
+    let mut by_id = BTreeMap::new();
+    for node in nodes {
+        if by_id.insert(node.id.as_str(), node).is_some() {
+            return Err(refused(format!("node id `{}` is repeated", node.id)));
+        }
+    }
+    let mut incoming: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+    let mut pending: BTreeMap<&str, usize> = by_id.keys().map(|id| (*id, 0)).collect();
+    for edge in edges {
+        if !by_id.contains_key(edge.from.as_str()) || !by_id.contains_key(edge.to.as_str()) {
+            return Err(refused(format!(
+                "edge `{}` to `{}` names an unknown node",
+                edge.from, edge.to
+            )));
+        }
+        if edge.from == edge.to {
+            return Err(refused(format!("node `{}` depends on itself", edge.from)));
+        }
+        incoming.entry(edge.to.as_str()).or_default().push(edge.from.as_str());
+        if let Some(count) = pending.get_mut(edge.to.as_str()) {
+            *count += 1;
+        }
+    }
+    let mut ready: Vec<&str> =
+        pending.iter().filter(|(_, count)| **count == 0).map(|(id, _)| *id).collect();
+    let mut digests: BTreeMap<String, String> = BTreeMap::new();
+    let mut outgoing: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+    for edge in edges {
+        outgoing.entry(edge.from.as_str()).or_default().push(edge.to.as_str());
+    }
+    while let Some(id) = ready.pop() {
+        let upstream_ids =
+            antecedent_core::canonical_order::set(incoming.get(id).cloned().unwrap_or_default());
+        let upstream: Vec<&str> =
+            upstream_ids.iter().filter_map(|from| digests.get(*from).map(String::as_str)).collect();
+        let digest = node_digest(by_id[id], &upstream);
+        digests.insert(id.to_owned(), digest);
+        for next in outgoing.get(id).into_iter().flatten() {
+            if let Some(count) = pending.get_mut(next) {
+                *count -= 1;
+                if *count == 0 {
+                    ready.push(next);
+                }
+            }
+        }
+    }
+    if digests.len() != by_id.len() {
+        return Err(refused("the node graph has a cycle"));
+    }
+    Ok(digests)
+}
+
+fn verify_graph(nodes: &[StudyNode], edges: &[NodeEdge]) -> Result<(), IoError> {
+    let digests = node_digests(nodes, edges)?;
+    for edge in edges {
+        if digests.get(&edge.from) != Some(&edge.upstream_digest) {
+            return Err(refused(format!(
+                "edge from `{}` to `{}` does not carry the upstream node's digest",
+                edge.from, edge.to
+            )));
+        }
+    }
+    Ok(())
+}
+
+fn graph_wire(nodes: &[StudyNode], edges: &[NodeEdge]) -> GraphWire {
+    GraphWire {
+        nodes: nodes
+            .iter()
+            .map(|node| NodeWire {
+                id: node.id.clone(),
+                kind: node.kind.clone(),
+                identity: node.identity.clone(),
+                reference: match &node.source {
+                    NodeSource::Embedded { .. } => None,
+                    NodeSource::Reference { identity, requires } => Some(ReferenceWire {
+                        identity: identity.clone(),
+                        requires: requires.clone(),
+                    }),
+                },
+                facts: node.facts.clone(),
+                inspected: node.inspected.clone(),
+            })
+            .collect(),
+        edges: edges
+            .iter()
+            .map(|edge| EdgeWire {
+                from: edge.from.clone(),
+                to: edge.to.clone(),
+                upstream_digest: edge.upstream_digest.clone(),
+            })
+            .collect(),
+    }
+}
+
 /// Write a compiled study.
 ///
 /// # Errors
@@ -313,7 +622,20 @@ fn admit_catalog_role<'a>(roles: &mut BTreeSet<&'a str>, role: &'a str) -> Resul
 /// An empty invariant, an unknown or repeated role, a source that does not
 /// rebuild, or a container encoding failure.
 pub fn write(parts: StudyParts<'_>) -> Result<WrittenStudy, IoError> {
-    write_parts(parts, None)
+    write_parts(parts, StudyExtras::default(), None)
+}
+
+/// Write a saved study with its plan, seals, statements, nodes, node values and sources.
+///
+/// # Errors
+/// As [`write`], and a repeated or invalid node, source or value id, an edge that does not
+/// carry its upstream node's digest, a seal, statement or value for an unknown node, or an
+/// embedded node with no bytes.
+pub fn write_study(
+    parts: StudyParts<'_>,
+    extras: StudyExtras<'_>,
+) -> Result<WrittenStudy, IoError> {
+    write_parts(parts, extras, None)
 }
 
 /// A source body whose exact bytes were checked and whose table was rebuilt.
@@ -347,22 +669,37 @@ impl VerifiedSourceBody {
     /// The invariant, placement or container could not be written.
     pub fn write(&self, invariant: &[u8], claim: Option<&[u8]>) -> Result<WrittenStudy, IoError> {
         let parts = StudyParts { invariant, bodies: std::slice::from_ref(&self.body), claim };
-        write_parts(parts, Some(self))
+        write_parts(parts, StudyExtras::default(), Some(self))
     }
 }
 
 fn write_parts(
     parts: StudyParts<'_>,
+    extras: StudyExtras<'_>,
     verified_source: Option<&VerifiedSourceBody>,
 ) -> Result<WrittenStudy, IoError> {
     if parts.invariant.is_empty() {
         return Err(refused("a compiled study needs its writer output"));
     }
-    let mut entries = Vec::with_capacity(parts.bodies.len());
-    let mut inline = Vec::new();
+    let mut entries = Vec::with_capacity(parts.bodies.len() + extras.sources.len());
+    let mut inline: Vec<(String, &[u8])> = Vec::new();
     let mut roles = BTreeSet::new();
-    for body in parts.bodies {
-        admit_catalog_role(&mut roles, &body.role)?;
+    let mut source_ids = BTreeSet::new();
+    let bodies = parts
+        .bodies
+        .iter()
+        .map(|body| (body, None))
+        .chain(extras.sources.iter().map(|source| (&source.body, Some(source.id.as_str()))));
+    for (body, source_id) in bodies {
+        match source_id {
+            None => admit_catalog_role(&mut roles, &body.role)?,
+            Some(id) => {
+                admit_id(&mut source_ids, "source", id)?;
+                if !catalog_role::is_role(&body.role) {
+                    return Err(refused(format!("unknown catalog role `{}`", body.role)));
+                }
+            }
+        }
         if body.summary_only && body.role != RETAINED_SUMMARY {
             return Err(refused("summary-only retention is the retained summary"));
         }
@@ -394,7 +731,8 @@ fn write_parts(
             (None, None, None)
         };
         if matches!(placement, PlacementWire::Inline) {
-            inline.push((body.role.as_str(), body.bytes.as_slice()));
+            let section = source_id.map_or_else(|| body_section(&body.role), source_section);
+            inline.push((section, body.bytes.as_slice()));
         }
         entries.push(EntryWire {
             role: body.role.clone(),
@@ -407,15 +745,72 @@ fn write_parts(
             rows,
             columns,
             names: body.names.clone(),
+            source_id: source_id.map(str::to_owned),
         });
     }
-    // Roles were admitted as distinct above, so a repeat here is a refusal, never a tie.
-    let entries =
-        antecedent_core::canonical_order::by_unique_key(entries, |entry| entry.role.clone())
-            .map_err(|_| refused("a catalog role is repeated"))?;
+    // Roles and source ids were admitted as distinct above, so a repeat here is a refusal,
+    // never a tie.
+    let entries = antecedent_core::canonical_order::by_unique_key(entries, |entry| {
+        (entry.role.clone(), entry.source_id.clone().unwrap_or_default())
+    })
+    .map_err(|_| refused("a catalog role is repeated"))?;
+    let plan_bytes = extras.plan.filter(|plan| !plan.is_empty());
+    let mut generated: Vec<(String, Vec<u8>)> = Vec::new();
+    let mut known_nodes = BTreeSet::new();
+    for node in extras.nodes {
+        known_nodes.insert(node.id.clone());
+    }
+    verify_graph(extras.nodes, extras.edges)?;
+    for node in extras.nodes {
+        if !valid_id(&node.id) {
+            return Err(refused(format!(
+                "node id `{}` is not letters, digits, `_`, `-` or `.`",
+                node.id
+            )));
+        }
+        if let NodeSource::Embedded { bytes } = &node.source {
+            if bytes.is_empty() {
+                return Err(refused(format!("embedded node `{}` has no bytes", node.id)));
+            }
+            generated.push((embedded_section(&node.id), bytes.clone()));
+        }
+    }
+    if !extras.nodes.is_empty() {
+        generated.push((GRAPH_SECTION.into(), to_cbor(&graph_wire(extras.nodes, extras.edges))?));
+    }
+    let mut seal_nodes = BTreeSet::new();
+    for seal in extras.seals {
+        if !seal_nodes.insert(seal.node.clone()) {
+            return Err(refused(format!("node `{}` has two seals", seal.node)));
+        }
+    }
+    known_nodes.extend(seal_nodes);
+    if !extras.seals.is_empty() {
+        generated.push((SEALS_SECTION.into(), to_cbor(&extras.seals.to_vec())?));
+    }
+    for statement in extras.statements {
+        if !known_nodes.contains(&statement.node) {
+            return Err(refused(format!("statement about unknown node `{}`", statement.node)));
+        }
+    }
+    if !extras.statements.is_empty() {
+        generated.push((STATEMENTS_SECTION.into(), to_cbor(&extras.statements.to_vec())?));
+    }
+    let mut value_ids = BTreeSet::new();
+    for value in extras.values {
+        admit_id(&mut value_ids, "node value", &value.id)?;
+        if !known_nodes.contains(&value.id) {
+            return Err(refused(format!("values for unknown node `{}`", value.id)));
+        }
+        generated.push((node_section(&value.id), value.bytes.clone()));
+    }
+    if let Some(plan) = plan_bytes {
+        generated.push((PLAN_SECTION.into(), plan.to_vec()));
+    }
+    let generated = antecedent_core::canonical_order::multiset(generated);
     let inline = antecedent_core::canonical_order::multiset(inline);
     let catalog = to_cbor(&CatalogWire { version: CATALOG_VERSION, entries, estimate_bits: None })?;
-    let count = 2 + usize::from(parts.claim.is_some()) + inline.len();
+    let count = 2 + usize::from(parts.claim.is_some()) + inline.len() + generated.len();
     let mut descriptors = Vec::with_capacity(count);
     let mut sections = Vec::with_capacity(count);
     for (id, bytes) in [(INVARIANT_SECTION, parts.invariant), (CATALOG_SECTION, catalog.as_slice())]
@@ -429,8 +824,13 @@ fn write_parts(
         descriptors.push(descriptor);
         sections.push(stored);
     }
-    for (role, bytes) in inline {
-        let (descriptor, stored) = section(&body_section(role), bytes);
+    for (id, bytes) in inline {
+        let (descriptor, stored) = section(&id, bytes);
+        descriptors.push(descriptor);
+        sections.push(stored);
+    }
+    for (id, bytes) in &generated {
+        let (descriptor, stored) = section(id, bytes);
         descriptors.push(descriptor);
         sections.push(stored);
     }
@@ -460,7 +860,8 @@ fn entry_bytes(
     entry: &EntryWire,
     resolve: &dyn Fn(&str) -> Option<Vec<u8>>,
 ) -> Result<Option<Vec<u8>>, IoError> {
-    let inline = body_section(&entry.role);
+    let inline =
+        entry.source_id.as_deref().map_or_else(|| body_section(&entry.role), source_section);
     match &entry.placement {
         PlacementWire::Inline => match section_data(artifact, &inline) {
             Some(bytes) => Ok(Some(bytes.to_vec())),
@@ -530,7 +931,21 @@ fn load_bound_claim(bytes: &[u8], invariant: &[u8]) -> Result<crate::AnalysisRes
     Ok(claim)
 }
 
+fn retired_refusal() -> IoError {
+    IoError::Refused {
+        code: antecedent_core::reason_code!("invalid_argument"),
+        message: format!(
+            "{} a `{RETIRED_KIND}` container is no longer read; open it with the release that \
+             wrote it and export the prepared study again, which writes a `{KIND}` container",
+            antecedent_core::reason_details::compiled_study::RETIRED_FORMAT
+        ),
+    }
+}
+
 fn validate_container(artifact: &EncodedArtifact) -> Result<(), IoError> {
+    if artifact.manifest.artifact_kind == ArtifactKind::Other(RETIRED_KIND.into()) {
+        return Err(retired_refusal());
+    }
     if artifact.manifest.artifact_kind != ArtifactKind::Other(KIND.into()) {
         return Err(IoError::Convert("not a compiled study".into()));
     }
@@ -558,11 +973,120 @@ fn invariant_identity_refusal(_: IoError) -> IoError {
     refused("expected identity does not match the program invariant")
 }
 
+struct OpenedExtras {
+    plan: Option<Vec<u8>>,
+    seals: Vec<SealWire>,
+    statements: Vec<StatementWire>,
+    nodes: Vec<StudyNode>,
+    edges: Vec<NodeEdge>,
+    node_values: BTreeMap<String, Vec<u8>>,
+}
+
+fn read_extras(
+    artifact: &EncodedArtifact,
+    invariant: &[u8],
+    consumers: &NodeConsumer<'_>,
+) -> Result<OpenedExtras, IoError> {
+    let plan = section_data(artifact, PLAN_SECTION).map(<[u8]>::to_vec);
+    if plan.is_some() {
+        match StudyInvariant::decode(invariant)? {
+            Some(study) if study.plan_schema != 0 => {}
+            _ => {
+                return Err(refused("a saved plan needs its plan-schema version in the invariant"));
+            }
+        }
+    }
+    let seals: Vec<SealWire> = match section_data(artifact, SEALS_SECTION) {
+        Some(bytes) => from_cbor(bytes)?,
+        None => Vec::new(),
+    };
+    let statements: Vec<StatementWire> = match section_data(artifact, STATEMENTS_SECTION) {
+        Some(bytes) => from_cbor(bytes)?,
+        None => Vec::new(),
+    };
+    let mut nodes = Vec::new();
+    let mut edges = Vec::new();
+    if let Some(bytes) = section_data(artifact, GRAPH_SECTION) {
+        let graph: GraphWire = from_cbor(bytes)?;
+        for wire in graph.nodes {
+            let source = match wire.reference {
+                Some(reference) => {
+                    if section_data(artifact, &embedded_section(&wire.id)).is_some() {
+                        return Err(refused(format!(
+                            "reference node `{}` also holds an embedded artifact",
+                            wire.id
+                        )));
+                    }
+                    NodeSource::Reference {
+                        identity: reference.identity,
+                        requires: reference.requires,
+                    }
+                }
+                None => {
+                    let held =
+                        section_data(artifact, &embedded_section(&wire.id)).ok_or_else(|| {
+                            refused(format!("embedded node `{}` has no artifact section", wire.id))
+                        })?;
+                    let recomputed =
+                        consumers(&wire.kind, &wire.identity, held).ok_or_else(|| {
+                            refused(format!(
+                                "no consumer is registered for the embedded kind `{}`",
+                                wire.kind
+                            ))
+                        })??;
+                    if recomputed != wire.identity {
+                        return Err(refused(format!(
+                            "embedded node `{}` recomputes another identity than it declares",
+                            wire.id
+                        )));
+                    }
+                    NodeSource::Embedded { bytes: held.to_vec() }
+                }
+            };
+            nodes.push(StudyNode {
+                id: wire.id,
+                kind: wire.kind,
+                identity: wire.identity,
+                source,
+                facts: wire.facts,
+                inspected: wire.inspected,
+            });
+        }
+        edges = graph
+            .edges
+            .into_iter()
+            .map(|edge| NodeEdge {
+                from: edge.from,
+                to: edge.to,
+                upstream_digest: edge.upstream_digest,
+            })
+            .collect();
+        verify_graph(&nodes, &edges)?;
+    }
+    let mut known: BTreeSet<&str> = nodes.iter().map(|node| node.id.as_str()).collect();
+    known.extend(seals.iter().map(|seal| seal.node.as_str()));
+    if statements.iter().any(|statement| !known.contains(statement.node.as_str())) {
+        return Err(refused("a statement is about a node the study does not hold"));
+    }
+    let mut node_values = BTreeMap::new();
+    for section in &artifact.manifest.sections {
+        if let Some(id) = section.id.strip_prefix("study.node.") {
+            let bytes = section_data(artifact, &section.id).unwrap_or_default();
+            if !known.contains(id) {
+                return Err(refused(format!("values for unknown node `{id}`")));
+            }
+            node_values.insert(id.to_owned(), bytes.to_vec());
+        }
+    }
+    Ok(OpenedExtras { plan, seals, statements, nodes, edges, node_values })
+}
+
 fn open_bound_study(
     artifact: &EncodedArtifact,
     invariant: &[u8],
     resolve: &dyn Fn(&str) -> Option<Vec<u8>>,
     caller_supplied: bool,
+    consumers: &NodeConsumer<'_>,
 ) -> Result<(OpenedStudy, Option<OwnedColumnarStorage>), IoError> {
     let catalog_bytes = section_data(artifact, CATALOG_SECTION)
         .ok_or_else(|| refused("compiled study has no catalog"))?;
@@ -571,11 +1095,22 @@ fn open_bound_study(
         return Err(IoError::UnsupportedVersion { version: u32::from(catalog.version) });
     }
     let mut roles = BTreeSet::new();
+    let mut source_ids = BTreeSet::new();
     let mut source_names = None;
     for entry in &catalog.entries {
-        admit_catalog_role(&mut roles, &entry.role)?;
-        if entry.role == SOURCE_ROWS {
-            source_names = Some(entry.names.clone());
+        match entry.source_id.as_deref() {
+            None => {
+                admit_catalog_role(&mut roles, &entry.role)?;
+                if entry.role == SOURCE_ROWS {
+                    source_names = Some(entry.names.clone());
+                }
+            }
+            Some(id) => {
+                admit_id(&mut source_ids, "source", id)?;
+                if !catalog_role::is_role(&entry.role) {
+                    return Err(refused(format!("unknown catalog role `{}`", entry.role)));
+                }
+            }
         }
     }
     let claim = match section_data(artifact, CLAIM_SECTION) {
@@ -584,6 +1119,7 @@ fn open_bound_study(
     };
     let mut unresolved = Vec::new();
     let mut bodies = BTreeMap::new();
+    let mut sources = BTreeMap::new();
     let mut summary_only = false;
     let mut callback = false;
     let mut source = None;
@@ -598,17 +1134,26 @@ fn open_bound_study(
             callback = true;
         }
         if let Some(resolved) = entry_bytes(artifact, entry, resolve)? {
-            if let Some((storage, dimensions)) = accept_bytes(entry, &resolved)? {
-                source = Some(storage);
-                source_dimensions = Some(dimensions);
+            let accepted = accept_bytes(entry, &resolved)?;
+            match entry.source_id.as_ref() {
+                Some(id) => {
+                    sources.insert(id.clone(), resolved);
+                }
+                None => {
+                    if let Some((storage, dimensions)) = accepted {
+                        source = Some(storage);
+                        source_dimensions = Some(dimensions);
+                    }
+                    bodies.insert(entry.role.clone(), resolved);
+                }
             }
-            bodies.insert(entry.role.clone(), resolved);
         } else if entry.required
             && let PlacementWire::External { uri } = &entry.placement
         {
             unresolved.push(UnresolvedBody { role: entry.role.clone(), uri: Some(uri.clone()) });
         }
     }
+    let extras = read_extras(artifact, invariant, consumers)?;
     let refit_refused = summary_only.then(|| "summary-only".to_owned());
     let callback_live = callback && caller_supplied;
     let layer5_bytes = if unresolved.is_empty() {
@@ -629,6 +1174,13 @@ fn open_bound_study(
             invariant: invariant.to_vec(),
             source_names,
             bodies,
+            plan: extras.plan,
+            seals: extras.seals,
+            statements: extras.statements,
+            nodes: extras.nodes,
+            edges: extras.edges,
+            node_values: extras.node_values,
+            sources,
         },
         source,
     ))
@@ -664,10 +1216,44 @@ pub fn open_expecting_with_source(
     caller_supplied: bool,
 ) -> Result<(OpenedStudy, Option<OwnedColumnarStorage>), IoError> {
     let artifact = EncodedArtifact::read_from(bytes)?;
-    let invariant = invariant_section(&artifact)?;
+    open_expecting_artifact(&artifact, retained, resolve, caller_supplied, &no_consumer)
+}
+
+fn open_expecting_artifact(
+    artifact: &EncodedArtifact,
+    retained: &RetainedArtifactIdentity,
+    resolve: &dyn Fn(&str) -> Option<Vec<u8>>,
+    caller_supplied: bool,
+    consumers: &NodeConsumer<'_>,
+) -> Result<(OpenedStudy, Option<OwnedColumnarStorage>), IoError> {
+    let invariant = invariant_section(artifact)?;
     bind_retained_artifact(invariant, retained).map_err(invariant_identity_refusal)?;
-    validate_container(&artifact)?;
-    open_bound_study(&artifact, invariant, resolve, caller_supplied)
+    validate_container(artifact)?;
+    open_bound_study(artifact, invariant, resolve, caller_supplied, consumers)
+}
+
+/// Open under the retained invariant with the family consumers that verify embedded nodes, and
+/// with the byte bounds `ctx` admits (its memory limit, or the untrusted default when it sets
+/// none).
+///
+/// An embedded node is read only when `consumers` recomputes the identity it declares.
+///
+/// # Errors
+/// As [`open_expecting`], and an embedded node with no consumer or another identity.
+pub fn open_expecting_in(
+    bytes: &[u8],
+    retained: &RetainedArtifactIdentity,
+    resolve: &dyn Fn(&str) -> Option<Vec<u8>>,
+    caller_supplied: bool,
+    ctx: &antecedent_core::ExecutionContext,
+    consumers: &NodeConsumer<'_>,
+) -> Result<OpenedStudy, IoError> {
+    let limits = crate::container::ContainerLimits::for_byte_ceiling(
+        crate::artifact_admission::artifact_byte_ceiling(ctx),
+    );
+    let artifact = EncodedArtifact::read_from_with_limits(bytes, &limits)?;
+    open_expecting_artifact(&artifact, retained, resolve, caller_supplied, consumers)
+        .map(|(opened, _)| opened)
 }
 
 /// Open a compiled study.
@@ -707,7 +1293,7 @@ pub fn open_with_source(
     let retained = RetainedArtifactIdentity::from_hex(expected_identity)
         .map_err(invariant_identity_refusal)?;
     bind_retained_artifact(invariant, &retained).map_err(invariant_identity_refusal)?;
-    open_bound_study(&artifact, invariant, resolve, caller_supplied)
+    open_bound_study(&artifact, invariant, resolve, caller_supplied, &no_consumer)
 }
 
 #[cfg(test)]

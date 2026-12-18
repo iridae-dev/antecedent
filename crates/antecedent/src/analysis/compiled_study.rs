@@ -1,4 +1,4 @@
-//! Persistence of a portable prepared tabular average-effect study.
+//! Persistence of a portable prepared tabular average-effect study in the saved-study container.
 //!
 //! Opening starts a new compilation after verifying the retained invariant and source.
 //!
@@ -23,9 +23,12 @@ use crate::estimator_spec::EstimatorSpec;
 use crate::{CausalError, EstimatorId, InferenceMode, RefuteSuite, Study};
 
 pub use antecedent_io::compiled_study::{
-    CATALOG_SECTION, CATALOG_VERSION, CLAIM_SECTION, FORMAT, INVARIANT_SECTION, KIND, OpenedStudy,
-    Placement, StudyBody, StudyInvariant, StudyParts, UnresolvedBody, WrittenStudy,
-    accept_source_body, body_section, layer5_quote, source_content_digest, write,
+    CATALOG_SECTION, CATALOG_VERSION, CLAIM_SECTION, FORMAT, GRAPH_SECTION, INVARIANT_SECTION,
+    KIND, NodeConsumer, OpenedStudy, PLAN_SECTION, Placement, RETIRED_KIND, SEALS_SECTION,
+    STATEMENTS_SECTION, SealWire, StatementWire, StoredNode, StudyBody, StudyExtras,
+    StudyInvariant, StudyNode, StudyParts, StudySource, UnresolvedBody, WrittenStudy,
+    accept_source_body, body_section, embedded_section, layer5_quote, node_digests, node_section,
+    open_expecting_in, source_content_digest, source_section, write, write_study,
 };
 
 const CONTINUATION_VERSION: u16 = 1;
@@ -248,6 +251,7 @@ impl PreparedStudy {
             program: claim_contract.identities.program,
             data_snapshot: claim_contract.identities.data_snapshot,
             continuation: to_cbor(&continuation)?,
+            plan_schema: 0,
         };
         let replay_context = continuation.context()?;
         let (source, storage) = VerifiedSourceBody::rebuild(StudyBody {
