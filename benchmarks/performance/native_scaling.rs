@@ -19,6 +19,9 @@ static ALLOCATOR: CountingAllocator = CountingAllocator;
 
 const REPEATS: usize = 7;
 
+/// One sweep family, writing its measurement rows to a buffered standard output.
+type Sweep = fn(&mut BufWriter<std::io::Stdout>);
+
 fn sample<T>(out: &mut impl Write, operation: &str, config: &str, mut run: impl FnMut() -> T) {
     drop(black_box(run()));
     let start = Instant::now();
@@ -26,7 +29,8 @@ fn sample<T>(out: &mut impl Write, operation: &str, config: &str, mut run: impl 
         drop(black_box(run()));
     }
     let estimate = (start.elapsed().as_nanos() / 3).max(1);
-    let iterations = (250_000 / estimate).clamp(1, 2048) as usize;
+    let iterations = usize::try_from((250_000 / estimate).clamp(1, 2048))
+        .expect("the iteration count is clamped to 2048");
     write!(out, "{operation},{config},{iterations}").unwrap();
     for _ in 0..REPEATS {
         let start = Instant::now();
@@ -50,13 +54,19 @@ fn sample<T>(out: &mut impl Write, operation: &str, config: &str, mut run: impl 
     writeln!(out, ",{calls},{bytes},{peak}").unwrap();
 }
 
+/// A draw below `bound`, taken from one `next_u64` call.
+fn below(rng: &mut CausalRng, bound: usize) -> usize {
+    let bound = u64::try_from(bound).expect("the bound fits in u64");
+    usize::try_from(rng.next_u64() % bound).expect("a remainder below a usize bound fits usize")
+}
+
 fn near(value: f64, expected: f64) {
     assert!((value - expected).abs() <= 1e-8 * (1.0 + expected.abs()), "{value} != {expected}");
 }
 
 fn gather_sweep(out: &mut impl Write) {
     let mut rng = CausalRng::from_seed(22);
-    for n in [256, 1024, 4096, 16384, 65536, 262144, 1_048_576, 4_194_304, 8_388_608] {
+    for n in [256, 1024, 4096, 16_384, 65_536, 262_144, 1_048_576, 4_194_304, 8_388_608] {
         let source: Vec<_> = (0..n * 2).map(|i| i as f64 * 0.25).collect();
         for divisor in [1, 8, 64] {
             let count = n / divisor;
@@ -65,12 +75,12 @@ fn gather_sweep(out: &mut impl Write) {
                 match pattern {
                     "shuffled" => {
                         for i in (1..count).rev() {
-                            indices.swap(i, (rng.next_u64() % (i as u64 + 1)) as usize);
+                            indices.swap(i, below(&mut rng, i + 1));
                         }
                     }
                     "hot_subset" => {
                         for j in &mut indices {
-                            *j = (rng.next_u64() % 256) as usize;
+                            *j = below(&mut rng, 256);
                         }
                     }
                     _ => {}
@@ -90,7 +100,10 @@ fn gather_sweep(out: &mut impl Write) {
                         };
                         gather(&policy, view, &indices, &mut values).unwrap();
                         assert!(
-                            values.iter().zip(&indices).all(|(&x, &i)| x == source[i * stride])
+                            values
+                                .iter()
+                                .zip(&indices)
+                                .all(|(&x, &i)| x.to_bits() == source[i * stride].to_bits())
                         );
                         let config = format!(
                             "source_values={n};output_values={count};pattern={pattern};stride={stride};impl={name}"
@@ -113,7 +126,7 @@ fn gather_sweep(out: &mut impl Write) {
 
 fn reductions(out: &mut impl Write) {
     let policy = KernelPolicy::default_policy();
-    for n in [32, 64, 128, 256, 512, 1024, 4096, 16384, 65536, 262144, 1_048_576] {
+    for n in [32, 64, 128, 256, 512, 1024, 4096, 16_384, 65_536, 262_144, 1_048_576] {
         let x: Vec<_> = (0..n).map(|i| (i % 89) as f64 * 0.25).collect();
         let mut buf = x.clone();
         let moments = standardize_inplace(&policy, &mut buf, 1e-12);
@@ -150,7 +163,12 @@ fn reductions(out: &mut impl Write) {
         let x: Vec<_> = (0..n).map(|i| ((i * 13) % 103) as f64 * 0.5).collect();
         let mut distances = vec![0.0; n * n];
         portable::pairwise_l1_fill(&x, &mut distances).unwrap();
-        assert!(distances.iter().enumerate().all(|(i, v)| *v == (x[i / n] - x[i % n]).abs()));
+        assert!(
+            distances
+                .iter()
+                .enumerate()
+                .all(|(i, v)| v.to_bits() == (x[i / n] - x[i % n]).abs().to_bits())
+        );
         sample(out, "pairwise_l1", &format!("rows={n};output_cells={}", n * n), || {
             portable::pairwise_l1_fill(black_box(&x), black_box(&mut distances)).unwrap();
         });
@@ -158,7 +176,7 @@ fn reductions(out: &mut impl Write) {
 }
 
 fn covariance_sweep(out: &mut impl Write) {
-    for n in [64, 128, 256, 1024, 4096, 16384, 65536, 131072, 262144, 1_048_576] {
+    for n in [64, 128, 256, 1024, 4096, 16_384, 65_536, 131_072, 262_144, 1_048_576] {
         let x_values: Vec<_> = (0..n * 2).map(|i| ((i * 7) % 193) as f64 / 191.0).collect();
         let y_values: Vec<_> = (0..n * 3).map(|i| ((i * 17 + 3) % 191) as f64 / 193.0).collect();
         for (sx, sy) in [(1, 1), (2, 1), (2, 3)] {
@@ -205,7 +223,7 @@ fn covariance_sweep(out: &mut impl Write) {
 fn contingency_sweep(out: &mut impl Write) {
     let policy = KernelPolicy::default_policy();
     let mut rng = CausalRng::from_seed(23);
-    for n in [64, 128, 256, 512, 1024, 4096, 16384, 32768, 65536, 262144] {
+    for n in [64, 128, 256, 512, 1024, 4096, 16_384, 32_768, 65_536, 262_144] {
         for (nx, ny) in [(2, 2), (3, 5), (8, 8), (16, 4), (16, 16), (32, 32), (64, 64)] {
             for kind in ["balanced", "heavy_first_cell", "diagonal"] {
                 let mut x = Vec::with_capacity(n);
@@ -216,15 +234,15 @@ fn contingency_sweep(out: &mut impl Write) {
                     let a = if kind == "heavy_first_cell" && i % 16 != 0 {
                         0
                     } else {
-                        (rng.next_u64() as usize) % nx
+                        below(&mut rng, nx)
                     };
                     let b = match kind {
                         "heavy_first_cell" if i % 16 != 0 => 0,
                         "diagonal" => a % ny,
-                        _ => (rng.next_u64() as usize) % ny,
+                        _ => below(&mut rng, ny),
                     };
-                    x.push(a as u32);
-                    y.push(b as u32);
+                    x.push(u32::try_from(a).expect("a level index fits u32"));
+                    y.push(u32::try_from(b).expect("a level index fits u32"));
                     expected[a * ny + b] += 1.0;
                 }
                 accumulate_contingency(&policy, &x, &y, &mut table, ny).unwrap();
@@ -323,7 +341,7 @@ fn partial_correlation_sweep(out: &mut impl Write) {
 
 fn linear_algebra(out: &mut impl Write) {
     let mut rng = CausalRng::from_seed(25);
-    for rows in [128, 256, 512, 1024, 2048, 4096, 8192, 16384] {
+    for rows in [128, 256, 512, 1024, 2048, 4096, 8192, 16_384] {
         for cols in [2, 4, 8, 12, 16, 24, 32] {
             let x: Vec<_> = (0..rows * cols).map(|_| rng.next_f64() - 0.5).collect();
             let y: Vec<_> = (0..rows)
@@ -407,6 +425,10 @@ fn reachability(out: &mut impl Write) {
     }
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "one linear sweep over arms, endpoints and weightings; splitting it would scatter the shared fixture"
+)]
 fn survival(out: &mut impl Write) {
     use antecedent_stats::survival::{
         KnownCensoring, SurvivalEndpoint, SurvivalRows,
@@ -529,7 +551,7 @@ fn main() {
     set_counting(false);
     let mut args = std::env::args().skip(1);
     let family = args.next().unwrap_or_else(|| "all".into());
-    let families: [(&str, fn(&mut BufWriter<std::io::Stdout>)); 8] = [
+    let families: [(&str, Sweep); 8] = [
         ("gather", gather_sweep),
         ("reductions", reductions),
         ("covariance", covariance_sweep),
