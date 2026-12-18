@@ -110,10 +110,13 @@ impl CompiledAttribution {
             let mut block = CanonicalWriter::new("antecedent.law_plan.attribution.sample.v1");
             block.word(self.seed).word(rows as u64);
             // One sample of the whole law: row i of every selected column is one realisation.
-            sampled =
-                base.law().sample(rows, &mut rng, ctx).map_err(sampling_error)?.with_alignment(
-                    AlignmentKey::DeclaredBlock(SemanticDigest::from_bytes(block.finish())),
-                );
+            sampled = base
+                .law()
+                .sample(rows, &mut rng, ctx)
+                .map_err(|error| sampling_error(&error))?
+                .with_alignment(AlignmentKey::DeclaredBlock(SemanticDigest::from_bytes(
+                    block.finish(),
+                )));
             &sampled
         };
         let cells = joint.values().len() as u64;
@@ -192,7 +195,7 @@ fn absent_layer(message: impl Into<String>) -> NowcastRefusal {
     )
 }
 
-fn sampling_error(error: ResultLawError) -> NowcastRefusal {
+fn sampling_error(error: &ResultLawError) -> NowcastRefusal {
     match error {
         ResultLawError::Cancelled => cancelled(error.to_string()),
         ResultLawError::Admission { .. } => resource_limit(error.to_string()),
