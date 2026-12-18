@@ -13,6 +13,7 @@
 
 use super::overlap::FitDeclaration;
 use super::refusal::{PredictiveAssessmentError, detail, invalid, refuse, unsupported};
+use antecedent_contract::ProviderObjectIdentity;
 use antecedent_core::reason_code;
 
 /// Former ceiling on cases. Nothing enforces it: an assessment's work is charged to the
@@ -673,30 +674,6 @@ fn check_dimension(dimension: usize) -> Result<(), PredictiveAssessmentError> {
     Ok(())
 }
 
-/// The five identity fields of an external provider's object, as the provider
-/// contract declares them.
-#[derive(Clone, Debug, Eq, PartialEq, Hash)]
-pub struct ProviderIdentity {
-    /// Provider service or model identity.
-    pub provider_id: String,
-    /// Object identity within the provider.
-    pub object_id: String,
-    /// Provider implementation or model version.
-    pub version_id: String,
-    /// Input data or model snapshot.
-    pub snapshot_id: String,
-    /// Exact request fingerprint.
-    pub request_id: String,
-}
-
-impl ProviderIdentity {
-    fn is_complete(&self) -> bool {
-        [&self.provider_id, &self.object_id, &self.version_id, &self.snapshot_id, &self.request_id]
-            .into_iter()
-            .all(|field| !field.trim().is_empty())
-    }
-}
-
 /// How far a provider's law is trusted.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
 pub enum ProviderTrustLabel {
@@ -732,7 +709,7 @@ pub enum LawSource {
     /// provider contract. Its scores are as trustworthy as the supplier.
     Provider {
         /// The provider object identity.
-        identity: ProviderIdentity,
+        identity: ProviderObjectIdentity,
         /// The retained trust level.
         trust: ProviderTrustLabel,
     },

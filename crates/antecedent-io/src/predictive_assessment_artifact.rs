@@ -47,7 +47,7 @@ use antecedent_validate::predictive_assessment::{
     AssessmentIdentity, DependenceDeclaration, EnsembleCrpsForm, FitDeclaration, ForecastLaw,
     Horizon, LawSource, ObservationKey, Outcome, OverlapPolicy, OverlapStatus,
     PredictiveAssessmentError, PredictiveAssessmentReport, PredictiveAssessmentSpec,
-    PredictiveTarget, PredictorLaws, PredictorScope, ProviderIdentity, ProviderTrustLabel,
+    PredictiveTarget, PredictorLaws, PredictorScope, ProviderObjectIdentity, ProviderTrustLabel,
     RealizedObservations, ScopedAssessment, ScoreKind, ValidationDesign, admit_comparisons,
     assess_predictive_laws,
 };
@@ -898,7 +898,7 @@ fn source_of(wire: &SourceWire) -> Result<LawSource, Error> {
                 _ => return Err(Error::UnsupportedSemantics("provider trust")),
             };
             Ok(LawSource::Provider {
-                identity: ProviderIdentity {
+                identity: ProviderObjectIdentity {
                     provider_id: provider.provider_id.clone(),
                     object_id: provider.object_id.clone(),
                     version_id: provider.version_id.clone(),

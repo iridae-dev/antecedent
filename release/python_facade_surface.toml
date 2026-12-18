@@ -408,12 +408,6 @@ status = "internal"
 reason = "Plumbing that turns a provider contract into the digest the interval's law identity covers; Python supplies per-case laws and reads the identity from antecedent.conformal_interval.conformal_interval."
 
 [[entry]]
-rust = "antecedent::analysis::conformal_interval::provider_identity_from_contract"
-kind = "fn"
-status = "internal"
-reason = "Plumbing that turns a provider contract into the identity the interval's law identity covers; Python supplies per-case laws and reads the identity from antecedent.conformal_interval.conformal_interval."
-
-[[entry]]
 rust = "antecedent::analysis::decision_reliability_programs::sampled_decision_estimate"
 kind = "fn"
 status = "bound"

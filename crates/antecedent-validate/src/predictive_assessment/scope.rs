@@ -39,6 +39,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use antecedent_contract::ProviderObjectIdentity;
 use antecedent_core::{CanonicalWriter, SemanticDigest, reason_code};
 use antecedent_stats::result_law::{
     AlignmentKey, Basis, ColumnCoordinate, Coordinates, DrawsLaw, GaussianLaw, LawDeclaration,
@@ -49,9 +50,7 @@ use antecedent_stats::result_law::{
 use super::assess::PredictiveAssessmentSpec;
 use super::design::dependence_label;
 use super::identity::AssessmentIdentity;
-use super::law::{
-    ForecastLaw, Horizon, LawSource, PredictiveTarget, PredictorLaws, ProviderIdentity,
-};
+use super::law::{ForecastLaw, Horizon, LawSource, PredictiveTarget, PredictorLaws};
 use super::overlap::FitDeclaration;
 use super::refusal::{PredictiveAssessmentError, detail, invalid, refuse, unsupported};
 use super::score::ScoreKind;
@@ -77,23 +76,20 @@ fn horizon_part(horizon: Horizon) -> SemanticDigest {
     })
 }
 
-impl ProviderIdentity {
-    /// The digest of the five identity fields: the provider spelling every crate compares.
-    ///
-    /// This is the value a [`LawDeclaration`] carries as its provider, so a provider law is
-    /// named by one digest whichever crate's type declared it. A type that declares the same
-    /// five fields converts to [`ProviderIdentity`] at its boundary and gets the same digest.
-    #[must_use]
-    pub fn digest(&self) -> SemanticDigest {
-        let mut writer = CanonicalWriter::new(PROVIDER_TAG);
-        writer
-            .text(&self.provider_id)
-            .text(&self.object_id)
-            .text(&self.version_id)
-            .text(&self.snapshot_id)
-            .text(&self.request_id);
-        SemanticDigest::from_bytes(writer.finish())
-    }
+/// The digest of the five identity fields: the provider spelling every crate compares.
+///
+/// This is the value a [`LawDeclaration`] carries as its provider, so a provider law is named
+/// by one digest whichever crate declared it.
+#[must_use]
+pub fn provider_identity_digest(identity: &ProviderObjectIdentity) -> SemanticDigest {
+    let mut writer = CanonicalWriter::new(PROVIDER_TAG);
+    writer
+        .text(&identity.provider_id)
+        .text(&identity.object_id)
+        .text(&identity.version_id)
+        .text(&identity.snapshot_id)
+        .text(&identity.request_id);
+    SemanticDigest::from_bytes(writer.finish())
 }
 
 fn law_error(error: &antecedent_stats::result_law::ResultLawError) -> PredictiveAssessmentError {
@@ -217,7 +213,7 @@ pub fn predictor_law_declaration(
             (version, ProviderSource::Native { mechanism_version: version })
         }
         LawSource::Provider { identity, .. } => (
-            identity.digest(),
+            provider_identity_digest(identity),
             ProviderSource::Executed {
                 declaration: part("provider_declaration", |w| {
                     w.text(&identity.provider_id)

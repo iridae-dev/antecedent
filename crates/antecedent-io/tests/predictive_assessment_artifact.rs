@@ -11,7 +11,7 @@ use antecedent_io::predictive_assessment_artifact::{
 use antecedent_validate::predictive_assessment::{
     DependenceDeclaration, FitDeclaration, ForecastLaw, Horizon, LawSource, ObservationKey,
     Outcome, OverlapStatus, PredictiveAssessmentSpec, PredictiveTarget, PredictorLaws,
-    ProviderIdentity, ProviderTrustLabel, RealizedObservations, ScoreKind, ValidationDesign,
+    ProviderObjectIdentity, ProviderTrustLabel, RealizedObservations, ScoreKind, ValidationDesign,
 };
 
 type Error = PredictiveAssessmentArtifactError;
@@ -261,7 +261,7 @@ fn the_declared_fit_overlap_and_a_provider_source_survive_the_round_trip() {
     let mut base = spec(n);
     base.predictors[0].fit = FitDeclaration::FittedOn((8..30).map(key).collect());
     base.predictors[1].source = LawSource::Provider {
-        identity: ProviderIdentity {
+        identity: ProviderObjectIdentity {
             provider_id: "svc".into(),
             object_id: "law".into(),
             version_id: "3".into(),
@@ -723,6 +723,24 @@ fn a_sealed_scope_round_trips_and_names_the_laws_and_targets_assessed() {
     assert_eq!(scope.predictors()[0].scores, vec![ScoreKind::Log, ScoreKind::Crps]);
     // Re-encoding the consumed artifact reproduces the bytes.
     assert_eq!(consumed.to_bytes("predictive-assessment-test").unwrap(), bytes);
+}
+
+#[test]
+fn a_newly_produced_assessment_always_exports_its_scope() {
+    for cases in [20, 30] {
+        let (artifact, bytes) = sealed(&spec(cases));
+        assert!(artifact.scope().is_some(), "a sealed assessment holds its scope");
+        assert!(artifact.meta().scope.is_some(), "the sealed metadata names its scope");
+        let (meta, _, _) = decode_parts_for_test(&bytes).unwrap();
+        let stored = meta.scope.expect("an exported assessment carries a scope record");
+        assert_eq!(Some(stored.digest), artifact.scope().map(|scope| scope.digest()));
+        // Consuming and re-exporting never drops it.
+        let consumed =
+            PredictiveAssessmentArtifact::from_bytes(&bytes, Some(artifact.identity()), &ctx())
+                .unwrap();
+        let again = consumed.to_bytes("predictive-assessment-test").unwrap();
+        assert!(decode_parts_for_test(&again).unwrap().0.scope.is_some());
+    }
 }
 
 #[test]

@@ -78,9 +78,7 @@ pub use antecedent_io::callback_result_artifact::{
     CallbackOutcome, CallbackResultArtifact, CallbackResultArtifactError, CallbackResultMeta,
     CallbackResultRecord, MAX_CALLBACK_RESULT_ARTIFACT_BYTES, output_values_digest,
 };
-use antecedent_validate::predictive_assessment::{
-    ForecastLaw, LawSource, ProviderIdentity, ProviderTrustLabel,
-};
+use antecedent_validate::predictive_assessment::{ForecastLaw, LawSource, ProviderTrustLabel};
 
 use crate::analysis::supplied_identity::Declaration;
 use crate::analysis::supplied_terminal::{FamilyPublication, enter_family};
@@ -1394,7 +1392,7 @@ pub fn predictive_law_source(
         _ => ProviderTrustLabel::ExternallyAttested,
     };
     Ok(LawSource::Provider {
-        identity: ProviderIdentity {
+        identity: ProviderObjectIdentity {
             provider_id: declaration.identity.provider_id.clone(),
             object_id: declaration.identity.object_id.clone(),
             version_id: declaration.identity.version_id.clone(),

@@ -61,6 +61,38 @@ pub struct PredictiveScope {
     pub evidence: Vec<SemanticDigest>,
 }
 
+impl PredictiveScope {
+    /// The scope of a quantity already named by declared-law coordinates: its population,
+    /// regime and units are taken as they are; the horizon and the functional of the quantity
+    /// are fixed by the call that declares the law, not by the scope.
+    #[must_use]
+    pub fn from_coordinates(
+        coordinates: &QuantityCoordinates,
+        mechanism_version: SemanticDigest,
+        evidence: Vec<SemanticDigest>,
+    ) -> Self {
+        Self {
+            population: coordinates.population,
+            regime: coordinates.regime,
+            units: coordinates.units,
+            mechanism_version,
+            evidence,
+        }
+    }
+
+    /// The declared-law coordinates of the quantity this scope names, at the horizon and
+    /// functional the call fixes.
+    fn quantity(&self, horizon: SemanticDigest, functional: SemanticDigest) -> QuantityCoordinates {
+        QuantityCoordinates {
+            population: self.population,
+            regime: self.regime,
+            horizon,
+            functional,
+            units: self.units,
+        }
+    }
+}
+
 /// What the forward pass behind a predictive law met in the data.
 #[derive(Clone, Debug, Default, PartialEq)]
 struct PassSummary {
@@ -667,13 +699,10 @@ fn declare(
     clock.word(horizon as u64);
     let mut functional = CanonicalWriter::new(TAG_FUNCTIONAL);
     functional.bytes(functionals.identity().as_bytes()).bytes(loading.identity().as_bytes());
-    let quantity = QuantityCoordinates {
-        population: scope.population,
-        regime: scope.regime,
-        horizon: SemanticDigest::from_bytes(clock.finish()),
-        functional: SemanticDigest::from_bytes(functional.finish()),
-        units: scope.units,
-    };
+    let quantity = scope.quantity(
+        SemanticDigest::from_bytes(clock.finish()),
+        SemanticDigest::from_bytes(functional.finish()),
+    );
     let reading =
         if scope.regime.is_observed() { Reading::Observational } else { Reading::Interventional };
     LawDeclaration::new(LawParts {
