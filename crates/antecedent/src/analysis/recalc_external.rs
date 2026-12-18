@@ -242,13 +242,14 @@ pub struct ExternalCallbackSession {
     previous: StageIdentities,
     live: Option<LiveOutput>,
     portable: Option<Arc<ExternalCallbackArtifact>>,
-    attempts: BTreeSet<StageIdentity>,
+    /// Every provider attempt of the session, repeats included, by exact request digest.
+    attempts: BTreeMap<StageIdentity, u64>,
     idempotency_bindings: BTreeMap<StageIdentity, StageIdentity>,
     epoch: u64,
     attempt_limit: usize,
     metadata_limits: ExternalMetadataLimits,
 }
-/// Distinct side-effecting attempts a session admits unless its owner declares another limit
+/// Side-effecting attempts a session admits, every repeat of a request counted, unless its owner declares another limit
 /// with [`ExternalCallbackSession::with_attempt_limit`]. It is a retry policy on how many
 /// external effects one session may cause, not a bound on the size of a problem.
 pub const DEFAULT_ATTEMPT_LIMIT: usize = 256;
@@ -739,16 +740,17 @@ impl ExternalCallbackSession {
             previous: StageIdentities::new(),
             live: None,
             portable: None,
-            attempts: BTreeSet::new(),
+            attempts: BTreeMap::new(),
             idempotency_bindings: BTreeMap::new(),
             epoch: 0,
             attempt_limit: DEFAULT_ATTEMPT_LIMIT,
             metadata_limits: ExternalMetadataLimits::default(),
         }
     }
-    /// The same session admitting up to `limit` distinct side-effecting attempts. The ledger
-    /// of attempted side effects is retained for the life of the session, so the limit is the
-    /// owner's bound on how many external effects one session may cause.
+    /// The same session admitting up to `limit` side-effecting attempts, a repeat of one
+    /// request counting as an attempt each time. The ledger of attempted side effects is
+    /// retained for the life of the session, so the limit is the owner's bound on how many
+    /// external effects one session may cause.
     #[must_use]
     pub const fn with_attempt_limit(mut self, limit: usize) -> Self {
         self.attempt_limit = limit;
@@ -836,7 +838,10 @@ impl ExternalCallbackSession {
         RecalcPlan::plan(&previous, &requested, &capabilities)
     }
     pub(crate) fn absorb_attempts(&mut self, other: &Self) {
-        self.attempts.extend(other.attempts.iter().copied());
+        for (digest, count) in &other.attempts {
+            let kept = self.attempts.entry(*digest).or_insert(0);
+            *kept = (*kept).max(*count);
+        }
         self.idempotency_bindings
             .extend(other.idempotency_bindings.iter().map(|(key, request)| (*key, *request)));
         self.epoch = self.epoch.max(other.epoch);
@@ -919,11 +924,6 @@ impl ExternalCallbackSession {
                 antecedent_core::reason_details::recalc::CANCELLED,
             ));
         }
-        if provider.as_ref().is_some_and(|provider| provider.descriptor() != &request.descriptor) {
-            return Err(ExternalCallbackError::Request(
-                antecedent_core::reason_details::external_recalc::PROVIDER_MISMATCH,
-            ));
-        }
         let (previous, requested, capabilities) = self.plan_inputs(request, provider.is_some());
         let plan = RecalcPlan::plan(&previous, &requested, &capabilities);
         if !plan.is_executable() {
@@ -933,6 +933,15 @@ impl ExternalCallbackSession {
         let changed = matches!(plan.status(stage), Some(StageStatus::Recomputed { .. }));
         let mut recorder = ReceiptRecorder::charged_to(ctx);
         if !changed {
+            // A stored outcome is bound to the provider it was recorded under: a supplied
+            // provider is read once (cancellation was checked above) and must be that one.
+            if let Some(provider) = provider.as_deref()
+                && provider.descriptor() != &request.descriptor
+            {
+                return Err(ExternalCallbackError::Request(
+                    antecedent_core::reason_details::external_recalc::PROVIDER_MISMATCH,
+                ));
+            }
             let claim = Arc::clone(
                 &self
                     .live
@@ -997,11 +1006,6 @@ impl ExternalCallbackSession {
                 antecedent_core::reason_details::recalc::BRANCH_RESOURCE_LIMIT,
             ));
         }
-        if provider.descriptor() != &request.descriptor {
-            return Err(ExternalCallbackError::Request(
-                antecedent_core::reason_details::external_recalc::PROVIDER_MISMATCH,
-            ));
-        }
         let digest = request.digest();
         let key_binding = request.idempotency_key.as_ref().map(|key| {
             StageIdentity::of(
@@ -1018,24 +1022,31 @@ impl ExternalCallbackSession {
                 antecedent_core::reason_details::external_recalc::IDEMPOTENCY_CONFLICT,
             ));
         }
-        if request.descriptor.policy == CallbackPolicy::SideEffecting
-            && self.attempts.contains(&digest)
-            && request.idempotency_key.is_none()
-        {
+        let side_effecting = request.descriptor.policy == CallbackPolicy::SideEffecting;
+        let prior = self.attempts.get(&digest).copied().unwrap_or(0);
+        if side_effecting && prior > 0 && request.idempotency_key.is_none() {
             return Err(ExternalCallbackError::Request(
                 antecedent_core::reason_details::external_recalc::RETRY_UNSAFE,
             ));
         }
-        if request.descriptor.policy == CallbackPolicy::SideEffecting
-            && self.attempts.len() >= self.attempt_limit
-            && !self.attempts.contains(&digest)
-        {
+        // Every attempt counts, a repeat of one request included: the bound is on how many
+        // external effects the session may cause, not on how many distinct requests it saw.
+        let total = self.attempts.values().fold(0_u64, |n, count| n.saturating_add(*count));
+        if side_effecting && total >= u64::try_from(self.attempt_limit).unwrap_or(u64::MAX) {
             return Err(ExternalCallbackError::Request(
                 antecedent_core::reason_details::external_recalc::ATTEMPT_LIMIT,
             ));
         }
-        if request.descriptor.policy == CallbackPolicy::SideEffecting {
-            self.attempts.insert(digest);
+        // The provider's own descriptor is code the caller supplied: it is read once, here,
+        // after every refusal that needs no provider, and the copy is what is compared.
+        let supplied = provider.descriptor().clone();
+        if supplied != request.descriptor {
+            return Err(ExternalCallbackError::Request(
+                antecedent_core::reason_details::external_recalc::PROVIDER_MISMATCH,
+            ));
+        }
+        if side_effecting {
+            self.attempts.insert(digest, prior.saturating_add(1));
             if let Some(key) = key_binding {
                 self.idempotency_bindings.insert(key, digest);
             }

@@ -696,6 +696,55 @@ def test_provider_objects_need_an_identity():
         )
 
 
+class _ReadsCounted:
+    """A provider whose ``identity`` is a property: reading it is provider code that runs."""
+
+    def __init__(self):
+        self.reads = 0
+        self.invokes = 0
+
+    @property
+    def identity(self):
+        self.reads += 1
+        return identity()
+
+    def invoke(self, query, ctx):
+        self.invokes += 1
+        return pc.Output.mean(MU)
+
+
+def test_refused_calls_never_read_the_provider_identity_property():
+    request = pc.Request(pc.Query.mean())
+    provider = _ReadsCounted()
+    session = pc.CallbackSession()
+    with pytest.raises(pc.CallbackRefusal):
+        require_success(
+            session.execute(
+                provider, mean_only(), request, policy=pc.ExecutionPolicy(phase="verification")
+            )
+        )
+    with pytest.raises(pc.CallbackRefusal):
+        require_success(
+            session.execute(
+                provider, mean_only(), request, policy=pc.ExecutionPolicy(max_invocations=0)
+            )
+        )
+    with pytest.raises(pc.CallbackRefusal):
+        require_success(
+            session.execute(
+                provider,
+                mean_only(replay=pc.Replay.side_effecting()),
+                request,
+                policy=pc.ExecutionPolicy(allow_side_effects=False),
+            )
+        )
+    assert provider.reads == 0
+    assert provider.invokes == 0
+    require_success(session.execute(provider, mean_only(), request))
+    assert provider.reads == 1
+    assert provider.invokes == 1
+
+
 # -- predictive law source and forecast law -----------------------------------------------------
 
 

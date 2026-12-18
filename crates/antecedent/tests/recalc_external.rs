@@ -405,3 +405,102 @@ fn fa7_callback_coordinates_and_parameter_pairs() {
         }
     }
 }
+
+/// Counts how often the session reads the provider's descriptor, which is caller-supplied code.
+struct DescriptorReads {
+    inner: Provider,
+    reads: std::cell::Cell<u64>,
+}
+impl ExternalMeanProvider for DescriptorReads {
+    fn descriptor(&self) -> &ProviderDescriptor {
+        self.reads.set(self.reads.get() + 1);
+        self.inner.descriptor()
+    }
+    fn invoke(
+        &mut self,
+        request: &ExternalCallbackRequest,
+        ctx: &CallbackContext,
+    ) -> Result<antecedent_contract::ExternalResponse, CallbackFailure> {
+        self.inner.invoke(request, ctx)
+    }
+}
+
+fn idempotent_effects() -> ExternalCallbackRequest {
+    let mut effects = request(0, CallbackPolicy::SideEffecting);
+    effects.descriptor.idempotency_supported = true;
+    effects.idempotency_key = Some("operation-one".into());
+    effects
+}
+
+#[test]
+fn repeating_one_idempotent_request_counts_against_the_attempt_limit() {
+    let effects = idempotent_effects();
+    let mut provider = Provider::new(&effects);
+    provider.fail = true;
+    let mut session = ExternalCallbackSession::new().with_attempt_limit(2);
+    for _ in 0..2 {
+        let failure = session
+            .execute(&effects, Some(&mut provider), &ExecutionContext::for_tests(1))
+            .err()
+            .unwrap();
+        assert!(matches!(failure, ExternalCallbackError::Attempt { .. }), "{failure:?}");
+    }
+    assert_eq!(provider.calls, 2);
+    let refused = session.execute(&effects, Some(&mut provider), &ExecutionContext::for_tests(1));
+    assert!(matches!(
+        refused,
+        Err(ExternalCallbackError::Request(
+            antecedent_core::reason_details::external_recalc::ATTEMPT_LIMIT
+        ))
+    ));
+    assert_eq!(provider.calls, 2, "a repeat past the limit never reaches the provider");
+}
+
+#[test]
+fn a_repeat_after_success_returns_the_recorded_outcome_without_the_provider() {
+    let effects = idempotent_effects();
+    let mut provider = Provider::new(&effects);
+    let mut session = ExternalCallbackSession::new().with_attempt_limit(1);
+    let first = execute(&mut session, &effects, &mut provider);
+    let again =
+        session.execute(&effects, Some(&mut provider), &ExecutionContext::for_tests(1)).unwrap();
+    assert_eq!(provider.calls, 1);
+    assert_eq!(first.claim.values().unwrap(), again.claim.values().unwrap());
+}
+
+#[test]
+fn a_refused_execution_never_runs_the_providers_descriptor() {
+    let effects = idempotent_effects();
+    let mut provider =
+        DescriptorReads { inner: Provider::new(&effects), reads: std::cell::Cell::new(0) };
+    let cancelled = ExecutionContext::for_tests(1);
+    cancelled.cancellation.cancel();
+    let mut session = ExternalCallbackSession::new();
+    assert!(session.execute(&effects, Some(&mut provider), &cancelled).is_err());
+    assert_eq!(provider.reads.get(), 0);
+    let mut exhausted = ExternalCallbackSession::new().with_attempt_limit(0);
+    assert!(
+        exhausted.execute(&effects, Some(&mut provider), &ExecutionContext::for_tests(1)).is_err()
+    );
+    assert_eq!(provider.reads.get(), 0);
+    session.execute(&effects, Some(&mut provider), &ExecutionContext::for_tests(1)).unwrap();
+    assert_eq!(provider.reads.get(), 1);
+}
+
+#[test]
+fn a_stored_outcome_is_not_returned_for_a_different_provider() {
+    let request = request(0, CallbackPolicy::Deterministic);
+    let mut provider = Provider::new(&request);
+    let mut session = ExternalCallbackSession::new();
+    execute(&mut session, &request, &mut provider);
+    let mut other = Provider::new(&request);
+    other.descriptor.identity.version_id = "v2".into();
+    let refused = session.execute(&request, Some(&mut other), &ExecutionContext::for_tests(1));
+    assert!(matches!(
+        refused,
+        Err(ExternalCallbackError::Request(
+            antecedent_core::reason_details::external_recalc::PROVIDER_MISMATCH
+        ))
+    ));
+    assert_eq!(other.calls, 0);
+}
