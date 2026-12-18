@@ -133,38 +133,6 @@ refusal = { path = "crates/antecedent-design/src/study_candidate.rs", pattern = 
 scope_fixture = { path = "crates/antecedent-contract/tests/evidence_obligation.rs", pattern = '\bscientific_obligation_screen_refuses_missing_or_incompatible_measurement_semantics\b' }
 
 [[bound]]
-record = "planning.identification_repair"
-key = "max_operations"
-implementation = [{ path = "crates/antecedent-design/src/repair.rs", constant = "REPAIR_MAX_OPERATIONS" }]
-guard = { path = "crates/antecedent-design/src/repair_artifact.rs", pattern = 'stored\.operations > limits\.search\.operations' }
-refusal = { path = "crates/antecedent-design/src/repair_artifact.rs", pattern = 'stored\.operations > limits\.search\.operations[\s\S]{0,400}?RepairArtifactError::bounds' }
-scope_fixture = { path = "crates/antecedent-design/tests/repair_facade.rs", pattern = '\bbounds_and_cancellation_are_refusals_or_reports_not_verdicts\b' }
-
-[[bound]]
-record = "planning.z_transport_evidence_planning"
-key = "max_operations"
-implementation = [{ path = "crates/antecedent-design/src/repair.rs", constant = "REPAIR_MAX_OPERATIONS" }]
-guard = { path = "crates/antecedent-design/src/repair_artifact.rs", pattern = 'stored\.operations > limits\.search\.operations' }
-refusal = { path = "crates/antecedent-design/src/repair_artifact.rs", pattern = 'stored\.operations > limits\.search\.operations[\s\S]{0,400}?RepairArtifactError::bounds' }
-scope_fixture = { path = "crates/antecedent-design/tests/repair_facade.rs", pattern = '\bbounds_and_cancellation_are_refusals_or_reports_not_verdicts\b' }
-
-[[bound]]
-record = "planning.identification_repair"
-key = "max_memory_bytes"
-implementation = [{ path = "crates/antecedent-design/src/repair.rs", constant = "REPAIR_MAX_MEMORY_BYTES" }]
-guard = { path = "crates/antecedent-design/src/repair_artifact.rs", pattern = 'stored\.memory_limit_bytes > memory_cap' }
-refusal = { path = "crates/antecedent-design/src/repair_artifact.rs", pattern = 'stored\.memory_limit_bytes > memory_cap[\s\S]{0,400}?RepairArtifactError::bounds' }
-scope_fixture = { path = "crates/antecedent-design/tests/repair_facade.rs", pattern = '\bbounds_and_cancellation_are_refusals_or_reports_not_verdicts\b' }
-
-[[bound]]
-record = "planning.z_transport_evidence_planning"
-key = "max_memory_bytes"
-implementation = [{ path = "crates/antecedent-design/src/repair.rs", constant = "REPAIR_MAX_MEMORY_BYTES" }]
-guard = { path = "crates/antecedent-design/src/repair_artifact.rs", pattern = 'stored\.memory_limit_bytes > memory_cap' }
-refusal = { path = "crates/antecedent-design/src/repair_artifact.rs", pattern = 'stored\.memory_limit_bytes > memory_cap[\s\S]{0,400}?RepairArtifactError::bounds' }
-scope_fixture = { path = "crates/antecedent-design/tests/repair_facade.rs", pattern = '\bbounds_and_cancellation_are_refusals_or_reports_not_verdicts\b' }
-
-[[bound]]
 record = "design_based.vector_treatment_fit"
 key = "max_treatments"
 implementation = [{ path = "crates/antecedent-estimate/src/vector_treatment.rs", constant = "VECTOR_TREATMENT_MAX_TREATMENTS" }]
@@ -584,15 +552,6 @@ refusal = { path = "python/src/recalc_bounds.rs", pattern = "if\\ let\\ Some\\(l
 scope_fixture = { path = "crates/antecedent/tests/recalc_temporal.rs", pattern = "\\btemporal_history_resource_window_and_support_refusals_preserve_previous_fit\\b" }
 
 [[bound]]
-record = "composition.native_authority"
-key = "max_coordinates"
-implementation = [{ path = "crates/antecedent-io-core/src/distribution_artifact.rs", constant = "MAX_DISTRIBUTION_COORDINATES" }]
-guard = { path = "crates/antecedent-io-core/src/distribution_artifact.rs", pattern = 'self\.quantities\.len\(\) > max_coordinates' }
-refusal = { path = "crates/antecedent-io-core/src/distribution_artifact.rs", pattern = 'self\.quantities\.len\(\) > max_coordinates \{\s*return Err\(IoError::TooLarge\)' }
-scope_fixture = { path = "python/tests/test_composition.py", pattern = "\\btest_composition_boundary_caller_native_constructor_refuses_before_coercion\\b" }
-
-
-[[bound]]
 record = "propagation_chain.rollout_state_consumption"
 key = "max_artifact_bytes"
 implementation = [{ path = "crates/antecedent-design/src/rollout_artifact.rs", constant = "MAX_ROLLOUT_BYTES" }]
@@ -615,15 +574,6 @@ implementation = [{ path = "crates/antecedent/src/analysis/recalc_external.rs", 
 guard = { path = "crates/antecedent/src/analysis/recalc_external.rs", pattern = "self\\.attempts\\.len\\(\\) >= self\\.attempt_limit" }
 refusal = { path = "crates/antecedent/src/analysis/recalc_external.rs", pattern = "self\\.attempts\\.len\\(\\) >= self\\.attempt_limit[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
 scope_fixture = { path = "crates/antecedent/tests/recalc_external.rs", pattern = "\\bpure_invalid_planning_and_cooperative_budget_and_cancel_refusals\\b" }
-
-[[bound]]
-record = "recalculation.external_callback"
-key = "max_artifact_bytes"
-implementation = [{ path = "crates/antecedent-io-core/src/external_callback_artifact.rs", constant = "MAX_CALLBACK_ARTIFACT_BYTES" }]
-guard = { path = "crates/antecedent-io-core/src/external_callback_artifact.rs", pattern = 'bytes\.len\(\) > max_bytes' }
-refusal = { path = "crates/antecedent-io-core/src/external_callback_artifact.rs", pattern = 'bytes\.len\(\) > max_bytes \{\s*return Err\(' }
-scope_fixture = { path = "crates/antecedent/tests/recalc_external.rs", pattern = "\\bpure_invalid_planning_and_cooperative_budget_and_cancel_refusals\\b" }
-
 
 [[bound]]
 record = "temporal.effect_constancy_consumers"
@@ -696,30 +646,6 @@ implementation = [{ path = "crates/antecedent-design/src/source_evidence.rs", co
 guard = { path = "crates/antecedent-design/src/source_evidence.rs", pattern = "Self::from_result_bounded\\(bytes,\\ MAX_SOURCE_EVIDENCE_BYTES\\)" }
 refusal = { path = "crates/antecedent-design/src/source_evidence.rs", pattern = "Self::from_result_bounded\\(bytes,\\ MAX_SOURCE_EVIDENCE_BYTES\\)[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
 scope_fixture = { path = "crates/antecedent/tests/source_evidence.rs", pattern = "\\bbounded_evidence_refuses_oversized_logical_sections_before_decompression\\b" }
-
-[[bound]]
-record = "composition.source_projection"
-key = "max_artifact_bytes"
-implementation = [{ path = "crates/antecedent-design/src/source_projection_artifact.rs", constant = "MAX_SOURCE_PROJECTION_BYTES" }]
-guard = { path = "crates/antecedent-design/src/source_projection_artifact.rs", pattern = "if\\ bytes\\.len\\(\\)\\ >\\ MAX_SOURCE_PROJECTION_BYTES\\ \\{" }
-refusal = { path = "crates/antecedent-design/src/source_projection_artifact.rs", pattern = "if\\ bytes\\.len\\(\\)\\ >\\ MAX_SOURCE_PROJECTION_BYTES\\ \\{[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
-scope_fixture = { path = "python/tests/test_source_projection.py", pattern = "\\btest_source_projection_bounds_refuse_before_copy_or_actual_source_execution\\b" }
-
-[[bound]]
-record = "composition.source_lineage"
-key = "max_functional_artifact_bytes"
-implementation = [{ path = "crates/antecedent-design/src/functional_source.rs", constant = "MAX_BYTES" }]
-guard = { path = "crates/antecedent-design/src/functional_source.rs", pattern = "if\\ self\\.source\\.draws\\(\\)\\.len\\(\\)\\.checked_mul\\(8\\)\\.is_none_or\\(\\|size\\|\\ size\\ >\\ MAX_BYTES\\)\\ \\{" }
-refusal = { path = "crates/antecedent-design/src/functional_source.rs", pattern = "if\\ self\\.source\\.draws\\(\\)\\.len\\(\\)\\.checked_mul\\(8\\)\\.is_none_or\\(\\|size\\|\\ size\\ >\\ MAX_BYTES\\)\\ \\{[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
-scope_fixture = { path = "python/tests/test_composition_source_lineage.py", pattern = "\\btest_law_functional_changed_complete_request_identity_and_invalid_artifact_refuse\\b" }
-
-[[bound]]
-record = "sensitivity.source_lineage"
-key = "max_artifact_bytes"
-implementation = [{ path = "crates/antecedent/src/analysis/sensitivity_source.rs", constant = "MAX_BYTES" }]
-guard = { path = "crates/antecedent/src/analysis/sensitivity_source.rs", pattern = "if source\\.len\\(\\) > limits\\.max_bytes \\{" }
-refusal = { path = "crates/antecedent/src/analysis/sensitivity_source.rs", pattern = "if source\\.len\\(\\) > limits\\.max_bytes \\{\\s*return Err\\(sensitivity_invalid\\(\\s*antecedent_core::reason_details::sensitivity_source::LIMITS_EXCEEDED" }
-scope_fixture = { path = "crates/antecedent/tests/joint_sensitivity_lifecycle.rs", pattern = "\\bsource_backed_sensitivity_byte_bound_refuses_one_past_and_admits_the_bound\\b" }
 
 [[bound]]
 record = "planning.conditional_study_ranking"
@@ -1323,20 +1249,3 @@ implementation = [{ path = "crates/antecedent-design/src/intervention_schedule_d
 guard = { path = "crates/antecedent-design/src/intervention_schedule_decision/artifact.rs", pattern = 'decode_sectioned_io_versioned\(kind, max, SECTION,' }
 refusal = { path = "crates/antecedent-io-core/src/artifact_codec.rs", pattern = 'if bytes\.len\(\) > max_bytes \{\s*return Err\(CodecError::FileTooLarge\);' }
 scope_fixture = { path = "crates/antecedent/tests/integrated_schedule_decision.rs", pattern = 'fn schedule_evidence_and_terminal_readers_enforce_the_inner_artifact_limit\(' }
-
-[[bound]]
-record = "design_based.patient_surrogate_identification"
-key = "max_patients"
-implementation = [{ path = "crates/antecedent-io-core/src/patient_surrogate.rs", constant = "MAX_PATIENTS" }]
-guard = { path = "crates/antecedent-io-core/src/patient_surrogate.rs", pattern = 'patients\.len\(\) > MAX_PATIENTS' }
-refusal = { path = "crates/antecedent-io-core/src/patient_surrogate.rs", pattern = 'patients\.len\(\) > MAX_PATIENTS =>\s*\{\s*return Err\(PatientSurrogateError::Resource\)' }
-scope_fixture = { path = "python/tests/test_patient_surrogate.py", pattern = 'def test_patient_surrogate_compiler_admits_the_declared_patient_limit\(' }
-
-[[bound]]
-record = "design_based.patient_surrogate_identification"
-key = "max_artifact_bytes"
-implementation = [{ path = "crates/antecedent-io-core/src/patient_surrogate.rs", constant = "MAX_BYTES" }]
-guard = { path = "crates/antecedent-io-core/src/patient_surrogate.rs", pattern = 'decode_sectioned_io_versioned\(\s*PATIENT_SURROGATE_ARTIFACT_KIND,\s*MAX_BYTES,' }
-refusal = { path = "crates/antecedent-io-core/src/artifact_codec.rs", pattern = 'if bytes\.len\(\) > max_bytes \{\s*return Err\(CodecError::FileTooLarge\);' }
-scope_fixture = { path = "python/tests/test_patient_surrogate.py", pattern = 'def test_patient_surrogate_reader_checks_bytes_before_decoding\(' }
-

@@ -13,8 +13,6 @@ use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
 const MAGIC: &[u8] = b"ANTE-LAW-FUNCTIONAL-1\0";
-/// Largest complete law-functional envelope.
-pub const MAX_BYTES: usize = 16 * 1024 * 1024;
 fn functional_invalid(detail: &str) -> IoError {
     IoError::Refused { code: reason_code!("invalid_argument"), message: detail.into() }
 }
@@ -195,11 +193,6 @@ impl LawFunctionalArtifact {
     /// # Errors
     /// Original encoding failure or oversized envelope.
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
-        if self.source.draws().len().checked_mul(8).is_none_or(|size| size > MAX_BYTES) {
-            return Err(functional_invalid(
-                antecedent_core::reason_details::functional_source::LIMITS_EXCEEDED,
-            ));
-        }
         let mut bytes = MAGIC.to_vec();
         bytes.extend(to_cbor(&Wire {
             source: self.source.to_bytes("functional-original-law")?,
@@ -224,11 +217,6 @@ impl LawFunctionalArtifact {
                     )
                 })?,
         })?);
-        if bytes.len() > MAX_BYTES {
-            return Err(functional_invalid(
-                antecedent_core::reason_details::functional_source::LIMITS_EXCEEDED,
-            ));
-        }
         Ok(bytes)
     }
     /// Independently consume full original law and recompute the entire functional result.
@@ -253,7 +241,7 @@ impl LawFunctionalArtifact {
     /// # Errors
     /// Any original refusal or changed complete request identity.
     pub fn consume_expected(bytes: &[u8], expected: Option<&str>) -> Result<Self, IoError> {
-        if bytes.len() > MAX_BYTES {
+        if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling_ambient() {
             return Err(functional_invalid(
                 antecedent_core::reason_details::functional_source::LIMITS_EXCEEDED,
             ));

@@ -1886,7 +1886,7 @@ pub mod sequential_evaluation_artifact {
 /// Source-backed projections for a portable composed workflow.
 pub mod source_projection_artifact {
     pub use antecedent_design::source_projection_artifact::{
-        MAX_SOURCE_PROJECTION_BYTES, ProjectionSource, SourceProjection, SourceProjectionArtifact,
+        ProjectionSource, SourceProjection, SourceProjectionArtifact,
     };
 }
 /// Identification flags of a graph posterior, derived rather than declared.
