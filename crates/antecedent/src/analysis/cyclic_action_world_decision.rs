@@ -494,7 +494,7 @@ impl CompiledCyclicActionDecision {
                 crate::analysis::cyclic::ARTIFACT_CEILING_MESSAGE,
             ));
         }
-        Ok(bytes)
+        Ok(super::family_container::seal_io(FEATURE, &bytes)?)
     }
 }
 
@@ -508,6 +508,8 @@ pub fn consume_cyclic_action_world_decision(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<CyclicActionDecisionResult, CyclicActionDecisionError> {
+    let family = super::family_container::unseal_io(bytes, FEATURE)?;
+    let bytes = family.as_slice();
     if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(CyclicActionDecisionError::Invalid(
             crate::analysis::cyclic::ARTIFACT_CEILING_MESSAGE,

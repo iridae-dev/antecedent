@@ -1057,6 +1057,7 @@ struct JointComponentPosteriorWire {
     posterior_artifact: Vec<u8>,
 }
 
+const BOUNDED_COMPONENT_FEATURE: &str = "bounded_joint_component_posterior_decision_v1";
 const JOINT_COMPONENT_POSTERIOR_FEATURE: &str = "joint_component_posterior_decision_v1";
 
 /// Compile checked connected components, one common raw evidence schedule,
@@ -1334,7 +1335,7 @@ impl CompiledJointComponentPosteriorDecision {
                 crate::analysis::cyclic::ARTIFACT_CEILING_MESSAGE,
             ));
         }
-        Ok(bytes)
+        Ok(super::family_container::seal_io(JOINT_COMPONENT_POSTERIOR_FEATURE, &bytes)?)
     }
 }
 
@@ -1348,6 +1349,8 @@ pub fn consume_joint_component_posterior_decision(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<JointComponentPosteriorDecisionResult, JointComponentPosteriorError> {
+    let family = super::family_container::unseal_io(bytes, JOINT_COMPONENT_POSTERIOR_FEATURE)?;
+    let bytes = family.as_slice();
     if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(JointComponentPosteriorError::Invalid(
             crate::analysis::cyclic::ARTIFACT_CEILING_MESSAGE,
@@ -1867,7 +1870,7 @@ impl CompiledJointVectorComponentPosteriorDecision {
                 crate::analysis::cyclic::ARTIFACT_CEILING_MESSAGE,
             ));
         }
-        Ok(bytes)
+        Ok(super::family_container::seal_io(JOINT_VECTOR_COMPONENT_POSTERIOR_FEATURE, &bytes)?)
     }
 }
 
@@ -1881,6 +1884,9 @@ pub fn consume_joint_vector_component_posterior_decision(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<JointComponentPosteriorDecisionResult, JointComponentPosteriorError> {
+    let family =
+        super::family_container::unseal_io(bytes, JOINT_VECTOR_COMPONENT_POSTERIOR_FEATURE)?;
+    let bytes = family.as_slice();
     if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(JointComponentPosteriorError::Invalid(
             crate::analysis::cyclic::ARTIFACT_CEILING_MESSAGE,
@@ -2251,7 +2257,7 @@ impl CompiledBoundedComponentPosteriorDecision {
         let chain = self.chain(&live.inner, ctx)?;
         let bytes = antecedent_io::to_cbor(&BoundedComponentPosteriorWire {
             version: 1,
-            feature: "bounded_joint_component_posterior_decision_v1".into(),
+            feature: BOUNDED_COMPONENT_FEATURE.into(),
             program_identity: *self.lowered.identity().as_bytes(),
             inner_identity: *self.inner.lowered.identity().as_bytes(),
             inner_artifact: self.inner.export(&live.inner, ctx)?,
@@ -2272,7 +2278,7 @@ impl CompiledBoundedComponentPosteriorDecision {
                 crate::analysis::cyclic::ARTIFACT_CEILING_MESSAGE,
             ));
         }
-        Ok(bytes)
+        Ok(super::family_container::seal_io(BOUNDED_COMPONENT_FEATURE, &bytes)?)
     }
 }
 
@@ -2286,6 +2292,8 @@ pub fn consume_bounded_component_posterior_decision(
     expected: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<BoundedComponentPosteriorDecisionResult, JointComponentPosteriorError> {
+    let family = super::family_container::unseal_io(bytes, BOUNDED_COMPONENT_FEATURE)?;
+    let bytes = family.as_slice();
     if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(JointComponentPosteriorError::Invalid(
             crate::analysis::cyclic::ARTIFACT_CEILING_MESSAGE,
@@ -2293,7 +2301,7 @@ pub fn consume_bounded_component_posterior_decision(
     }
     let wire: BoundedComponentPosteriorWire = antecedent_io::from_cbor(bytes)?;
     if wire.version != 1
-        || wire.feature != "bounded_joint_component_posterior_decision_v1"
+        || wire.feature != BOUNDED_COMPONENT_FEATURE
         || wire.program_identity != *expected.as_bytes()
     {
         return Err(JointComponentPosteriorError::Invalid(
@@ -2305,8 +2313,11 @@ pub fn consume_bounded_component_posterior_decision(
         SemanticDigest::from_bytes(wire.inner_identity),
         ctx,
     )?;
-    let inner_wire: JointVectorComponentPosteriorWire =
-        antecedent_io::from_cbor(&wire.inner_artifact)?;
+    let inner_family = super::family_container::unseal_io(
+        &wire.inner_artifact,
+        JOINT_VECTOR_COMPONENT_POSTERIOR_FEATURE,
+    )?;
+    let inner_wire: JointVectorComponentPosteriorWire = antecedent_io::from_cbor(&inner_family)?;
     let inner_contract =
         antecedent_design::decision_artifact::DecisionContractArtifact::from_bytes(
             &inner_wire.contract_artifact,
@@ -2445,6 +2456,14 @@ impl CompiledBoundedComponentPosteriorDecision {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn family_of(container: &[u8], feature: &str) -> Vec<u8> {
+        crate::analysis::family_container::unseal_io(container, feature).unwrap()
+    }
+
+    fn sealed_as(feature: &str, family: &[u8]) -> Vec<u8> {
+        crate::analysis::family_container::seal_io(feature, family).unwrap()
+    }
     use crate::analysis::supplied_terminal::family_unit;
     use crate::planner::lowered::ProgramCell;
     use crate::support::units_generated as units;
@@ -2660,7 +2679,9 @@ mod tests {
         assert_eq!(replay.child.decision.decision, result.child.decision.decision);
         assert_eq!(replay.lowered_program_identity, plan.lowered().identity());
         assert_eq!(plan.plan_view().route().as_str(), "JointComponentPosteriorDecision");
-        let mut reordered: JointComponentPosteriorWire = antecedent_io::from_cbor(&bytes).unwrap();
+        let mut reordered: JointComponentPosteriorWire =
+            antecedent_io::from_cbor(&family_of(&bytes, JOINT_COMPONENT_POSTERIOR_FEATURE))
+                .unwrap();
         reordered.components.components.reverse();
         let changed_plan = compile_joint_component_posterior_decision(
             reordered.components.to_request().unwrap(),
@@ -2679,12 +2700,17 @@ mod tests {
         // taken over the canonical wire. Under the released encoding (component_wire.v1) this
         // reordering split the identity; that split was the defect, not the meaning.
         assert_eq!(changed_plan.lowered().identity(), plan.lowered().identity());
-        let changed = antecedent_io::to_cbor(&reordered).unwrap();
+        let changed = sealed_as(
+            JOINT_COMPONENT_POSTERIOR_FEATURE,
+            &antecedent_io::to_cbor(&reordered).unwrap(),
+        );
         consume_joint_component_posterior_decision(&changed, plan.lowered().identity(), &ctx)
             .expect("a reordered declaration replays as the same program");
         // A handoff exported under the released identity encoding (declared component order, no
         // ledger presence word) still verifies: the consumer recompiles under that encoding.
-        let original: JointComponentPosteriorWire = antecedent_io::from_cbor(&bytes).unwrap();
+        let original: JointComponentPosteriorWire =
+            antecedent_io::from_cbor(&family_of(&bytes, JOINT_COMPONENT_POSTERIOR_FEATURE))
+                .unwrap();
         let released = compile_joint_component_posterior_decision_encoded(
             original.components.to_request().unwrap(),
             original.schedule.clone(),
@@ -2704,9 +2730,12 @@ mod tests {
         )
         .expect("a released handoff still verifies");
         assert_eq!(replayed.lowered_program_identity, released.lowered().identity());
-        let mut wire: JointComponentPosteriorWire = antecedent_io::from_cbor(&bytes).unwrap();
+        let mut wire: JointComponentPosteriorWire =
+            antecedent_io::from_cbor(&family_of(&bytes, JOINT_COMPONENT_POSTERIOR_FEATURE))
+                .unwrap();
         wire.outputs[0].quantity.variable_id = "different-port".into();
-        let changed = antecedent_io::to_cbor(&wire).unwrap();
+        let changed =
+            sealed_as(JOINT_COMPONENT_POSTERIOR_FEATURE, &antecedent_io::to_cbor(&wire).unwrap());
         assert!(
             consume_joint_component_posterior_decision(&changed, plan.lowered().identity(), &ctx,)
                 .is_err()
@@ -3036,10 +3065,16 @@ mod tests {
             )
             .is_err()
         );
-        let mut wire: JointVectorComponentPosteriorWire =
-            antecedent_io::from_cbor(&artifact).unwrap();
+        let mut wire: JointVectorComponentPosteriorWire = antecedent_io::from_cbor(&family_of(
+            &artifact,
+            JOINT_VECTOR_COMPONENT_POSTERIOR_FEATURE,
+        ))
+        .unwrap();
         wire.components.connections[0].consumer_output = "missing".into();
-        let changed = antecedent_io::to_cbor(&wire).unwrap();
+        let changed = sealed_as(
+            JOINT_VECTOR_COMPONENT_POSTERIOR_FEATURE,
+            &antecedent_io::to_cbor(&wire).unwrap(),
+        );
         assert!(
             consume_joint_vector_component_posterior_decision(
                 &changed,
@@ -3316,9 +3351,10 @@ mod tests {
         )
         .unwrap();
         assert_eq!(result.decision.decision, replay.decision.decision);
-        let mut wire: BoundedComponentPosteriorWire = antecedent_io::from_cbor(&artifact).unwrap();
+        let mut wire: BoundedComponentPosteriorWire =
+            antecedent_io::from_cbor(&family_of(&artifact, BOUNDED_COMPONENT_FEATURE)).unwrap();
         wire.quantities[0].transform_id = "identity".into();
-        let changed = antecedent_io::to_cbor(&wire).unwrap();
+        let changed = sealed_as(BOUNDED_COMPONENT_FEATURE, &antecedent_io::to_cbor(&wire).unwrap());
         assert!(
             consume_bounded_component_posterior_decision(
                 &changed,
