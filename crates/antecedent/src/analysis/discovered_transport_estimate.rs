@@ -79,11 +79,8 @@ use super::{
     TransportGridResult, TransportGridState,
 };
 
-/// Most cells the joint domain of the measured variables may have. The empirical joint the
-/// formula reads is a dense table over the product of the domains, so this product, not the
-/// level count of any one variable, is what is held in memory: one variable may take any
-/// number of levels so long as the joint stays within this many cells (`2^25`).
-pub const MAX_JOINT_CELLS: u64 = 1 << 25;
+/// Bytes one cell of the dense empirical joint holds.
+const JOINT_CELL_BYTES: u64 = 8;
 
 const ESTIMATE_FORMAT: &str = "antecedent.discovered_transport_estimate.v1";
 const IDENTITY_TAG: &str = "antecedent.discovered_transport.estimate.v1";
@@ -571,11 +568,19 @@ fn domain_cardinalities(
         )]
         let levels = max as u32 + 1;
         joint_cells = joint_cells.saturating_mul(u64::from(levels.max(2)));
-        if joint_cells > MAX_JOINT_CELLS {
+        // The empirical joint is a dense table over the product of the domains, so the
+        // composition work limit (one operation per cell) and the memory limit bound the
+        // product, not the level count of any one variable.
+        let work_limit = antecedent_core::numerical_admission::composition_work_limit();
+        let needed = joint_cells.saturating_mul(JOINT_CELL_BYTES);
+        let memory = antecedent_core::numerical_admission::memory_limit_bytes();
+        if joint_cells > work_limit || memory.is_some_and(|limit| needed > limit) {
             return Err(invalid_evidence(format!(
-                "the joint domain of the measured variables exceeds {MAX_JOINT_CELLS} cells at \
-                 variable v{} ({levels} levels); the empirical joint is a dense table over the \
-                 product of the domains",
+                "the joint domain of the measured variables needs {joint_cells} cells ({needed} \
+                 bytes) at variable v{} ({levels} levels), above the composition work limit \
+                 {work_limit} or the memory limit {memory:?}; the empirical joint is a dense \
+                 table over the product of the domains; next attempt: measure fewer variables or \
+                 coarser levels, or raise the composition work limit or the memory limit",
                 variable.raw()
             )));
         }

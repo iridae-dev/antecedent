@@ -20586,7 +20586,7 @@ compatibility = "Additive. The discovery-side refusal of a selection diagram ove
 search = false
 prerequisite_records = ["discovery.selective_reuse"]
 prerequisite_reason = "Consumes the discovered class of a selective discovery run; that record's guarantee refuses a transport of the discovered structure as a point or interval."
-bounds = { cancellation = true, max_joint_cells = 33554432 }
+bounds = { cancellation = true}
 refusals = [
   { detail = "discovered_transport.search_incomplete", remedy = "Complete the search or declare the graph." },
   { detail = "discovered_transport.orientation_conflict", remedy = "Resolve the conflict or declare the graph." },
@@ -20626,7 +20626,7 @@ compatibility = "Additive. The discovery-side refusal of a selection diagram ove
 search = false
 prerequisite_records = ["discovery.selective_reuse"]
 prerequisite_reason = "Consumes the discovered class of a selective discovery run; that record's guarantee refuses a transport of the discovered structure as a point or interval."
-bounds = { cancellation = true, max_joint_cells = 33554432 }
+bounds = { cancellation = true}
 refusals = [
   { detail = "discovered_transport.search_incomplete", remedy = "Complete the search or declare the graph." },
   { detail = "discovered_transport.orientation_conflict", remedy = "Resolve the conflict or declare the graph." },
@@ -20666,7 +20666,7 @@ compatibility = "Additive. The discovery-side refusal of a selection diagram ove
 search = false
 prerequisite_records = ["discovery.selective_reuse"]
 prerequisite_reason = "Consumes the discovered class of a selective discovery run; that record's guarantee refuses a transport of the discovered structure as a point or interval."
-bounds = { cancellation = true, max_joint_cells = 33554432 }
+bounds = { cancellation = true}
 refusals = [
   { detail = "discovered_transport.search_incomplete", remedy = "Complete the search or declare the graph." },
   { detail = "discovered_transport.orientation_conflict", remedy = "Resolve the conflict or declare the graph." },
