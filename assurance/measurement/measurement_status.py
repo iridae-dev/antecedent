@@ -1362,6 +1362,20 @@ def ledger_group_problems(rows: list[dict], table: list[dict], root: Path = ROOT
     return problems
 
 
+def coordinate_group_problems(coordinates, groups: list[tuple[str, str]]) -> list[str]:
+    """Not-measured coordinates with no candidate gate group, or a graph posterior coordinate
+    offered a candidate that does not measure a graph posterior."""
+    problems = []
+    for key in coordinates:
+        candidates = candidate_groups(key, groups)
+        name = " / ".join(key)
+        if not candidates:
+            problems.append(f"{name}: no candidate group")
+        elif key[2] == "graph_posterior" and not all("graph_posterior" in c for c in candidates):
+            problems.append(f"{name}: candidate groups that are not graph_posterior: {candidates}")
+    return problems
+
+
 def shape_problems(root: Path = ROOT) -> list[str]:
     """Malformed records of `assurance/measurement/records.toml`; the only thing this script can fail on."""
     import collect_coverage_records as collector
@@ -1399,7 +1413,8 @@ def cmd_check(args: argparse.Namespace) -> int:
     status = 0
     group_table = parse_toml(read_text(ROOT / "assurance/measurement/measurement_groups.toml")).get("group", [])
     problems = shape_problems() + interval_route_problems() + ledger_group_problems(
-        ledger_rows(), group_table)
+        ledger_rows(), group_table) + coordinate_group_problems(
+        not_measured_coordinates(), measurement_groups())
     if problems:
         print("coverage record shape violations:")
         for problem in problems:

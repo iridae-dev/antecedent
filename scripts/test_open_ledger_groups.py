@@ -78,6 +78,23 @@ class LedgerGroupProblemTests(unittest.TestCase):
         self.assertIn("no test one_test", self.problems(["suite: one"], "fn other() {}")[0])
 
 
+class CoordinateGroupProblemTests(unittest.TestCase):
+    GROUPS = [
+        ("grid", "mediation_effect_pag_given_bayesian_coverage"),
+        ("grid", "mediation_effect_pag_graph_posterior_bayesian_coverage"),
+    ]
+
+    def test_a_coordinate_needs_a_candidate_and_a_posterior_one_only_posterior_candidates(self):
+        posterior = ("MediationEffect", "Pag", "graph_posterior", "Bayesian")
+        self.assertEqual(status.coordinate_group_problems([posterior], self.GROUPS), [])
+        other = ("MediationEffect", "Pag", "fixed", "Bayesian")
+        self.assertEqual(status.coordinate_group_problems([other], self.GROUPS), [])
+        missing = ("OtherEffect", "Pag", "fixed", "Bayesian")
+        self.assertEqual(len(status.coordinate_group_problems([missing], self.GROUPS)), 1)
+        with patch.object(status, "candidate_groups", return_value=["grid: given"]):
+            self.assertEqual(len(status.coordinate_group_problems([posterior], self.GROUPS)), 1)
+
+
 class CandidateGroupTests(unittest.TestCase):
     GROUPS = [
         ("grid", "mediation_effect_pag_given_bayesian_coverage"),
@@ -113,22 +130,6 @@ class OwedSelectionTests(unittest.TestCase):
             selection = groups.select_owed(candidates)
         self.assertEqual([g.index for g in selection.groups], [1])
         self.assertEqual(selection.reasons[1], "1 open ledger row(s) with no record")
-
-
-class ShippedLedgerTests(unittest.TestCase):
-    """The open ledgers of this tree: every row is wired to groups the owed run can execute."""
-
-    @classmethod
-    def setUpClass(cls):
-        cls.rows = status.ledger_rows(REPO_ROOT)
-
-    def test_the_posterior_coordinates_the_readiness_report_lists_have_a_graph_posterior_group(self):
-        groups_ = status.measurement_groups()
-        for key in status.not_measured_coordinates():
-            candidates = status.candidate_groups(key, groups_)
-            self.assertTrue(candidates, f"{' / '.join(key)}: no candidate group")
-            if key[2] == "graph_posterior":
-                self.assertTrue(all("graph_posterior" in c for c in candidates), candidates)
 
 
 if __name__ == "__main__":
