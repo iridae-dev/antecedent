@@ -36658,6 +36658,13 @@ path = "python/tests/test_root_preparation.py"
 gates = ["inventory"]
 
 [[test]]
+id = "root-family-preparation-python"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_root_family_preparation.py"
+gates = ["inventory"]
+
+[[test]]
 id = "validation-buffers-python"
 crate = "python"
 cargo_target = "script"
