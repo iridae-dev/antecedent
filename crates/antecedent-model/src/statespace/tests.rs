@@ -1054,13 +1054,17 @@ fn a_nowcast_window_past_the_last_observation_has_the_predictive_law_of_its_sum(
 
 fn scope(seed: u8) -> PredictiveScope {
     let d = |b: u8| SemanticDigest::from_bytes([b; 32]);
-    PredictiveScope {
-        population: d(seed),
-        regime: antecedent_stats::result_law::Regime::observed().labelled(d(2)),
-        units: d(3),
-        mechanism_version: d(5),
-        evidence: vec![d(6)],
-    }
+    PredictiveScope::from_coordinates(
+        &antecedent_stats::result_law::QuantityCoordinates {
+            population: d(seed),
+            regime: antecedent_stats::result_law::Regime::observed().labelled(d(2)),
+            horizon: d(0),
+            functional: d(0),
+            units: d(3),
+        },
+        d(5),
+        vec![d(6)],
+    )
 }
 
 #[test]

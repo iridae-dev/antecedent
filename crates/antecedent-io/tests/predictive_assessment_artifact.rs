@@ -11,7 +11,8 @@ use antecedent_io::predictive_assessment_artifact::{
 use antecedent_validate::predictive_assessment::{
     DependenceDeclaration, FitDeclaration, ForecastLaw, Horizon, LawSource, ObservationKey,
     Outcome, OverlapStatus, PredictiveAssessmentSpec, PredictiveTarget, PredictorLaws,
-    ProviderObjectIdentity, ProviderTrustLabel, RealizedObservations, ScoreKind, ValidationDesign,
+    ProviderObjectIdentity, ProviderTrustLabel, RealizedObservations, ScopedAssessment, ScoreKind,
+    ValidationDesign,
 };
 
 type Error = PredictiveAssessmentArtifactError;
@@ -733,7 +734,7 @@ fn a_newly_produced_assessment_always_exports_its_scope() {
         assert!(artifact.meta().scope.is_some(), "the sealed metadata names its scope");
         let (meta, _, _) = decode_parts_for_test(&bytes).unwrap();
         let stored = meta.scope.expect("an exported assessment carries a scope record");
-        assert_eq!(Some(stored.digest), artifact.scope().map(|scope| scope.digest()));
+        assert_eq!(Some(stored.digest), artifact.scope().map(ScopedAssessment::digest));
         // Consuming and re-exporting never drops it.
         let consumed =
             PredictiveAssessmentArtifact::from_bytes(&bytes, Some(artifact.identity()), &ctx())

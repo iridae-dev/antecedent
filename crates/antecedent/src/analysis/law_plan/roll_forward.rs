@@ -11,7 +11,7 @@ use antecedent_model::statespace::{
 };
 use antecedent_stats::result_law::{
     ColumnCoordinate, Coordinates, DeclaredLaw, GaussianLaw, LawDeclaration, ObligationRef,
-    Reading, Regime, ResultLaw, StateIndexedLaw, TableOperation,
+    QuantityCoordinates, Reading, Regime, ResultLaw, StateIndexedLaw, TableOperation,
 };
 use serde::{Deserialize, Serialize};
 
@@ -157,13 +157,11 @@ impl RollForwardDeclaration {
             &obs,
             &loading,
             &output,
-            &PredictiveScope {
-                population: quantity.population,
-                regime,
-                units: quantity.units,
-                mechanism_version: model.identity(),
-                evidence: initial.evidence().identities().to_vec(),
-            },
+            &PredictiveScope::from_coordinates(
+                &QuantityCoordinates { regime, ..*quantity },
+                model.identity(),
+                initial.evidence().identities().to_vec(),
+            ),
             // Only the terminal law is published by a rollout.
             &FilterOptions::default().with_moments(false),
             ctx,

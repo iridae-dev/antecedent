@@ -48,17 +48,17 @@ const TAG_LAYOUT: &str = "antecedent.model.statespace.predictive.layout.v1";
 #[derive(Clone, Debug, PartialEq)]
 pub struct PredictiveScope {
     /// Identity of the population the quantity is about.
-    pub population: SemanticDigest,
+    population: SemanticDigest,
     /// The regime the quantity is evaluated in: the observed regime when no intervention is
     /// applied, and a regime with the intervention's schedule otherwise. The law's reading
     /// follows: observational for the observed regime, interventional for a scheduled one.
-    pub regime: Regime,
+    regime: Regime,
     /// Identity of the units the functionals are measured in.
-    pub units: SemanticDigest,
+    units: SemanticDigest,
     /// Identity of the version of this mechanism (the native provider of the law).
-    pub mechanism_version: SemanticDigest,
+    mechanism_version: SemanticDigest,
     /// Identities of the evidence records the law is assessed with.
-    pub evidence: Vec<SemanticDigest>,
+    evidence: Vec<SemanticDigest>,
 }
 
 impl PredictiveScope {
@@ -78,6 +78,17 @@ impl PredictiveScope {
             mechanism_version,
             evidence,
         }
+    }
+
+    /// Writes the scope into a canonical identity: the population, the regime, the units, the
+    /// mechanism version and the evidence set, in that order.
+    pub fn write_identity(&self, writer: &mut CanonicalWriter) {
+        writer
+            .bytes(self.population.as_bytes())
+            .bytes(self.regime.identity().as_bytes())
+            .bytes(self.units.as_bytes())
+            .bytes(self.mechanism_version.as_bytes())
+            .digest_set(self.evidence.iter().map(|digest| *digest.as_bytes()).collect());
     }
 
     /// The declared-law coordinates of the quantity this scope names, at the horizon and

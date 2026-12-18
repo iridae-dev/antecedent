@@ -16,7 +16,7 @@ use antecedent_model::reconcile::{ErrorCovariance, ErrorSample, ReconcileError, 
 use antecedent_model::statespace::{
     LatentLoading, ObservationDesign, Observations, PredictiveScope, StateSpaceModel,
 };
-use antecedent_stats::result_law::Regime;
+use antecedent_stats::result_law::{QuantityCoordinates, Regime};
 
 use super::declaration::{
     ErrorCovarianceDeclaration, NowcastDeclaration, NowcastScope, NowcastTarget, ObservedSeries,
@@ -428,13 +428,20 @@ fn build_scope(scope: &NowcastScope) -> Result<PredictiveScope, NowcastRefusal> 
         ))
         .labelled(label)
     };
-    Ok(PredictiveScope {
+    // The horizon and the functional are fixed by the call that declares the law.
+    let unfixed = SemanticDigest::from_bytes([0; 32]);
+    let coordinates = QuantityCoordinates {
         population: label_digest(TAG_SCOPE, &format!("population:{}", scope.population)),
         regime,
+        horizon: unfixed,
+        functional: unfixed,
         units: label_digest(TAG_SCOPE, &format!("units:{}", scope.units)),
-        mechanism_version: SemanticDigest::from_bytes(CanonicalWriter::new(TAG_MECHANISM).finish()),
+    };
+    Ok(PredictiveScope::from_coordinates(
+        &coordinates,
+        SemanticDigest::from_bytes(CanonicalWriter::new(TAG_MECHANISM).finish()),
         evidence,
-    })
+    ))
 }
 
 pub(super) fn covariance_digest(covariance: &ErrorCovarianceDeclaration) -> [u8; 32] {
@@ -586,13 +593,7 @@ fn plan_identity(compiled: &CompiledNowcast) -> SemanticDigest {
     let latent_names: Vec<&str> =
         declaration.latent.iter().map(|series| series.name.as_str()).collect();
     writer.texts(&latent_names).word(declaration.clock as u64).presence(declaration.smooth);
-    let scope = &compiled.scope;
-    writer
-        .bytes(scope.population.as_bytes())
-        .bytes(scope.regime.identity().as_bytes())
-        .bytes(scope.units.as_bytes())
-        .bytes(scope.mechanism_version.as_bytes())
-        .digest_set(scope.evidence.iter().map(|digest| *digest.as_bytes()).collect());
+    compiled.scope.write_identity(&mut writer);
     match (&compiled.reconciliation, &declaration.reconciliation) {
         (Some(plan), Some(declared)) => {
             writer

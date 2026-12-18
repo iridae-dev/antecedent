@@ -720,10 +720,10 @@ impl Measurement {
 
 impl fmt::Display for Measurement {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        if let [entry] = self.entries.as_slice() {
-            if self.composed.is_none() {
-                return entry.records.write_to(f, "");
-            }
+        if let [entry] = self.entries.as_slice()
+            && self.composed.is_none()
+        {
+            return entry.records.write_to(f, "");
         }
         write!(
             f,
