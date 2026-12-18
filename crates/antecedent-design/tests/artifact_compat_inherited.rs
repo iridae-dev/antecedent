@@ -16,7 +16,7 @@
 //! | `design_ranking_v1` | inspectable only | the wire layout and version are unchanged and
 //! |   | | the body decodes; the signal and request fingerprints are derived differently, so
 //! |   | | the consumer's recomputation refuses it |
-//! | `composition_bundle_v1` | requires regeneration | node identities and edge digests are
+//! | `composition_bundle_v1` | retired | the container kind is refused with the conversion named; node identities and edge digests are
 //! |   | | derived from embedded artifacts whose identities moved; no node verifies |
 //!
 //! Regeneration of each is a re-declaration and re-export from the retained inputs: the
@@ -232,12 +232,11 @@ fn an_inherited_composition_bundle_never_verifies() {
         OLD_BUNDLE_IDENTITY,
         &SuppliedSources::default(),
     );
-    // The edge digests of the inherited bundle were derived from embedded artifacts whose
-    // identities moved, so the consumer refuses at the edge-digest stage, before any node
-    // could verify.
+    // The inherited bundle is in the retired container: it is refused with the conversion
+    // named, before any node or edge digest is read.
     let error = outcome.expect_err("an inherited bundle never consumes");
-    assert_eq!(
-        error.stage(),
-        Some(antecedent_design::composition_bundle::BundleStage::EdgeDigestMismatch)
+    assert!(
+        format!("{error:?}").contains("composition_bundle.retired_format"),
+        "the retired format names its reason: {error:?}"
     );
 }

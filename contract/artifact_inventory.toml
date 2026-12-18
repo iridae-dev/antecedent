@@ -53,7 +53,7 @@ producers = [
 consumers = [
     "crates/antecedent-design/src/composition_bundle.rs",
 ]
-python_consumer = "python/antecedent/composition_bundle.py::consume_bundle"
+python_consumer = "python/antecedent/compiled_study.py::refuse_retired_bundle"
 
 [[artifact]]
 kind = "counterfactual_transport_result"
