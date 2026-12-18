@@ -3,7 +3,6 @@
 
 from __future__ import annotations
 
-import re
 import sys
 import unittest
 from pathlib import Path
@@ -15,7 +14,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _paths  # noqa: F401
 import measurement_groups as groups  # noqa: E402
 import measurement_status as status  # noqa: E402
-from _repo import REPO_ROOT, load_toml  # noqa: E402
 
 
 def record(test: str) -> dict:
