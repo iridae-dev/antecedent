@@ -212,7 +212,12 @@ Keep one worktree and one target directory per loop. A second worktree, a differ
 needs with `cargo clean -p <crate>` (one crate and its outputs) and by removing old
 `target/test-performance/` runs, instead of deleting the target directory. After changing
 Rust, rebuild the extension with `bash scripts/test.sh python-extension` before
-`python-test`. Incremental compilation stays off (`CARGO_INCREMENTAL=0`) in every lane.
+`python-test`. The orchestration crates (the facade, its artifact I/O, design, contract and the binding)
+compile incrementally in every local lane, the numerical crates do not: an edit to the facade
+recompiles what it changed, and the code the tests run is optimized as before. An explicit
+`CARGO_INCREMENTAL` overrides both; CI sets it to `0`, and a run with `CI` set and no
+`CARGO_INCREMENTAL` turns it off too. Incremental state lives in `target/debug/incremental/`;
+Cargo keeps one session per crate, and `cargo clean -p <crate>` drops a crate's.
 
 Support generation keeps the bytes and modification times of outputs it would
 not change. Regenerating an identical support matrix therefore does not rewrite

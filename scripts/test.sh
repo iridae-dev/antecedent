@@ -155,7 +155,12 @@ fi
 # engineering extension): a different opt-level or feature set forks the artifacts.
 export CARGO_PROFILE_TEST_OPT_LEVEL="${CARGO_PROFILE_TEST_OPT_LEVEL:-1}"
 export CARGO_PROFILE_TEST_DEBUG="${CARGO_PROFILE_TEST_DEBUG:-0}"
-export CARGO_INCREMENTAL="${CARGO_INCREMENTAL:-0}"
+# Incremental compilation is a per-package profile setting below (the orchestration crates
+# only). An explicit CARGO_INCREMENTAL overrides every profile; CI sets 0 for sccache, which
+# cannot cache incremental units, and so does a run under CI that sets none.
+if [[ -z "${CARGO_INCREMENTAL+set}" && -n "${CI:-}" ]]; then
+  export CARGO_INCREMENTAL=0
+fi
 if [[ "${ANTECEDENT_TEST_RECEIPT_ACTIVE:-0}" != 1 ]]; then
   exec python3 "$ROOT/scripts/test_run_receipt.py" -- bash "$ROOT/scripts/test.sh" ${original_args[@]+"${original_args[@]}"}
 fi
@@ -212,11 +217,14 @@ orchestration_packages=(antecedent antecedent-io antecedent-io-core antecedent-d
 # Registry dependencies compile at the lane's opt-level in every local lane, so they build once:
 # `"*"` covers every package that is not a workspace member, and a named override in
 # Cargo.toml (faer, for one) is more specific than `"*"`, so it still wins.
-engineering_config=(--config "profile.test.package.\"*\".opt-level=$CARGO_PROFILE_TEST_OPT_LEVEL")
-extension_config=(--config "profile.dev.package.\"*\".opt-level=$CARGO_PROFILE_TEST_OPT_LEVEL")
+# They are also the crates most edits touch, so they compile incrementally: an edit
+# recompiles what changed. The numerical crates stay whole-crate, so their codegen
+# partitioning, and the speed of the code the tests run, is the full lane's.
+engineering_config=(--config "profile.test.package.\"*\".opt-level=$CARGO_PROFILE_TEST_OPT_LEVEL" --config "profile.test.incremental=false")
+extension_config=(--config "profile.dev.package.\"*\".opt-level=$CARGO_PROFILE_TEST_OPT_LEVEL" --config "profile.dev.incremental=false")
 for package in "${orchestration_packages[@]}"; do
-  engineering_config+=(--config "profile.test.package.$package.opt-level=0")
-  extension_config+=(--config "profile.dev.package.$package.opt-level=0")
+  engineering_config+=(--config "profile.test.package.$package.opt-level=0" --config "profile.test.package.$package.incremental=true")
+  extension_config+=(--config "profile.dev.package.$package.opt-level=0" --config "profile.dev.package.$package.incremental=true")
 done
 # A focused selection of the facade package resolves the workspace feature list, as the full
 # lane does; Cargo unions repeated --features. Sets focused_args.
