@@ -24,7 +24,8 @@ use super::{
     Backing, GaussianModel, LawPlan, LawPlanNodeResult, LawPlanResult, NodeValue, NowcastRefusal,
     Step, TerminalReport, details, invalid, refusal,
 };
-use crate::analysis::supplied_terminal::{FamilyPublication, nested_family};
+use crate::analysis::supplied_terminal::{FamilyPublication, family_unit, nested_family};
+use crate::planner::lowered::ProgramCell;
 
 /// Refuse because the run was cancelled. No claim is made.
 pub(super) fn cancelled(message: impl Into<String>) -> NowcastRefusal {
@@ -210,6 +211,19 @@ pub(super) fn run_operation<O: PlanOperation + ?Sized>(
         }
     }
     operation.compute(&inputs, ctx)
+}
+
+/// The support unit a step's program cell publishes under.
+pub(super) fn unit_of(cell: ProgramCell) -> &'static str {
+    family_unit(cell).as_str()
+}
+
+/// Stamp a terminal report with the unit of the step that produced it. Only a decision's result
+/// carries a measurement; the other reports are bound to their input law alone.
+pub(super) fn stamp_terminal(report: &mut TerminalReport, cell: ProgramCell) {
+    if let TerminalReport::Decision(decision) = report {
+        decision.result.set_measurement_unit(Some(("capability", unit_of(cell))));
+    }
 }
 
 /// Open one nested publication per step, refusing when a step's unit is not supported.

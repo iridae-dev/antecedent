@@ -48,13 +48,13 @@ use self::interval::CompiledModelInterval;
 use self::runner::{
     Inputs, PlanOperation, admit_operation, derive_law, ensure_active, ensure_work,
     finish_publications, node_bytes, open_publications, plan_recalculation, reserve_plan,
-    run_operation, stack_bytes,
+    run_operation, stack_bytes, stamp_terminal, unit_of,
 };
 use super::nowcast::{
     NowcastDeclaration, NowcastRefusal, ReconciliationDeclaration, StructureRow, details,
 };
 use super::supplied_identity::{Declaration, Wire};
-use super::supplied_terminal::{compiled_terminal, family_unit, lower_family_graph};
+use super::supplied_terminal::{compiled_terminal, lower_family_graph};
 use crate::planner::lowered::ProgramCell;
 
 const VERSION: u32 = 5;
@@ -951,12 +951,7 @@ impl TerminalOperation {
                 bounds: operation.execute(law, ctx)?,
             }),
             Self::Decide(operation) => {
-                let (mut result, source_identity, content) =
-                    operation.execute(parents, nodes, ctx)?;
-                result.set_measurement_unit(Some((
-                    "capability",
-                    family_unit(ProgramCell::DeclaredLawDecision).as_str(),
-                )));
+                let (result, source_identity, content) = operation.execute(parents, nodes, ctx)?;
                 TerminalReport::Decision(LawPlanDecision {
                     id,
                     source_identity,
@@ -1060,13 +1055,15 @@ impl CompiledLawPlan {
                 terminal = Some(if let Some(retained) = retained_terminal {
                     retained.clone()
                 } else {
-                    operation.execute(
+                    let mut report = operation.execute(
                         &node.id,
                         self.node_inputs[index],
                         parents,
                         &nodes,
                         &scoped,
-                    )?
+                    )?;
+                    stamp_terminal(&mut report, step.cell());
+                    report
                 });
                 continue;
             }
@@ -1080,7 +1077,7 @@ impl CompiledLawPlan {
                 names: step.names().to_vec(),
                 law,
                 backing,
-                unit: family_unit(step.cell()).as_str(),
+                unit: unit_of(step.cell()),
                 inputs: self.node_inputs[index],
             });
         }
