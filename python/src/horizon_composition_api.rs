@@ -62,10 +62,12 @@ fn compose_horizon_draws(
         if horizons.len() != columns.len() {
             return Err(crate::value_err("give one draw column per horizon"));
         }
-        let columns: Vec<Vec<f64>> = columns
-            .iter()
-            .map(|c| c.owned("draw column").map(|(values, _)| values.to_vec()))
-            .collect::<PyResult<_>>()?;
+        // The context and the lease come first: the copies are quoted from the array shapes
+        // before any is made, and each is made once (no intermediate shared slice).
+        let ctx = py_execution_context(seed, 1);
+        let _lease = crate::ingest::retain_column_copies(&ctx, &columns)?;
+        let columns: Vec<Vec<f64>> =
+            columns.iter().map(|c| c.to_vec("draw column")).collect::<PyResult<_>>()?;
         let center =
             columns.iter().map(|c| c.iter().sum::<f64>() / c.len().max(1) as f64).collect();
         let draws = HorizonDraws { horizons, center, columns, alignment_id, evidence_id };
@@ -74,7 +76,6 @@ fn compose_horizon_draws(
         };
         let composed = match (coefficients, map) {
             (Some(coefficients), None) => {
-                let ctx = py_execution_context(seed, 1);
                 compose_horizons_in(&draws, &coefficients, operation, &ctx).map_err(refusal)?
             }
             (None, Some(map)) => {
@@ -91,7 +92,6 @@ fn compose_horizon_draws(
                         }
                     }
                 };
-                let ctx = py_execution_context(seed, 1);
                 let result = compose_horizons_with(&draws, operation, &call, &ctx);
                 if let Some(error) = failure.into_inner() {
                     return Err(error);

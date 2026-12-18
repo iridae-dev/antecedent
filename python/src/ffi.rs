@@ -7,10 +7,7 @@
 
 #![allow(unsafe_code)]
 
-use antecedent::data::arrow_adapter::ArrowFrameView;
-use antecedent::data::arrow_c::{
-    ArrowCColumn, ArrowCStream, FfiArrowArray, FfiArrowArrayStream, FfiArrowSchema,
-};
+use antecedent::data::arrow_c::{ArrowCColumn, FfiArrowArray, FfiArrowSchema};
 use pyo3::exceptions::PyBufferError;
 use pyo3::prelude::*;
 use pyo3::types::PyCapsule;
@@ -299,12 +296,12 @@ fn take_arrow_c_array(obj: &Bound<'_, PyAny>) -> PyResult<(FfiArrowArray, FfiArr
         return move_array_capsules(tuple);
     }
     if obj.hasattr("__arrow_c_stream__")? || obj.is_instance_of::<PyCapsule>() {
-        let frame = arrow_frame_from_py(obj)?;
-        let chunks = frame.n_chunks();
-        return Err(CausalDataError::new_err(format!(
-            "Arrow stream import kept {chunks} chunk(s) and was not flattened into one array; \
-             use ingest_arrow_frame"
-        )));
+        // A stream is refused on its kind alone. Its exporter is never called and none of its
+        // batches is imported, so a large, slow or endless stream costs nothing here.
+        return Err(CausalDataError::new_err(
+            "an Arrow stream is not flattened into one array column; pass an Arrow array \
+             exporter or a (schema, array) capsule pair per column",
+        ));
     }
     Err(CausalDataError::new_err(
         "expected an Arrow C Data array exporter, a (schema, array) capsule pair, or an Arrow \
@@ -350,31 +347,4 @@ fn move_array_capsules(
         std::ptr::write(array_ptr, FfiArrowArray::empty());
     }
     Ok((array, schema))
-}
-
-/// Import an Arrow C Stream capsule, or an object with `__arrow_c_stream__`,
-/// without concatenating record batches.
-pub(crate) fn arrow_frame_from_py(obj: &Bound<'_, PyAny>) -> PyResult<ArrowFrameView> {
-    let stream = take_arrow_c_stream(obj)?;
-    ArrowFrameView::from_stream(stream).map_err(|err| CausalDataError::new_err(err.to_string()))
-}
-
-fn take_arrow_c_stream(obj: &Bound<'_, PyAny>) -> PyResult<ArrowCStream> {
-    let capsule = if obj.is_instance_of::<PyCapsule>() {
-        obj.clone().cast_into::<PyCapsule>()?
-    } else {
-        obj.call_method0("__arrow_c_stream__")?.cast_into::<PyCapsule>()?
-    };
-    let name = c"arrow_array_stream";
-    let ptr = capsule.pointer_checked(Some(name))?.as_ptr().cast::<FfiArrowArrayStream>();
-    if ptr.is_null() {
-        return Err(CausalDataError::new_err("null Arrow C Stream capsule pointer"));
-    }
-    // SAFETY: the capsule exports a valid stream. We move it out and leave a released
-    // empty stream so the capsule destructor is a no-op.
-    let stream = unsafe { std::ptr::read(ptr) };
-    unsafe {
-        std::ptr::write(ptr, FfiArrowArrayStream::empty());
-    }
-    Ok(unsafe { ArrowCStream::from_ffi(stream) })
 }

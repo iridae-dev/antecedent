@@ -220,6 +220,14 @@ impl<'py> NumericColumn<'py> {
         Err(value_err("a column must be a one-dimensional float, integer or boolean NumPy array"))
     }
 
+    /// Bytes an owned float64 copy of this column takes (read from the array shape, so nothing
+    /// is copied to learn it).
+    pub(crate) fn copy_bytes(&self) -> u64 {
+        u64::try_from(self.len())
+            .unwrap_or(u64::MAX)
+            .saturating_mul(std::mem::size_of::<f64>() as u64)
+    }
+
     /// Rows in the column.
     pub(crate) fn len(&self) -> usize {
         match self {
@@ -337,6 +345,29 @@ impl<'py> NumericColumn<'py> {
             Self::Bool(a) => widen!(a, |v: bool| f64::from(u8::from(v))),
         })
     }
+}
+
+/// Lease from `ctx` the bytes that copying every one of `columns` to float64 will take, before
+/// any copy is made. Each element is charged separately, so many aliases of one large array
+/// are quoted as the many copies they would become.
+///
+/// # Errors
+///
+/// A cancelled run (`CausalCancelledError`) or a copy the context's memory limit cannot fund
+/// (`CausalResourceError`).
+pub(crate) fn retain_column_copies(
+    ctx: &antecedent::execution::ExecutionContext,
+    columns: &[NumericColumn<'_>],
+) -> PyResult<antecedent::execution::Retention> {
+    let bytes = columns.iter().fold(0_u64, |sum, c| sum.saturating_add(c.copy_bytes()));
+    antecedent::execution::retain(ctx, bytes).map_err(|error| match error {
+        antecedent::execution::AdmissionRefusal::Cancelled => {
+            crate::CausalCancelledError::new_err(error.to_string())
+        }
+        antecedent::execution::AdmissionRefusal::Refused(_) => {
+            crate::CausalResourceError::new_err(error.to_string())
+        }
+    })
 }
 
 /// The shared length of `columns`, or the refusal naming the first column that differs.
@@ -598,14 +629,28 @@ pub(crate) fn tabular_from_arrow_c_objs(
     Ok((loaded.data, loaded.bytes_borrowed))
 }
 
-/// Bytes the owned copy of these Arrow exporters retains, quoted from their lengths before
-/// anything is imported or copied: every supported value type is at most eight bytes wide, plus
-/// a validity bitmap. `None` when an exporter reports no length.
-fn arrow_retention_bytes(columns: &[Bound<'_, PyAny>]) -> Option<u64> {
+/// Bytes the owned copy of these imported Arrow columns retains: every supported value type is
+/// at most eight bytes wide, plus a validity bitmap. The row counts are the imported Arrow
+/// structures' own, never a Python `len` the exporter's wrapper reports, and nothing has been
+/// copied when they are read. With `validity` false only the value bytes are counted.
+fn arrow_import_bytes(
+    columns: &[antecedent::data::arrow_c::ArrowCColumn],
+    validity: bool,
+) -> PyResult<u64> {
     columns.iter().try_fold(0_u64, |total, column| {
-        let rows = u64::try_from(column.len().ok()?).ok()?;
-        total.checked_add(rows.checked_mul(8)?.checked_add(rows.div_ceil(8))?)
+        let rows = u64::try_from(column.row_count().map_err(py_err)?).unwrap_or(u64::MAX);
+        let bitmap = if validity { rows.div_ceil(8) } else { 0 };
+        Ok(total.saturating_add(rows.saturating_mul(8).saturating_add(bitmap)))
     })
+}
+
+/// How an Arrow copy is paid for.
+#[derive(Clone, Copy)]
+pub(crate) enum ArrowFunding {
+    /// Lease the bytes from the caller's execution pool.
+    Admit,
+    /// The caller already holds a lease of this many value bytes; the imported columns must fit.
+    Funded(u64),
 }
 
 /// Fund `bytes` of retained table from the caller's execution pool, or refuse.
@@ -639,20 +684,22 @@ pub(crate) fn admit_retention(bytes: u64) -> PyResult<Arc<antecedent::execution:
 pub(crate) fn owned_tabular_from_arrow_c_objs(
     names: Vec<String>,
     columns: Vec<Bound<'_, PyAny>>,
-    admit: bool,
+    funding: ArrowFunding,
 ) -> PyResult<antecedent::prelude::TabularData> {
-    let quoted = if admit { arrow_retention_bytes(&columns) } else { None };
-    let mut lease = quoted.map(admit_retention).transpose()?;
+    // Importing the C structures copies no values; the quote is read from them before the copy.
     let cdi_cols = ffi::arrow_c_columns(names, columns)?;
-    if admit && lease.is_none() {
-        let bytes = cdi_cols.iter().try_fold(0_u64, |total, column| {
-            let rows = u64::try_from(column.row_count().map_err(py_err)?).unwrap_or(u64::MAX);
-            Ok::<_, PyErr>(
-                total.saturating_add(rows.saturating_mul(8).saturating_add(rows.div_ceil(8))),
-            )
-        })?;
-        lease = Some(admit_retention(bytes)?);
-    }
+    let lease = match funding {
+        ArrowFunding::Admit => Some(admit_retention(arrow_import_bytes(&cdi_cols, true)?)?),
+        ArrowFunding::Funded(funded) => {
+            let needed = arrow_import_bytes(&cdi_cols, false)?;
+            if needed > funded {
+                return Err(crate::CausalResourceError::new_err(format!(
+                    "the Arrow columns hold {needed} bytes but only {funded} were funded"
+                )));
+            }
+            None
+        }
+    };
     let data =
         antecedent::data::arrow_c::load_numeric_columns(cdi_cols, true).map_err(py_err)?.data;
     Ok(match lease {
@@ -668,8 +715,8 @@ enum ArrowBuffers {
     Borrow,
     /// Copy them into library-owned storage, funded from the caller's execution pool.
     Own,
-    /// Copy them into library-owned storage the caller has already funded.
-    OwnFunded,
+    /// Copy them into library-owned storage the caller has already funded (this many bytes).
+    OwnFunded(u64),
 }
 
 fn py_columns(
@@ -692,19 +739,23 @@ fn py_columns(
                 let (data, bytes_borrowed) = tabular_from_arrow_c_objs(names, columns)?;
                 Ok((data, Some(bytes_borrowed)))
             }
-            ArrowBuffers::Own => Ok((owned_tabular_from_arrow_c_objs(names, columns, true)?, None)),
-            ArrowBuffers::OwnFunded => {
-                Ok((owned_tabular_from_arrow_c_objs(names, columns, false)?, None))
+            ArrowBuffers::Own => {
+                Ok((owned_tabular_from_arrow_c_objs(names, columns, ArrowFunding::Admit)?, None))
             }
+            ArrowBuffers::OwnFunded(funded) => Ok((
+                owned_tabular_from_arrow_c_objs(names, columns, ArrowFunding::Funded(funded))?,
+                None,
+            )),
         };
     }
     let mut np = Vec::with_capacity(columns.len());
     let mut bytes = 0_u64;
     for c in &columns {
-        np.push(NumericColumn::from_object(c)?);
-        let rows = u64::try_from(c.len()?).unwrap_or(u64::MAX);
-        let column = rows.saturating_mul(8).saturating_add(rows.div_ceil(8));
-        bytes = bytes.saturating_add(column);
+        let column = NumericColumn::from_object(c)?;
+        // Quoted from the array's own shape, never from a Python `__len__`.
+        let rows = u64::try_from(column.len()).unwrap_or(u64::MAX);
+        bytes = bytes.saturating_add(rows.saturating_mul(8).saturating_add(rows.div_ceil(8)));
+        np.push(column);
     }
     // A retained table's owned copy is funded before it is made, and the lease lives with the
     // table. A call-scoped borrow retains nothing; a snapshot funded its own copy.
@@ -741,8 +792,9 @@ pub(crate) fn tabular_from_py_columns(
 pub(crate) fn funded_tabular_from_py_columns(
     names: Vec<String>,
     columns: Vec<Bound<'_, PyAny>>,
+    funded_bytes: u64,
 ) -> PyResult<antecedent::prelude::TabularData> {
-    py_columns(names, columns, ArrowBuffers::OwnFunded).map(|(data, _)| data)
+    py_columns(names, columns, ArrowBuffers::OwnFunded(funded_bytes)).map(|(data, _)| data)
 }
 
 /// Like [`tabular_from_py_columns`], but Arrow float64 buffers are borrowed under the caller's

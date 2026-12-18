@@ -198,7 +198,11 @@ impl TableSnapshot {
                 let (data, borrowed) = crate::borrowing_tabular_from_py_columns(names, columns)?;
                 (data, borrowed, bytes_to_retain.saturating_sub(borrowed.unwrap_or(0)))
             } else {
-                (crate::funded_tabular_from_py_columns(names, columns)?, None, bytes_to_retain)
+                (
+                    crate::funded_tabular_from_py_columns(names, columns, bytes_to_retain)?,
+                    None,
+                    bytes_to_retain,
+                )
             };
             let storage = data.storage();
             let columns = storage
