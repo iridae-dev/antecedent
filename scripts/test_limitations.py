@@ -406,18 +406,6 @@ class LimitationsTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "nonempty items"):
                 scan("fn check() {}")
 
-    def test_all_exclusion_annotations_resolve_to_production(self):
-        base = limits.REPO_ROOT / "assurance/identity"
-        index = limits.sites.Index(limits.REPO_ROOT)
-        decisions = load_toml(base / "site_candidates.toml")
-        for kind in limits.sites.INVENTORIES:
-            data = load_toml(base / f"{kind}_sites.toml")
-            rows = list(limits.review_annotations(kind, data, decisions, index))
-            self.assertEqual(len(rows), len({key for key, _, _ in rows}))
-            for key, reason, token in rows:
-                self.assertTrue(token, key)
-                limits.disposition(key, limits.Obligation("review", reason, token))
-
     def test_operation_scope_requires_direct_evidence_and_a_reason(self):
         import operation_records
 
@@ -765,11 +753,3 @@ class LimitationsTest(unittest.TestCase):
             self.assertRaisesRegex(ValueError, "stale execution"),
         ):
             limits.discover(limits.REPO_ROOT)
-
-    def test_discovery_reports_current_bindings(self):
-        rows = limits.discover(limits.REPO_ROOT)
-        for family in ("identity", "standing", "review", "proof", "operation", "operation_scope", "mutation", "case"):
-            self.assertTrue(any(key.startswith(family + "/") for key in rows), family)
-        for row in rows.values():
-            if isinstance(row.detail, dict) and "property" in row.detail:
-                self.assertIn("concern", row.detail)

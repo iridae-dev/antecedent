@@ -113,9 +113,6 @@ class SiteInventoryTest(unittest.TestCase):
             with self.subTest(inventory.name):
                 self.assertEqual(sites.validate(self.fx_root, inventory, self.load(inventory), self.fx_index), [])
 
-    def test_the_committed_inventories_resolve(self):
-        self.assertEqual(sites.errors(REPO_ROOT), [])
-
     def test_reviews_cannot_assign_their_own_links(self):
         for key in ("status", "checks", "reason"):
             with self.assertRaisesRegex(ValueError, "cannot prescribe"):

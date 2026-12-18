@@ -135,3 +135,13 @@ command = ["python3", "assurance/proofs.py", "check"]
 id = "surface-records"
 section = "records"
 command = ["python3", "scripts/surfaces.py", "check"]
+
+[[check]]
+id = "site-inventories"
+section = "records"
+command = ["python3", "assurance/identity/site_inventory.py", "check"]
+
+[[check]]
+id = "limitation-review"
+section = "records"
+command = ["python3", "assurance/limitations.py"]
