@@ -41,10 +41,9 @@ pub use weighted_gaussian_capacity::{
     quote_borrowed_weighted_capacity, read_spilled_summary, run_weighted_capacity,
 };
 
-/// Default largest decompression buffer an account will reserve.
-///
-/// This is the container's default maximum section size;
-/// [`CapacityAccount::with_decompression_cap`] sets another.
+/// Largest decompression buffer a trusted in-process account may be given explicitly through
+/// [`CapacityAccount::with_decompression_cap`]. An account's default cap is not this value: it
+/// derives from the account's budget, the context ceiling it was built under.
 pub const DECOMPRESSION_CAP: usize = crate::container::MAX_SECTION_BYTES;
 
 const SUMMARY_TAG: &str = "antecedent.capacity_account.summary";
@@ -392,19 +391,22 @@ pub struct CapacityAccount {
 
 impl CapacityAccount {
     /// Empty account. `budget` is the most resident bytes a successful mutation may charge.
+    ///
+    /// The default decompression cap is the budget (the context's memory limit), through
+    /// [`crate::artifact_admission::artifact_byte_ceiling_for`].
     #[must_use]
-    pub const fn new(budget: u64) -> Self {
+    pub fn new(budget: u64) -> Self {
         Self {
             budget,
             retention: OutputRetention::FullReusable,
             entries: BTreeMap::new(),
             next_id: 1,
-            decompression_cap: DECOMPRESSION_CAP,
+            decompression_cap: crate::artifact_admission::artifact_byte_ceiling_for(Some(budget)),
         }
     }
 
     /// The same account accepting decompression reservations of at most `cap` bytes
-    /// instead of [`DECOMPRESSION_CAP`]. The budget still bounds what is resident.
+    /// instead of the budget-derived default. The budget still bounds what is resident.
     #[must_use]
     pub fn with_decompression_cap(self, cap: usize) -> Self {
         Self { decompression_cap: cap, ..self }
@@ -1284,14 +1286,17 @@ mod tests {
     }
 
     #[test]
-    fn decompression_buffer_stays_within_the_existing_cap() {
-        assert_eq!(DECOMPRESSION_CAP, crate::container::MAX_SECTION_BYTES);
-        assert_eq!(DECOMPRESSION_CAP, 512 * 1024 * 1024);
+    fn decompression_buffer_stays_within_the_budget_derived_cap() {
+        assert_eq!(CapacityAccount::new(128).decompression_cap(), 128);
+        assert!(matches!(
+            CapacityAccount::new(128).reserve_decompression(129),
+            Err(CapacityError::DecompressionCap { .. })
+        ));
         let mut account = CapacityAccount::new(128);
         let mut buffer = account.reserve_decompression(64).expect("reserve");
         assert_eq!(buffer.requested(), 64);
         assert!(buffer.capacity() >= 64);
-        assert!(buffer.requested() <= DECOMPRESSION_CAP);
+        assert!(buffer.requested() <= account.decompression_cap());
         assert_eq!(buffer.as_slice().len(), 0);
         assert_eq!(account.resident_bytes().expect("charged"), 64);
         buffer.write(&[0; 64]).expect("fill");

@@ -1823,6 +1823,53 @@ mod tests {
         }
 
         #[test]
+        fn a_streamed_read_takes_its_section_bound_from_the_context_and_never_holds_a_section() {
+            // A pool of 16 MiB bounds the section at 16 MiB on the wire.
+            let pool = AdmissionPool::fixed(1, 16 << 20);
+            let ctx = study(&pool);
+            assert_eq!(StreamWork::new(&ctx).max_section_bytes, 16 << 20);
+            let wide = AdmissionPool::fixed(1, 64 << 20);
+            let wide_ctx = study(&wide);
+            let writer = StreamWork::new(&wide_ctx).with_chunk_bytes(4096);
+            let source = Generated { len: 20 << 20, random: true };
+            let (desc, _) =
+                describe_streaming("s", "t", &source, CompressPolicy::Never, &writer).unwrap();
+            let manifest = manifest_of(vec![desc]);
+            let mut bytes = Vec::new();
+            write_streaming(&mut bytes, &manifest, &[&source], &writer).unwrap();
+            let refused = read_streaming(
+                Cursor::new(&bytes),
+                &StreamWork::new(&ctx).with_chunk_bytes(4096),
+                |_| true,
+                |_, _| Ok(()),
+            )
+            .unwrap_err();
+            assert!(matches!(refused, IoError::TooLarge), "{refused}");
+
+            // A highly compressible section whose logical size exceeds the pool streams
+            // through chunk-sized buffers: no accumulation, so the pool is not the limit.
+            let zeros = Generated { len: 48 << 20, random: false };
+            let (desc, _) =
+                describe_streaming("z", "t", &zeros, CompressPolicy::Always, &writer).unwrap();
+            let manifest = manifest_of(vec![desc]);
+            let mut bytes = Vec::new();
+            write_streaming(&mut bytes, &manifest, &[&zeros], &writer).unwrap();
+            let mut delivered = 0u64;
+            let (_, receipt) = read_streaming(
+                Cursor::new(&bytes),
+                &StreamWork::new(&ctx).with_chunk_bytes(4096),
+                |_| true,
+                |_, chunk| {
+                    delivered += chunk.len() as u64;
+                    Ok(())
+                },
+            )
+            .unwrap();
+            assert_eq!(delivered, 48 << 20);
+            assert!(receipt.leased_bytes < 16 << 20 && receipt.largest_read <= 4096);
+        }
+
+        #[test]
         fn a_short_logical_payload_does_not_invoke_on_chunk() {
             let pool = AdmissionPool::fixed(1, 64 << 20);
             let ctx = study(&pool);

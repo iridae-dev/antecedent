@@ -1013,8 +1013,11 @@ pub fn decode_container(
         return Err(CodecError::FileTooLarge);
     }
     let mut cursor = Cursor::new(bytes);
-    let (manifest, r) =
-        container::read_header_and_manifest(&mut cursor).map_err(CodecError::Decode)?;
+    let (manifest, r) = container::read_header_and_manifest_with(
+        &mut cursor,
+        &container::ContainerLimits::for_declared_size_check(max_bytes),
+    )
+    .map_err(CodecError::Decode)?;
     let mut offsets = Vec::with_capacity(manifest.sections.len());
     scan_sections(r, &manifest, |_, start, len| offsets.push((start, len)))
         .map_err(CodecError::Decode)?;
@@ -1050,7 +1053,10 @@ pub fn decode_container(
     }
     let mut payloads = Vec::with_capacity(section_ids.len());
     for (desc, (start, len)) in manifest.sections.iter().zip(offsets) {
-        payloads.push(decode_indexed_section(bytes, desc, start, len).map_err(CodecError::Decode)?);
+        payloads.push(
+            decode_indexed_section(bytes, desc, start, len, max_bytes)
+                .map_err(CodecError::Decode)?,
+        );
     }
     Ok(payloads)
 }
@@ -1061,10 +1067,11 @@ fn decode_indexed_section(
     desc: &crate::wire::SectionDescriptor,
     start: u64,
     len: u32,
+    max_bytes: usize,
 ) -> Result<Vec<u8>, IoError> {
     let start = usize::try_from(start).map_err(|_| IoError::TooLarge)?;
     let len = usize::try_from(len).map_err(|_| IoError::TooLarge)?;
-    if len > container::MAX_SECTION_BYTES {
+    if len > max_bytes {
         return Err(IoError::TooLarge);
     }
     let wire = bytes.get(start..).and_then(|rest| rest.get(..len)).ok_or_else(|| {
@@ -1078,7 +1085,7 @@ fn decode_indexed_section(
         desc.compression.as_deref(),
         &desc.id,
         desc.uncompressed_size,
-        container::MAX_SECTION_BYTES,
+        max_bytes,
     )
 }
 
