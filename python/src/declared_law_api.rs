@@ -62,6 +62,18 @@ fn declared_law_store(
 
 #[pyfunction]
 fn declared_law_load(bytes: &[u8], identity_json_text: &str) -> Refused<String> {
+    if let Some(refusal) =
+        crate::bridge::oversize_refusal(bytes.len(), "declared_law", "declared_law.input_too_large")
+    {
+        return (None, Some(refusal));
+    }
+    if let Some(refusal) = crate::bridge::oversize_refusal(
+        identity_json_text.len(),
+        "declared_law",
+        "declared_law.input_too_large",
+    ) {
+        return (None, Some(refusal));
+    }
     let identity: DistributionIdentity = match crate::bridge::from_str_bounded(identity_json_text) {
         Ok(identity) => identity,
         Err(error) => return refused(error.to_string()),

@@ -95,6 +95,21 @@ fn refuse_oversize_json(len: usize) -> Result<(), String> {
     }
 }
 
+/// The typed refusal (`execution_resource_limit`) for caller text of `len` bytes that the
+/// active execution context cannot admit, for entries that return a refusal rather than a
+/// `PyErr`. It carries the same message as [`admit_text`].
+pub(crate) fn oversize_refusal(len: usize, stage: &str, detail: &str) -> Option<String> {
+    oversize_json(len).map(|(needed, limit, why)| {
+        compact_refusal_json(
+            antecedent::reason::reason_code!("execution_resource_limit"),
+            stage,
+            detail,
+            &format!("{why}: {needed} bytes needed, ceiling {limit} bytes"),
+            None,
+        )
+    })
+}
+
 /// Admit caller-supplied JSON text before it is parsed. Oversize text is a resource refusal
 /// (`execution_resource_limit`) naming the bytes needed and the ceiling, not a parse error.
 pub(crate) fn admit_text(text: &str) -> PyResult<&str> {

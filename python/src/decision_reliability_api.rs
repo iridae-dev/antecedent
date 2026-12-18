@@ -640,6 +640,13 @@ fn decision_reliability_rank(
 #[doc(hidden)]
 #[pyfunction]
 fn decision_reliability_digests(draws_json: &str) -> Refused<(String, String)> {
+    if let Some(refusal) = crate::bridge::oversize_refusal(
+        draws_json.len(),
+        "decision_reliability",
+        "decision_reliability.input_too_large",
+    ) {
+        return (None, Some(refusal));
+    }
     let draws: DecisionDraws = match parse(draws_json, "draws") {
         Ok(value) => value,
         Err(refusal) => return (None, Some(refusal)),
@@ -654,6 +661,13 @@ fn decision_reliability_digests(draws_json: &str) -> Refused<(String, String)> {
 /// published; the result is its calibration slot.
 #[pyfunction]
 fn decision_reliability_publish(route: &str, coordinate_json: &str) -> Refused<String> {
+    if let Some(refusal) = crate::bridge::oversize_refusal(
+        coordinate_json.len(),
+        "decision_reliability",
+        "decision_reliability.input_too_large",
+    ) {
+        return (None, Some(refusal));
+    }
     let route: PublishedRoute = match serde_json::from_value(Json::String(route.to_owned())) {
         Ok(value) => value,
         Err(error) => return (None, Some(invalid_json(format!("route: {error}")))),
@@ -811,6 +825,13 @@ fn decision_reliability_verify_derived(
 /// Publish a route from a derivation; the result is its calibration slot.
 #[pyfunction]
 fn decision_reliability_publish_derived(route: &str, derived_json: &str) -> Refused<String> {
+    if let Some(refusal) = crate::bridge::oversize_refusal(
+        derived_json.len(),
+        "decision_reliability",
+        "decision_reliability.input_too_large",
+    ) {
+        return (None, Some(refusal));
+    }
     let route: PublishedRoute = match serde_json::from_value(Json::String(route.to_owned())) {
         Ok(value) => value,
         Err(error) => return (None, Some(invalid_json(format!("route: {error}")))),
@@ -965,6 +986,13 @@ fn standing_label(standing: JointLawStanding) -> Json {
 /// Take a producer output to the reliability carrier: its draws, producer and standing.
 #[pyfunction]
 fn decision_reliability_reach_carrier(output_json: &str) -> Refused<String> {
+    if let Some(refusal) = crate::bridge::oversize_refusal(
+        output_json.len(),
+        "decision_reliability",
+        "decision_reliability.input_too_large",
+    ) {
+        return (None, Some(refusal));
+    }
     let carrier = match carrier_from(output_json) {
         Ok(value) => value,
         Err(refusal) => return (None, Some(refusal)),

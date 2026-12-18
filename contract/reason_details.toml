@@ -22189,3 +22189,15 @@ id = "composition_bundle.retired_format"
 family = "composition_bundle"
 codes = ["invalid_argument"]
 meaning = "A saved composition bundle is in the earlier composition_bundle_v1 container, which this release no longer reads; open it with the release that wrote it and write the bundle again, which writes a study container with the same nodes and edges."
+
+[[detail]]
+id = "decision_reliability.input_too_large"
+family = "decision_reliability"
+codes = ["execution_resource_limit"]
+meaning = "Caller-supplied text exceeds the artifact ceiling or the execution memory limit before it is parsed."
+
+[[detail]]
+id = "joint_law_propagation.input_too_large"
+family = "joint_law_propagation"
+codes = ["execution_resource_limit"]
+meaning = "Caller-supplied text exceeds the artifact ceiling or the execution memory limit before it is parsed."

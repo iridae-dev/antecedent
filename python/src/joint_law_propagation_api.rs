@@ -299,6 +299,13 @@ fn joint_law_linear_moments(
     cancel: Option<PyCancellationToken>,
     prepare_only: bool,
 ) -> Refused<JointOutput> {
+    if let Some(refusal) = crate::bridge::oversize_refusal(
+        inputs_json.len(),
+        STAGE,
+        "joint_law_propagation.input_too_large",
+    ) {
+        return (None, Some(refusal));
+    }
     linear_moments_call(
         py,
         RequestedReading::Point,
@@ -330,6 +337,13 @@ fn joint_law_linear_moments_spread(
     cancel: Option<PyCancellationToken>,
     prepare_only: bool,
 ) -> Refused<JointOutput> {
+    if let Some(refusal) = crate::bridge::oversize_refusal(
+        inputs_json.len(),
+        STAGE,
+        "joint_law_propagation.input_too_large",
+    ) {
+        return (None, Some(refusal));
+    }
     linear_moments_call(
         py,
         RequestedReading::Spread,
@@ -435,6 +449,13 @@ fn joint_law_mixture(
     cancel: Option<PyCancellationToken>,
     prepare_only: bool,
 ) -> Refused<JointOutput> {
+    if let Some(refusal) = crate::bridge::oversize_refusal(
+        components_json.len(),
+        STAGE,
+        "joint_law_propagation.input_too_large",
+    ) {
+        return (None, Some(refusal));
+    }
     let rows: Vec<Json> =
         tri!(parse_bounded(components_json).map_err(|e| invalid_json(format!("components: {e}"))));
     let mut components = Vec::with_capacity(rows.len());
@@ -463,6 +484,13 @@ fn joint_law_mixture_undeclared(
     variances: Vec<f64>,
     prepare_only: bool,
 ) -> Refused<JointOutput> {
+    if let Some(refusal) = crate::bridge::oversize_refusal(
+        ids_json.len(),
+        STAGE,
+        "joint_law_propagation.input_too_large",
+    ) {
+        return (None, Some(refusal));
+    }
     let ids: Vec<String> =
         tri!(parse_bounded(ids_json).map_err(|e| invalid_json(format!("ids: {e}"))));
     let declared = PropagationRequest {
@@ -535,6 +563,13 @@ fn joint_law_envelope(
     cancel: Option<PyCancellationToken>,
     prepare_only: bool,
 ) -> Refused<JointOutput> {
+    if let Some(refusal) = crate::bridge::oversize_refusal(
+        query_json.len(),
+        STAGE,
+        "joint_law_propagation.input_too_large",
+    ) {
+        return (None, Some(refusal));
+    }
     let op = tri!(operation(operation_name));
     let q = tri!(query(query_json));
     let x = PropagationDraws::independent_marginal(x_id, x_evidence, x_values);
@@ -757,6 +792,13 @@ fn joint_law_mixture_exceedance(
     cancel: Option<PyCancellationToken>,
     prepare_only: bool,
 ) -> Refused<JointOutput> {
+    if let Some(refusal) = crate::bridge::oversize_refusal(
+        components_json.len(),
+        STAGE,
+        "joint_law_propagation.input_too_large",
+    ) {
+        return (None, Some(refusal));
+    }
     let rows: Vec<Json> =
         tri!(parse_bounded(components_json).map_err(|e| invalid_json(format!("components: {e}"))));
     let mut components = Vec::with_capacity(rows.len());
@@ -851,6 +893,13 @@ fn joint_law_check_composed_interval(
     record_json: Option<&str>,
     cancel: Option<PyCancellationToken>,
 ) -> Refused<String> {
+    if let Some(refusal) = crate::bridge::oversize_refusal(
+        record_json.map_or(0, str::len),
+        STAGE,
+        "joint_law_propagation.input_too_large",
+    ) {
+        return (None, Some(refusal));
+    }
     let ctx = execution_context(0, None, cancel);
     let supplied = match record_json {
         None => None,
@@ -996,6 +1045,20 @@ fn joint_law_check_propagation(
     reading: &str,
     ledger: Option<PyRef<'_, EvidenceLedgerHandle>>,
 ) -> Refused<String> {
+    if let Some(refusal) = crate::bridge::oversize_refusal(
+        inputs_json.len(),
+        STAGE,
+        "joint_law_propagation.input_too_large",
+    ) {
+        return (None, Some(refusal));
+    }
+    if let Some(refusal) = crate::bridge::oversize_refusal(
+        dependence_json.len(),
+        STAGE,
+        "joint_law_propagation.input_too_large",
+    ) {
+        return (None, Some(refusal));
+    }
     let operation = tri!(operation(operation_name));
     let inputs = tri!(checked_inputs(inputs_json));
     let dependence = tri!(checked_dependence(dependence_json));
@@ -1033,6 +1096,13 @@ fn joint_law_check_propagation(
 /// are never paired. Returns the refusal JSON or `None`.
 #[pyfunction]
 fn joint_law_check_rows_pairable(inputs_json: &str) -> Option<String> {
+    if let Some(refusal) = crate::bridge::oversize_refusal(
+        inputs_json.len(),
+        STAGE,
+        "joint_law_propagation.input_too_large",
+    ) {
+        return Some(refusal);
+    }
     let inputs = match checked_inputs(inputs_json) {
         Ok(inputs) => inputs,
         Err(refusal) => return Some(refusal),
