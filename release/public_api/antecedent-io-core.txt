@@ -48,6 +48,7 @@
 #[deprecated(since = "3.1.0")] pub fn antecedent_io_core::graph_networkx::dag_wire_from_networkx_node_link(json: &str) -> core::result::Result<antecedent_io_core::DagWire, antecedent_io_core::IoError>
 #[deprecated(since = "3.2.0")] pub const antecedent_io_core::frozen_scores_artifact::MAX_FROZEN_SCORE_STAGES: usize
 #[deprecated(since = "3.2.0")] pub const antecedent_io_core::recalc_receipt_artifact::MAX_RECALC_RECEIPT_STAGES: usize
+#[doc(hidden)] pub const antecedent_io_core::bayesian_prior_recalc_artifact::FAMILY_KIND: &str
 #[doc(hidden)] pub const antecedent_io_core::graphless_support::FITTED_Q_MIN_COMPLETED_REFITS: usize
 #[doc(hidden)] pub const antecedent_io_core::graphless_support::FITTED_Q_REFIT_LOSS_DIVISOR: usize
 #[doc(hidden)] pub const antecedent_io_core::graphless_support::FIXED_Q_G_FORMULA_KEY: antecedent_io_core::graphless_support::GraphlessSupportKey<'static>

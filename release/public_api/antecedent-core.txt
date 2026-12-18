@@ -9565,6 +9565,7 @@ pub const antecedent_core::reason_details::law_demand::OUTCOME_INPUT_SUBSTITUTIO
 pub const antecedent_core::reason_details::law_demand::OUTCOME_INPUT_UNMET: &str
 pub const antecedent_core::reason_details::law_demand::RESOURCE: &str
 pub const antecedent_core::reason_details::law_plan::COORDINATES_OR_READING: &str
+pub const antecedent_core::reason_details::law_plan::INPUT_WITHOUT_MECHANISMS: &str
 pub const antecedent_core::reason_details::law_plan::LAYER_ABSENT: &str
 pub const antecedent_core::reason_details::law_plan::MIXED_UNITS_OR_PARTITION: &str
 pub const antecedent_core::reason_details::law_plan::QUANTILE_OR_CDF: &str
