@@ -54,7 +54,7 @@ use antecedent_core::{ExecutionContext, SemanticDigest};
 use antecedent_io::IoError;
 use antecedent_io::RetainedArtifactIdentity;
 use antecedent_io::conformal_interval_artifact::{
-    ConformalIntervalArtifact, ConformalIntervalRecord,
+    CONFORMAL_INTERVAL_ARTIFACT_FEATURE, ConformalIntervalArtifact, ConformalIntervalRecord,
 };
 use antecedent_stats::result_law::{OperationOrigin, Regime};
 use antecedent_validate::conformal_admission::{
@@ -625,9 +625,13 @@ impl PreparedConformalInterval {
     /// # Errors
     /// An empty identifier or an encoding failure.
     pub fn export(&self, artifact_id: &str) -> Result<Vec<u8>, ConformalIntervalRefusal> {
-        self.artifact
+        let family = self
+            .artifact
             .to_bytes(artifact_id)
-            .map_err(|error| ConformalIntervalRefusal::from_io(&error))
+            .map_err(|error| ConformalIntervalRefusal::from_io(&error))?;
+        super::family_container::seal(CONFORMAL_INTERVAL_ARTIFACT_FEATURE, &family, |error| {
+            ConformalIntervalRefusal::from_io(&error)
+        })
     }
 }
 
@@ -901,7 +905,11 @@ pub fn consume_conformal_interval_artifact(
     expected: Option<&str>,
     ctx: &ExecutionContext,
 ) -> Result<PreparedConformalInterval, ConformalIntervalRefusal> {
-    replay(bytes, expected, ctx)
+    let family =
+        super::family_container::unseal(bytes, CONFORMAL_INTERVAL_ARTIFACT_FEATURE, |error| {
+            ConformalIntervalRefusal::from_io(&error)
+        })?;
+    replay(&family, expected, ctx)
 }
 
 /// [`consume_conformal_interval_artifact`], admitting only the artifact the consumer retained:
