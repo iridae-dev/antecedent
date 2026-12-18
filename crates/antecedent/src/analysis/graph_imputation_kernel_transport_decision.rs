@@ -47,6 +47,7 @@ use crate::planner::statistical::{
     Realization, ResampleUnit, ResamplingMethod, ResamplingPlan, StatisticalProgram,
 };
 
+const FAMILY_KIND: &str = "graph_imputation_kernel_transport_decision_v2";
 const FEATURE: &str = "graph_imputation_kernel_transport_decision_v2";
 const BOOTSTRAP_FEATURE: &str = "graph_imputation_kernel_transport_target_bootstrap_decision_v2";
 const CONFOUNDED_FEATURE: &str = "graph_imputation_confounded_kernel_transport_decision_v1";
@@ -961,7 +962,11 @@ impl CompiledGraphImputationKernelTransportDecision {
         if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
             return Err(Error::Invalid("mixed target artifact exceeds its byte bound"));
         }
-        Ok(bytes)
+        Ok(antecedent_io_core::compiled_study::export_family_artifact(
+            FAMILY_KIND,
+            &[&self.lowered.identity().to_hex()],
+            bytes,
+        )?)
     }
 }
 
@@ -980,6 +985,8 @@ pub fn consume_graph_imputation_kernel_transport_decision(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<GraphImputationTransportDecisionResult, Error> {
+    let family = super::family_container::unseal_io(bytes, FAMILY_KIND)?;
+    let bytes = family.as_slice();
     if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(Error::Invalid("mixed target artifact exceeds its byte bound"));
     }
@@ -1097,6 +1104,14 @@ pub fn consume_graph_imputation_kernel_transport_decision(
 
 #[cfg(test)]
 mod tests {
+    fn family_of(container: &[u8]) -> Vec<u8> {
+        crate::analysis::family_container::unseal_io(container, FAMILY_KIND).unwrap()
+    }
+
+    fn sealed(family: &[u8]) -> Vec<u8> {
+        crate::analysis::family_container::reseal(FAMILY_KIND, family).unwrap()
+    }
+
     use super::*;
 
     #[test]
@@ -1304,11 +1319,11 @@ mod tests {
         .unwrap();
         assert_eq!(cluster_result.producer.receipt, cluster_replay.producer.receipt);
         let mut cluster_wire: KernelTransportDecisionWire =
-            antecedent_io::from_cbor(&cluster_bytes).unwrap();
+            antecedent_io::from_cbor(&family_of(&cluster_bytes)).unwrap();
         cluster_wire.cluster_bootstrap.as_mut().unwrap().cluster_ids[0].push('x');
         assert!(
             consume_graph_imputation_kernel_transport_decision(
-                &antecedent_io::to_cbor(&cluster_wire).unwrap(),
+                &sealed(&antecedent_io::to_cbor(&cluster_wire).unwrap()),
                 cluster.lowered().identity(),
                 &ctx
             )
@@ -1550,9 +1565,10 @@ mod tests {
             .unwrap();
             assert_eq!(replay.producer.draws, candidate.result.producer.draws);
             assert_eq!(replay.decision.decision, candidate.result.decision.decision);
-            let mut wire: KernelTransportDecisionWire = antecedent_io::from_cbor(&bytes).unwrap();
+            let mut wire: KernelTransportDecisionWire =
+                antecedent_io::from_cbor(&family_of(&bytes)).unwrap();
             wire.target.bandwidths[0].1 *= 2.0;
-            let changed = antecedent_io::to_cbor(&wire).unwrap();
+            let changed = sealed(&antecedent_io::to_cbor(&wire).unwrap());
             assert!(
                 consume_graph_imputation_kernel_transport_decision(
                     &changed,

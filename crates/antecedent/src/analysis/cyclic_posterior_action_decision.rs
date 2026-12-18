@@ -787,7 +787,11 @@ impl CompiledCyclicPosteriorDecision {
                 crate::analysis::cyclic::ARTIFACT_CEILING_MESSAGE,
             ));
         }
-        Ok(bytes)
+        Ok(antecedent_io_core::compiled_study::export_family_artifact(
+            FEATURE,
+            &[&self.lowered.identity().to_hex()],
+            bytes,
+        )?)
     }
 }
 
@@ -819,6 +823,8 @@ fn consume_cyclic_posterior_action_decision_checked(
     ctx: &ExecutionContext,
     checked_component_outputs: bool,
 ) -> Result<CyclicPosteriorDecisionResult, CyclicPosteriorDecisionError> {
+    let family = super::family_container::unseal_io(bytes, FEATURE)?;
+    let bytes = family.as_slice();
     if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(CyclicPosteriorDecisionError::Invalid(
             crate::analysis::cyclic::ARTIFACT_CEILING_MESSAGE,

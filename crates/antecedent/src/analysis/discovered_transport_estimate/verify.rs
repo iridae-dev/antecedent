@@ -32,7 +32,8 @@ pub fn verify_discovered_transport_estimate(
     limits: ExactEvaluationLimits,
     ctx: &ExecutionContext,
 ) -> Result<VerifiedEstimate, IoError> {
-    verify_estimate_with_member_count(bytes, limits, ctx, None)
+    let family = crate::analysis::family_container::unseal_io(bytes, ESTIMATE_FORMAT)?;
+    verify_estimate_with_member_count(&family, limits, ctx, None)
 }
 
 pub(crate) fn verify_trial_member_estimate(

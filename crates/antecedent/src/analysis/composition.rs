@@ -978,7 +978,11 @@ impl CompiledChainBundleRecomputation {
                 "bundle recomputation receipt exceeds its byte bound",
             ));
         }
-        Ok(bytes)
+        Ok(antecedent_io_core::compiled_study::export_family_artifact(
+            BUNDLE_RECOMPUTE_FEATURE,
+            &[&self.lowered.identity().to_hex()],
+            bytes,
+        )?)
     }
 
     /// Export the embedded graph and live receipt so a fresh process can
@@ -1007,7 +1011,11 @@ impl CompiledChainBundleRecomputation {
                 "portable bundle receipt exceeds its byte bound",
             ));
         }
-        Ok(bytes)
+        Ok(antecedent_io_core::compiled_study::export_family_artifact(
+            PORTABLE_BUNDLE_RECOMPUTE_FEATURE,
+            &[&self.bundle.identity().to_owned(), &self.lowered.identity().to_hex()],
+            bytes,
+        )?)
     }
 
     /// Independently re-run every dependency consumer and the retained chain,
@@ -1021,6 +1029,8 @@ impl CompiledChainBundleRecomputation {
         expected_program: SemanticDigest,
         ctx: &ExecutionContext,
     ) -> Result<ChainBundleRecomputationReceipt, ChainBundleRecomputeError> {
+        let family = super::family_container::unseal_io(bytes, BUNDLE_RECOMPUTE_FEATURE)?;
+        let bytes = family.as_slice();
         if bundle_bytes_exceed(ctx, bytes.len()) {
             return Err(ChainBundleRecomputeError::Invalid(
                 "bundle recomputation receipt exceeds its byte bound",
@@ -1058,6 +1068,8 @@ pub fn consume_portable_chain_bundle_recomputation(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<ChainBundleRecomputationReceipt, ChainBundleRecomputeError> {
+    let family = super::family_container::unseal_io(bytes, PORTABLE_BUNDLE_RECOMPUTE_FEATURE)?;
+    let bytes = family.as_slice();
     if bundle_bytes_exceed(ctx, bytes.len()) {
         return Err(ChainBundleRecomputeError::Invalid(
             "portable bundle receipt exceeds its byte bound",
@@ -1552,7 +1564,11 @@ impl CompiledBridgeBundleRecomputation {
                 "portable bridge bundle exceeds its byte bound",
             ));
         }
-        Ok(bytes)
+        Ok(antecedent_io_core::compiled_study::export_family_artifact(
+            BRIDGE_BUNDLE_FEATURE,
+            &[&self.bundle.identity().to_owned(), &self.lowered.identity().to_hex()],
+            bytes,
+        )?)
     }
 }
 
@@ -1568,6 +1584,8 @@ pub fn consume_portable_bridge_bundle_recomputation(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<BridgeBundleRecomputationReceipt, BridgeBundleRecomputeError> {
+    let family = super::family_container::unseal_io(bytes, BRIDGE_BUNDLE_FEATURE)?;
+    let bytes = family.as_slice();
     require_bundle_route(ctx, ProgramCell::BridgeBundleRecomputation, BRIDGE_CONSUME_ROUTE)?;
     if bundle_bytes_exceed(ctx, bytes.len()) {
         return Err(BridgeBundleRecomputeError::Invalid(
@@ -2082,7 +2100,11 @@ impl CompiledCyclicPosteriorBundleRecomputation {
         if bundle_bytes_exceed(ctx, bytes.len()) {
             return Err(CyclicPosteriorBundleError::Invalid("portable bundle exceeds its bound"));
         }
-        Ok(bytes)
+        Ok(antecedent_io_core::compiled_study::export_family_artifact(
+            CYCLIC_POSTERIOR_BUNDLE_FEATURE,
+            &[&self.chain.bundle.identity().to_owned(), &self.lowered.identity().to_hex()],
+            bytes,
+        )?)
     }
 }
 
@@ -2097,6 +2119,8 @@ pub fn consume_portable_cyclic_posterior_bundle_recomputation(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<CyclicPosteriorBundleReceipt, CyclicPosteriorBundleError> {
+    let family = super::family_container::unseal_io(bytes, CYCLIC_POSTERIOR_BUNDLE_FEATURE)?;
+    let bytes = family.as_slice();
     require_bundle_route(
         ctx,
         ProgramCell::CyclicPosteriorBundleRecomputation,
@@ -2364,7 +2388,11 @@ impl CompiledCyclicPosteriorNodeBundle {
                 "portable node bundle exceeds its bound",
             ));
         }
-        Ok(bytes)
+        Ok(antecedent_io_core::compiled_study::export_family_artifact(
+            CYCLIC_NODE_BUNDLE_FEATURE,
+            &[&self.inner.chain.bundle.identity().to_owned(), &self.lowered.identity().to_hex()],
+            bytes,
+        )?)
     }
 }
 
@@ -2378,6 +2406,8 @@ pub fn consume_portable_cyclic_posterior_node_bundle_recomputation(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<CyclicPosteriorBundleReceipt, CyclicPosteriorBundleError> {
+    let family = super::family_container::unseal_io(bytes, CYCLIC_NODE_BUNDLE_FEATURE)?;
+    let bytes = family.as_slice();
     require_bundle_route(
         ctx,
         ProgramCell::CyclicPosteriorNodeBundleRecomputation,
@@ -2781,7 +2811,11 @@ impl CompiledTrialIpwNodeBundle {
         if bundle_bytes_exceed(ctx, bytes.len()) {
             return Err(TrialIpwBundleError::Invalid("portable trial bundle exceeds its bound"));
         }
-        Ok(bytes)
+        Ok(antecedent_io_core::compiled_study::export_family_artifact(
+            TRIAL_IPW_NODE_FEATURE,
+            &[&self.chain.bundle.identity().to_owned(), &self.lowered.identity().to_hex()],
+            bytes,
+        )?)
     }
 }
 
@@ -2795,6 +2829,8 @@ pub fn consume_portable_trial_ipw_node_bundle_recomputation(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<TrialIpwNodeBundleReceipt, TrialIpwBundleError> {
+    let family = super::family_container::unseal_io(bytes, TRIAL_IPW_NODE_FEATURE)?;
+    let bytes = family.as_slice();
     require_bundle_route(
         ctx,
         ProgramCell::TrialIpwNodeBundleRecomputation,
@@ -3223,7 +3259,11 @@ impl CompiledGraphImputationTransportNodeBundle {
                 "portable graph transport bundle exceeds its bound",
             ));
         }
-        Ok(bytes)
+        Ok(antecedent_io_core::compiled_study::export_family_artifact(
+            GRAPH_IMPUTATION_TRANSPORT_NODE_FEATURE,
+            &[&self.chain.bundle.identity().to_owned(), &self.lowered.identity().to_hex()],
+            bytes,
+        )?)
     }
 }
 
@@ -3237,6 +3277,9 @@ pub fn consume_portable_graph_imputation_transport_node_bundle_recomputation(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<GraphImputationTransportNodeBundleReceipt, GraphImputationTransportBundleError> {
+    let family =
+        super::family_container::unseal_io(bytes, GRAPH_IMPUTATION_TRANSPORT_NODE_FEATURE)?;
+    let bytes = family.as_slice();
     require_bundle_route(
         ctx,
         ProgramCell::GraphImputationTransportNodeBundleRecomputation,
@@ -3674,7 +3717,11 @@ impl CompiledJointTransportEffectNodeBundle {
                 "portable joint transport effect bundle exceeds its bound",
             ));
         }
-        Ok(bytes)
+        Ok(antecedent_io_core::compiled_study::export_family_artifact(
+            JOINT_TRANSPORT_EFFECT_NODE_FEATURE,
+            &[&self.chain.bundle.identity().to_owned(), &self.lowered.identity().to_hex()],
+            bytes,
+        )?)
     }
 }
 
@@ -3688,6 +3735,8 @@ pub fn consume_portable_joint_transport_effect_node_bundle_recomputation(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<JointTransportEffectNodeBundleReceipt, JointTransportEffectBundleError> {
+    let family = super::family_container::unseal_io(bytes, JOINT_TRANSPORT_EFFECT_NODE_FEATURE)?;
+    let bytes = family.as_slice();
     require_bundle_route(
         ctx,
         ProgramCell::JointTransportEffectNodeBundleRecomputation,
@@ -4496,7 +4545,11 @@ impl CompiledPredictiveFitDecisionBundle {
         if bundle_bytes_exceed(ctx, bytes.len()) {
             return Err(PredictiveFitDecisionBundleError::Invalid("portable bundle exceeds bound"));
         }
-        Ok(bytes)
+        Ok(antecedent_io_core::compiled_study::export_family_artifact(
+            PREDICTIVE_BUNDLE_FEATURE,
+            &[&self.bundle.identity().to_owned(), &self.lowered.identity().to_hex()],
+            bytes,
+        )?)
     }
 }
 /// Independently reconstruct, refit and rescore the portable predictive bundle.
@@ -4510,6 +4563,8 @@ pub fn consume_portable_predictive_fit_decision_bundle(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<PredictiveFitDecisionBundleReceipt, PredictiveFitDecisionBundleError> {
+    let family = super::family_container::unseal_io(bytes, PREDICTIVE_BUNDLE_FEATURE)?;
+    let bytes = family.as_slice();
     require_bundle_route(ctx, ProgramCell::BundleRecomputation, PREDICTIVE_CONSUME_ROUTE)?;
     if bundle_bytes_exceed(ctx, bytes.len()) {
         return Err(PredictiveFitDecisionBundleError::Invalid("portable bundle exceeds bound"));

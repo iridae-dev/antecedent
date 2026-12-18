@@ -32,6 +32,7 @@ use crate::planner::lowered::ProgramCell;
 use crate::support::unit::UnitId;
 
 const EXACT_LAW: UnitId = UnitId::new("structural.exact_law_transport");
+const EXACT_TRANSPORT_FORMAT: &str = "antecedent.exact_transport.v2";
 
 /// Distinct identity layers for a prepared exact-law study.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -906,8 +907,8 @@ impl PreparedStudy<ExactPreparedState> {
                 _ => Err(err("transport requires static coordinates")),
             })
             .collect::<Result<Vec<_>, _>>()?;
-        antecedent_io::to_cbor(&ExactExecutionWire {
-            format: "antecedent.exact_transport.v2".into(),
+        let family = antecedent_io::to_cbor(&ExactExecutionWire {
+            format: EXACT_TRANSPORT_FORMAT.into(),
             nodes,
             directed: edges.directed,
             bidirected: edges.bidirected,
@@ -937,7 +938,12 @@ impl PreparedStudy<ExactPreparedState> {
             probabilities: result.distribution.probabilities.to_vec(),
             reasoning: super::contract::reasoning_section(&result.reasoning),
             support: support_wire(result),
-        })
+        })?;
+        antecedent_io_core::compiled_study::export_family_artifact(
+            EXACT_TRANSPORT_FORMAT,
+            &[&self.state.identities.execution],
+            family,
+        )
     }
     /// Independently consume a portable exact execution using only embedded laws.
     /// Verifies proof, binding, identities and numerical claims; never fits or fetches.
@@ -970,11 +976,12 @@ impl PreparedStudy<ExactPreparedState> {
         if ctx.cancellation.is_cancelled() {
             return Err(budget("transport artifact consumption cancelled"));
         }
-        if ctx.memory_limit_bytes().is_some_and(|limit| bytes.len() as u64 > limit) {
+        let family = super::family_container::unseal_io(bytes, EXACT_TRANSPORT_FORMAT)?;
+        if ctx.memory_limit_bytes().is_some_and(|limit| family.len() as u64 > limit) {
             return Err(budget("transport artifact memory budget exceeded"));
         }
-        let wire: ExactExecutionWire = antecedent_io::from_cbor(bytes)?;
-        if wire.format != "antecedent.exact_transport.v2" {
+        let wire: ExactExecutionWire = antecedent_io::from_cbor(&family)?;
+        if wire.format != EXACT_TRANSPORT_FORMAT {
             return Err(err("transport artifact format"));
         }
         check_variable_names_shape(&wire.variable_names, wire.nodes.len())?;
@@ -1150,6 +1157,14 @@ fn exact_law_question(
 
 #[cfg(test)]
 mod tests {
+    fn family(container: &[u8]) -> Vec<u8> {
+        crate::analysis::family_container::unseal_io(container, EXACT_TRANSPORT_FORMAT).unwrap()
+    }
+
+    fn sealed(family: &[u8]) -> Vec<u8> {
+        crate::analysis::family_container::reseal(EXACT_TRANSPORT_FORMAT, family).unwrap()
+    }
+
     use super::*;
     use antecedent_core::{
         DistributionAvailability, EvidenceCatalog, EvidenceKind, EvidenceRegime, RegimeId,
@@ -1487,13 +1502,13 @@ mod tests {
         assert_ne!(old.state.identities.snapshot, current.state.identities.snapshot);
         let result = old.estimate_retained(&ctx).unwrap();
         let wire: ExactExecutionWire =
-            antecedent_io::from_cbor(&old.export(&result).unwrap()).unwrap();
+            antecedent_io::from_cbor(&family(&old.export(&result).unwrap())).unwrap();
         // Historical records did not contain an origin field at all.
         let mut value = serde_json::to_value(&wire).unwrap();
         for law in value["laws"].as_array_mut().unwrap() {
             law.as_object_mut().unwrap().remove("origin");
         }
-        let bytes = antecedent_io::to_cbor(&value).unwrap();
+        let bytes = sealed(&antecedent_io::to_cbor(&value).unwrap());
         let (mut loaded, consumed) =
             PreparedStudy::<ExactPreparedState>::consume(&bytes, state.limits, &ctx).unwrap();
         assert_eq!(result.identities(), consumed.identities());
@@ -1609,11 +1624,11 @@ mod tests {
                 if code == antecedent_core::reason_code!("transport_budget_cancel")
                     && message == "transport artifact consumption cancelled"
         ));
-        let mut wire: ExactExecutionWire = antecedent_io::from_cbor(&bytes).unwrap();
+        let mut wire: ExactExecutionWire = antecedent_io::from_cbor(&family(&bytes)).unwrap();
         wire.format = "substituted".into();
         assert!(matches!(
             PreparedStudy::<ExactPreparedState>::consume(
-                &antecedent_io::to_cbor(&wire).unwrap(), limits, &ctx,
+                &sealed(&antecedent_io::to_cbor(&wire).unwrap()), limits, &ctx,
             ),
             Err(IoError::Convert(message)) if message == "transport artifact format"
         ));
@@ -1629,11 +1644,11 @@ mod tests {
         let prepared = prepared();
         let result = prepared.estimate_retained(&ctx).unwrap();
         let bytes = prepared.export(&result).unwrap();
-        let wire: ExactExecutionWire = antecedent_io::from_cbor(&bytes).unwrap();
+        let wire: ExactExecutionWire = antecedent_io::from_cbor(&family(&bytes)).unwrap();
         let reject = |mutated: &ExactExecutionWire| {
             assert!(
                 PreparedStudy::<ExactPreparedState>::consume(
-                    &antecedent_io::to_cbor(mutated).unwrap(),
+                    &sealed(&antecedent_io::to_cbor(mutated).unwrap()),
                     ExactEvaluationLimits::default(),
                     &ctx
                 )

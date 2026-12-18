@@ -236,11 +236,11 @@ pub fn verify_joint_conditioning(
     assert_eq!(replayed.dependency_identity(), joint.dependency_identity());
     assert!(replayed.weights().iter().zip(actual).all(|(a, b)| a.to_bits() == b.to_bits()));
     joint.consume_current(&artifact, 1, &ledger, ctx).unwrap();
-    let mut tampered: serde_json::Value = serde_json::from_slice(&artifact).unwrap();
+    let mut tampered: serde_json::Value = serde_json::from_slice(&family_of(&artifact)).unwrap();
     tampered["observed"][0] = serde_json::json!(
         (f64::from_bits(tampered["observed"][0].as_u64().unwrap()) + 1.0).to_bits()
     );
-    let tampered = serde_json::to_vec(&tampered).unwrap();
+    let tampered = sealed(&serde_json::to_vec(&tampered).unwrap());
     assert!(PanelJointExperimentResult::replay(&tampered, ctx).is_err());
     assert!(joint.consume_current(&tampered, 0, &ledger, ctx).is_err());
     let other = independent.export(&ledger, ctx).unwrap();
@@ -632,4 +632,23 @@ pub fn verify_joint_pairs_update(original: &JointPanelResult, ctx: &ExecutionCon
         ctx,
     );
     verify_retained_update(original, ctx, &bounded, b"bounded-pairs");
+}
+
+fn family_of(container: &[u8]) -> Vec<u8> {
+    antecedent_io::compiled_study::open_family_artifact(
+        container,
+        "joint_panel_joint_experiment_v1",
+    )
+    .unwrap()
+    .bytes
+}
+
+fn sealed(family: &[u8]) -> Vec<u8> {
+    antecedent_io::compiled_study::wrap_family_artifact(
+        "joint_panel_joint_experiment_v1",
+        &antecedent_core::blake3_hex(family),
+        family,
+    )
+    .unwrap()
+    .bytes
 }

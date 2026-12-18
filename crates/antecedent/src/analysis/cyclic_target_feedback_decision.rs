@@ -581,7 +581,11 @@ impl CompiledCyclicTargetFeedbackDecision {
                 crate::analysis::cyclic::ARTIFACT_CEILING_MESSAGE,
             ));
         }
-        Ok(bytes)
+        Ok(antecedent_io_core::compiled_study::export_family_artifact(
+            FEATURE,
+            &[&self.lowered.identity().to_hex()],
+            bytes,
+        )?)
     }
 }
 
@@ -596,6 +600,8 @@ pub fn consume_cyclic_target_feedback_decision(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<CyclicTargetFeedbackResult, CyclicTargetFeedbackError> {
+    let family = super::family_container::unseal_io(bytes, FEATURE)?;
+    let bytes = family.as_slice();
     if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(CyclicTargetFeedbackError::Invalid(
             crate::analysis::cyclic::ARTIFACT_CEILING_MESSAGE,

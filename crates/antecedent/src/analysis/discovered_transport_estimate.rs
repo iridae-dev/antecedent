@@ -283,6 +283,15 @@ impl DiscoveredTransportEstimate {
     ///
     /// Encoding failure.
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
+        antecedent_io_core::compiled_study::export_family_artifact(
+            ESTIMATE_FORMAT,
+            &[&antecedent_core::SemanticDigest::from_bytes(self.identity).to_hex()],
+            self.export_family()?,
+        )
+    }
+
+    /// The estimate encoding itself, as a trial refinement embeds it.
+    pub(crate) fn export_family(&self) -> Result<Vec<u8>, IoError> {
         let members = self
             .members
             .iter()

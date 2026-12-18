@@ -552,7 +552,12 @@ impl JointLawExperimentResult {
             ));
         }
         source::check_cancelled(ctx)?;
-        Ok(bytes)
+        antecedent_io_core::compiled_study::export_family_artifact(
+            LAW_EXPERIMENT_FORMAT,
+            &[&self.original.dependency_identity().to_hex()],
+            bytes,
+        )
+        .map_err(JointPanelError::compile)
     }
 
     /// Replay an exported experiment using only its retained numerical law and inputs.
@@ -796,6 +801,12 @@ fn decode_wire(
     limits: LawExperimentLimits,
 ) -> Result<(LawExperimentWire, Arc<antecedent_core::execution::AdmissionLease>), JointPanelError> {
     source::check_cancelled(ctx)?;
+    let family = crate::analysis::family_container::unseal(
+        bytes,
+        LAW_EXPERIMENT_FORMAT,
+        JointPanelError::compile,
+    )?;
+    let bytes = family.as_slice();
     if bytes.is_empty() || bytes.len() > limits.max_bytes {
         return Err(JointPanelError::compile(
             "native experiment artifact is empty or exceeds the declared byte limit",
