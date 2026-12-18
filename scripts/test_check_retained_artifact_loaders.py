@@ -127,7 +127,7 @@ class RetainedLoaderScanTest(unittest.TestCase):
     def test_retained_forwarding_mutations(self):
         for rel, loader, destination, before, after in [
             ("antecedent-io-core/src/compiled_study.rs", "open", "open_expecting", "bytes, retained", "bytes, other"),
-            ("antecedent-io-core/src/compiled_study.rs", "open", "open_expecting_with_source", "invariant, retained", "bytes, retained"),
+            ("antecedent-io-core/src/compiled_study.rs", "open", "open_expecting_with_source", "&artifact, retained", "&artifact, other"),
             ("antecedent/src/analysis/declared_law.rs", "load_distribution", "load_distribution_expecting", "bytes, retained", "bytes, other"),
             ("antecedent/src/analysis/predictive_assessment.rs", "bind_scope_record", "bind_scope_record_expecting", "bytes, retained", "bytes, other"),
             ("antecedent-io/src/predictive_assessment_artifact.rs", "bind_scope_record", "bind_scope_record_expecting", "bytes, retained", "bytes, other"),

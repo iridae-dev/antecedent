@@ -81,6 +81,9 @@ EXEMPT = {
     ("crates/antecedent-io-core/src/policy_program_artifact.rs", "policy_program_callback_records"): "lists callback records for the caller to supply",
     ("crates/antecedent-io-core/src/provider_envelope.rs", "inspect_provider_envelope"): "header probe; admits nothing",
     ("crates/antecedent-io-core/src/provider_envelope.rs", "inspect_provider_envelope_within"): "header probe; admits nothing",
+    ("crates/antecedent-io-core/src/compiled_study.rs", "graph_digest_scheme"): "reads the graph scheme of a container for display; trusts nothing",
+    ("crates/antecedent-io-core/src/compiled_study.rs", "bind_family_container"): "the binding check every family form calls",
+    ("crates/antecedent-io-core/src/convert.rs", "from_cbor_admitted"): "codec helper under every loader",
     ("crates/antecedent-io-core/src/retained_artifact.rs", "bind_retained_artifact"): "the binding check every bound form calls",
     ("crates/antecedent-io-core/src/selective_discovery_artifact.rs", "inspect"): "reads the header for display; admits nothing",
     ("crates/antecedent-io-core/src/transport_handoff_artifact.rs", "inspect"): "reads the header for display; admits nothing",
@@ -148,7 +151,7 @@ BYTES_OR_PATH = re.compile(
     r":\s*&\[u8\]|:\s*Arc<\[u8\]>|:\s*Vec<u8>|:\s*Arc<Mmap>|&(?:std::path::)?Path\b|"
     r"AsRef<(?:std::path::)?Path>|:\s*(?:&mut )?R\b|impl (?:std::io::)?Read\b"
 )
-BIND_CALL = re.compile(r"\b(?:bind_retained_artifact|bind_retained_digest)\s*\(")
+BIND_CALL = re.compile(r"\b(?:bind_retained_artifact|bind_retained_digest|bind_family_container)\s*\(")
 
 
 def _split_args(args: str) -> list[str]:
@@ -268,19 +271,21 @@ def bound_forms(src: str) -> dict[str, list[str]]:
 SECTION_BOUND_PREFIX = {
     ("crates/antecedent-io-core/src/compiled_study.rs", "open"): {"read_from", "invariant_section"},
 }
-RAW_READERS = {"read_bounded_artifact_input", "open_raw_file", "default", "read_bounded_hashed_input", "read_bounded_hashed_file", "stream_position",
+RAW_READERS = {"read_bounded_artifact_input", "open_bounded_file", "open_raw_file", "default", "read_bounded_hashed_input", "read_bounded_hashed_file", "stream_position",
                "saturating_add", "take", "read_to_end", "read", "as_ref", "len", "new",
                "map_err", "let", "if", "is_some", "Some", "Ok", "Err"}
 
 
 DIRECT_WRAPPER = re.compile(
     r"\s*(?:(?:antecedent_io(?:_core)?|crate::retained_artifact)::)?load_expecting\("
+    r"|\s*(?:(?:antecedent_io(?:_core)?|crate)::)?compiled_study::load_family_expecting\("
+    r"|\s*open_family\(bytes, Some\(kind\), Some\(retained\)\)\s*$"
 )
 # Delegations with preparation beyond a simple forwarding call. These prefixes
 # acquire raw inputs only. The destination still has to pass the binding check.
 READER_PREPARATION = {
     ("crates/antecedent-io-core/src/reader.rs", "open_path_mapped_with_limits"):
-        "let file = File::open(path.as_ref()).map_err(IoError::from)?; "
+        "let file = open_bounded_file(path.as_ref(), &limits)?; "
         "let mmap = Arc::new(unsafe { map_file_readonly(&file)? }); ",
     ("crates/antecedent-io-core/src/posterior.rs", "decode_posterior_meta_from_path"):
         "let file = std::fs::File::open(path).map_err(IoError::from)?; ",
@@ -307,16 +312,22 @@ def form_problem(
             destination = forms.get("open_expecting_with_source")
             if not destination:
                 return "has no invariant-binding destination"
+            helper = re.search(r"fn open_expecting_artifact\([^{]*\{(.*?)\n\}\n",
+                               (ROOT / rel).read_text(encoding="utf-8"), re.S)
+            if not helper or not " ".join(helper[1].split()).startswith(
+                "let invariant = invariant_section(artifact)?; "
+                "bind_retained_artifact(invariant, retained).map_err(invariant_identity_refusal)?;"
+            ):
+                return "does not bind the retained invariant before validation"
             for target in destination:
                 if not " ".join(target.split()).startswith(
                     "let artifact = EncodedArtifact::read_from(bytes)?; "
-                    "let invariant = invariant_section(&artifact)?; "
-                    "bind_retained_artifact(invariant, retained).map_err(invariant_identity_refusal)?;"
+                    "open_expecting_artifact(&artifact, retained, "
                 ):
                     return "does not bind the retained invariant before validation"
             continue
         if loader in {"load_distribution", "bind_scope_record"} and not re.match(
-                r"(?:\w+::)*(?:load_expecting|bind_retained_artifact)\(bytes, retained[,)]", expression):
+                r"(?:\w+::)*(?:load_expecting|load_family_expecting|bind_retained_artifact)\(bytes, retained[,)]", expression):
             return "does not forward bytes and retained identity"
         if DIRECT_WRAPPER.match(body):
             continue
