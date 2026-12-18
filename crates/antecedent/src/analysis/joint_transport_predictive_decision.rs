@@ -59,6 +59,9 @@ use crate::planner::statistical::{
     ModelRole, ModelSlot, PosteriorAlgorithm, PosteriorPlan, Realization, StatisticalProgram,
 };
 
+/// Kind of the study-container node that holds the encoding.
+const FAMILY_KIND: &str = "joint-transport-predictive-decision";
+
 const FEATURE: &str = "joint_transport_predictive_decision_v2";
 
 /// Complete source fit, target-frame prediction and paired decision declaration.
@@ -797,7 +800,11 @@ impl CompiledJointTransportPredictiveDecision {
                 "predictive artifact exceeds its byte bound",
             ));
         }
-        Ok(bytes)
+        Ok(antecedent_io_core::compiled_study::export_family_artifact(
+            FAMILY_KIND,
+            &[&self.lowered.identity().to_hex()],
+            bytes,
+        )?)
     }
 }
 
@@ -811,6 +818,8 @@ pub fn consume_joint_transport_predictive_decision(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<JointTransportPredictiveDecisionResult, JointTransportPredictiveDecisionError> {
+    let bytes =
+        &antecedent_io_core::compiled_study::open_family_artifact(bytes, FAMILY_KIND)?.bytes;
     if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(JointTransportPredictiveDecisionError::Invalid(
             "predictive artifact exceeds its byte bound",

@@ -56,6 +56,9 @@ use crate::planner::statistical::{
     ModelRole, ModelSlot, PosteriorAlgorithm, PosteriorPlan, Realization, StatisticalProgram,
 };
 
+/// Kind of the study-container node that holds the encoding.
+const FAMILY_KIND: &str = "trial-ipw-predictive-decision";
+
 const FEATURE: &str = "trial_ipw_transport_predictive_decision_v1";
 
 /// Independent source-trial and target units with supplied design probabilities.
@@ -737,7 +740,11 @@ impl CompiledTrialIpwPredictiveDecision {
         if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
             return Err(Error::Invalid("trial IPW artifact too large"));
         }
-        Ok(bytes)
+        Ok(antecedent_io_core::compiled_study::export_family_artifact(
+            FAMILY_KIND,
+            &[&self.lowered.identity().to_hex()],
+            bytes,
+        )?)
     }
 }
 
@@ -750,6 +757,8 @@ pub fn consume_trial_ipw_predictive_decision(
     expected: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<TrialIpwPredictiveDecisionResult, Error> {
+    let bytes =
+        &antecedent_io_core::compiled_study::open_family_artifact(bytes, FAMILY_KIND)?.bytes;
     if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(Error::Invalid("trial IPW artifact too large"));
     }
@@ -917,11 +926,21 @@ mod tests {
         .unwrap();
         assert_eq!(replay.predictive_draws, candidate.result.predictive_draws);
         assert_eq!(replay.decision.decision, candidate.result.decision.decision);
-        let mut wire: Wire = antecedent_io::from_cbor(&bytes).unwrap();
+        let mut wire: Wire = antecedent_io::from_cbor(
+            &antecedent_io_core::compiled_study::open_family_artifact(&bytes, FAMILY_KIND)
+                .unwrap()
+                .bytes,
+        )
+        .unwrap();
         wire.rows.outcomes[0] += 1.0;
         assert!(
             consume_trial_ipw_predictive_decision(
-                &antecedent_io::to_cbor(&wire).unwrap(),
+                &antecedent_io_core::compiled_study::export_family_artifact(
+                    FAMILY_KIND,
+                    &["test"],
+                    antecedent_io::to_cbor(&wire).unwrap()
+                )
+                .unwrap(),
                 candidate.result.lowered_program_identity,
                 &ctx
             )

@@ -169,6 +169,9 @@ pub(super) fn enter_joint_sensitivity(
 /// The joint sensitivity artifact format this reader writes and accepts.
 pub const JOINT_SENSITIVITY_ARTIFACT_VERSION: u32 = 3;
 
+/// Kind of the study-container node that holds the encoding.
+const FAMILY_KIND: &str = "joint-sensitivity";
+
 fn joint_error(error: &JointSensitivityError) -> IoError {
     IoError::Refused { code: error.reason_code(), message: error.to_string() }
 }
@@ -621,7 +624,11 @@ impl JointSensitivityArtifactWire {
     ///
     /// Serialization failure.
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
-        to_cbor(self)
+        antecedent_io_core::compiled_study::export_family_artifact(
+            FAMILY_KIND,
+            &[&self.premises_digest, &self.data_digest],
+            to_cbor(self)?,
+        )
     }
 
     /// [`Self::consume_with_limits`] under the default consumer limits.
@@ -650,6 +657,8 @@ impl JointSensitivityArtifactWire {
         limits: JointSensitivityConsumeLimits,
         ctx: &ExecutionContext,
     ) -> Result<Self, IoError> {
+        let bytes =
+            &antecedent_io_core::compiled_study::open_family_artifact(bytes, FAMILY_KIND)?.bytes;
         let wire: Self = decode_with_version(bytes, |version: u32| {
             if version == JOINT_SENSITIVITY_ARTIFACT_VERSION {
                 Ok(())

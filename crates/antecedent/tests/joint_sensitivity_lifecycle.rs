@@ -753,7 +753,7 @@ fn a_resealed_declared_memory_cap_is_bound_by_the_premises_digest_not_by_replay(
 fn unknown_wire_fields_are_refused() {
     use ciborium::value::Value as Cbor;
     let wire = artifact();
-    let bytes = wire.export().unwrap();
+    let bytes = payload(&wire.export().unwrap(), JOINT_KIND);
     let decoded: Cbor = ciborium::de::from_reader(bytes.as_slice()).unwrap();
     let with_field = |mut value: Cbor, path: &[&str]| {
         let mut node = &mut value;
@@ -768,7 +768,7 @@ fn unknown_wire_fields_are_refused() {
         out
     };
     for path in [&[][..], &["body"][..], &["body", "sampling"][..], &["body", "receipt"][..]] {
-        let tampered = with_field(decoded.clone(), path);
+        let tampered = contained(JOINT_KIND, &with_field(decoded.clone(), path));
         let error =
             JointSensitivityArtifactWire::consume(&tampered, &ExecutionContext::for_tests(1))
                 .unwrap_err();
@@ -978,6 +978,9 @@ fn the_one_factor_sensitivity_artifact_is_unchanged_and_refuses_the_joint_format
     assert_eq!(ZTransportSensitivityArtifactWire::consume(&v2_bytes, &ctx).unwrap(), v2);
     let v3_bytes =
         JointSensitivityArtifactWire::checked(baseline, &spec(), &ctx).unwrap().export().unwrap();
+    // Each encoding is read by the other family's consumer as that family's container.
+    let v2_bytes = contained(JOINT_KIND, &payload(&v2_bytes, ONE_FACTOR_KIND));
+    let v3_bytes = contained(ONE_FACTOR_KIND, &payload(&v3_bytes, JOINT_KIND));
     assert!(matches!(
         ZTransportSensitivityArtifactWire::consume(&v3_bytes, &ctx),
         Err(IoError::UnsupportedVersion { version: 3 })
@@ -1064,4 +1067,21 @@ fn source_backed_sensitivity_replays_full_original_source_and_rejects_changed_su
     let (code, detail) = refused(&error);
     assert_eq!(code, "invalid_argument");
     assert_eq!(detail, antecedent_core::reason_details::sensitivity_source::SURFACE_MISMATCH);
+}
+
+const JOINT_KIND: &str = "joint-sensitivity";
+const ONE_FACTOR_KIND: &str = "z-transport-sensitivity";
+
+/// The family encoding held by an exported study container of the given kind.
+fn payload(bytes: &[u8], kind: &str) -> Vec<u8> {
+    antecedent_io_core::compiled_study::open_family_artifact(bytes, kind)
+        .expect("an exported study container")
+        .bytes
+}
+
+/// A family encoding as the study container its consumer reads.
+fn contained(kind: &str, encoding: &[u8]) -> Vec<u8> {
+    antecedent_io_core::compiled_study::wrap_family_artifact(kind, "test", encoding)
+        .expect("a study container")
+        .bytes
 }

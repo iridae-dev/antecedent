@@ -13,6 +13,9 @@ use crate::analysis::z_transport_sensitivity_program::{
     TerminalError, compile_z_transport_mechanism_sensitivity,
 };
 
+/// Kind of the study-container node that holds the encoding.
+const FAMILY_KIND: &str = "z-transport-sensitivity";
+
 /// The sensitivity artifact format this reader writes and accepts.
 pub const Z_TRANSPORT_SENSITIVITY_ARTIFACT_VERSION: u32 = 2;
 
@@ -162,7 +165,11 @@ impl ZTransportSensitivityArtifactWire {
     ///
     /// Returns an error if serialization fails.
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
-        to_cbor(self)
+        antecedent_io_core::compiled_study::export_family_artifact(
+            FAMILY_KIND,
+            &[&self.baseline_premises_digest],
+            to_cbor(self)?,
+        )
     }
 
     /// Validate bindings and independently recompute the response range under
@@ -187,6 +194,8 @@ impl ZTransportSensitivityArtifactWire {
         limits: ZTransportConsumeLimits,
         ctx: &ExecutionContext,
     ) -> Result<Self, IoError> {
+        let bytes =
+            &antecedent_io_core::compiled_study::open_family_artifact(bytes, FAMILY_KIND)?.bytes;
         let wire: Self = decode_with_version(bytes, |version: u32| {
             if version == Z_TRANSPORT_SENSITIVITY_ARTIFACT_VERSION {
                 Ok(())

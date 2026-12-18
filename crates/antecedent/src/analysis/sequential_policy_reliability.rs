@@ -31,6 +31,9 @@ use antecedent_design::sequential_evaluation_artifact::{
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
+/// Kind of the study-container node that holds the encoding.
+const FAMILY_KIND: &str = "sequential-policy-reliability";
+
 /// A refusal of the sequential producer, diagnostic, or portable replay.
 #[derive(Debug, thiserror::Error)]
 pub enum SequentialReliabilityError {
@@ -529,7 +532,11 @@ impl SequentialPolicyReliabilityPlan {
         if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
             return Err(SequentialReliabilityError::Invalid("artifact too large"));
         }
-        Ok(bytes)
+        Ok(antecedent_io_core::compiled_study::export_family_artifact(
+            FAMILY_KIND,
+            &[&self.lowered.identity().to_hex()],
+            bytes,
+        )?)
     }
 }
 fn report_digest(report: &ReliabilityReport) -> Result<String, SequentialReliabilityError> {
@@ -547,6 +554,8 @@ pub fn consume_sequential_policy_reliability(
     expected: Option<SemanticDigest>,
     ctx: &ExecutionContext,
 ) -> Result<SequentialPolicyReliabilityResult, SequentialReliabilityError> {
+    let bytes =
+        &antecedent_io_core::compiled_study::open_family_artifact(bytes, FAMILY_KIND)?.bytes;
     if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(SequentialReliabilityError::Invalid("artifact too large"));
     }
