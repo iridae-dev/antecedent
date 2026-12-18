@@ -9,6 +9,8 @@ mod gaussian;
 mod interval;
 mod roll_forward;
 mod runner;
+#[cfg(test)]
+mod runner_tests;
 mod stack;
 
 pub use self::attribute::{AttributionDeclaration, AttributionLayer};
