@@ -555,6 +555,11 @@ impl CallbackSessionHandle {
         policy_json: &str,
         token: &Bound<'_, PyAny>,
     ) -> PyResult<Checked> {
+        if let Some(value) = identity_json {
+            crate::bridge::admit_text(value)?;
+        }
+        crate::bridge::admit_text(inputs_json)?;
+        crate::bridge::admit_text(policy_json)?;
         let token = shared_token(token)?;
         crate::detach_catch(py, move || {
             let policy = policy_of(policy_json)?;

@@ -120,6 +120,7 @@ fn composition_check(
     relations_json: &str,
     operation: Option<&str>,
 ) -> PyResult<Pair> {
+    crate::bridge::admit_text(relations_json)?;
     check_size(relations_json)?;
     let owned: Vec<DecisionInput> = inputs.iter().map(|input| input.inner.clone()).collect();
     let checked = relations_from(relations_json).and_then(|relations| {
@@ -139,6 +140,7 @@ fn composition_check_paired_draws(
     inputs: Vec<PyRef<'_, PyDecisionInput>>,
     relations_json: &str,
 ) -> PyResult<Pair> {
+    crate::bridge::admit_text(relations_json)?;
     check_size(relations_json)?;
     let owned: Vec<DecisionInput> = inputs.iter().map(|input| input.inner.clone()).collect();
     let checked =

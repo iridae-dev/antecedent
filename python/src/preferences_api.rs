@@ -1304,6 +1304,11 @@ fn prepare_preferences(
     means: Option<&str>,
     structures: Option<StructureInputs<'_>>,
 ) -> PyResult<(Option<PreparedTradeoff>, Option<String>)> {
+    crate::bridge::admit_text(contract_json)?;
+    if let Some(value) = measure_json {
+        crate::bridge::admit_text(value)?;
+    }
+    crate::bridge::admit_text(options_json)?;
     crate::catch_ffi(|| {
         let contract = contract_from(contract_json)?;
         let measure = measure_opt(measure_json)?;
@@ -1456,6 +1461,12 @@ fn decide_preferences_structures(
     sources: Vec<Option<PyRef<'_, PyJointDistributionArtifact>>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<Reply> {
+    crate::bridge::admit_text(contract_json)?;
+    if let Some(value) = measure_json {
+        crate::bridge::admit_text(value)?;
+    }
+    crate::bridge::admit_text(options_json)?;
+    crate::bridge::admit_text(claims_json)?;
     crate::catch_ffi(|| {
         let contract = contract_from(contract_json)?;
         let measure = measure_opt(measure_json)?;

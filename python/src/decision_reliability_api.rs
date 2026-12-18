@@ -322,6 +322,7 @@ fn decision_reliability_calculation(
     cancel: Option<PyCancellationToken>,
     prepare_only: bool,
 ) -> PyResult<Refused<ReliabilityOutput>> {
+    crate::bridge::admit_text(request_json)?;
     let ctx = execution_context(seed, None, cancel);
     let refused = std::sync::Mutex::new(None);
     let outcome = run_worker(py, ctx, |ctx| {
@@ -524,6 +525,11 @@ fn decision_reliability_assess(
     cancel: Option<PyCancellationToken>,
     prepare_only: bool,
 ) -> PyResult<Refused<ReliabilityOutput>> {
+    crate::bridge::admit_text(draws_json)?;
+    if let Some(value) = validation_json {
+        crate::bridge::admit_text(value)?;
+    }
+    crate::bridge::admit_text(request_json)?;
     let ctx = execution_context(seed, None, cancel);
     let refused = std::sync::Mutex::new(None);
     let outcome = run_worker(py, ctx, |ctx| {
@@ -600,6 +606,8 @@ fn decision_reliability_rank(
     cancel: Option<PyCancellationToken>,
     prepare_only: bool,
 ) -> PyResult<Refused<ReliabilityOutput>> {
+    crate::bridge::admit_text(draws_json)?;
+    crate::bridge::admit_text(request_json)?;
     let ctx = execution_context(seed, None, cancel);
     // A compiler refusal is raised as the Python error it is, after the worker returns.
     let refused = std::sync::Mutex::new(None);
@@ -676,6 +684,12 @@ fn decision_reliability_derive(
     cancel: Option<PyCancellationToken>,
     prepare_only: bool,
 ) -> PyResult<Refused<ReliabilityOutput>> {
+    crate::bridge::admit_text(draws_json)?;
+    if let Some(value) = validation_json {
+        crate::bridge::admit_text(value)?;
+    }
+    crate::bridge::admit_text(request_json)?;
+    crate::bridge::admit_text(interval_json)?;
     let ctx = execution_context(seed, None, cancel);
     let refused = std::sync::Mutex::new(None);
     let outcome = run_worker(py, ctx, |ctx| {
@@ -734,6 +748,10 @@ fn decision_reliability_consume_derived(
     seed: u64,
     cancel: Option<PyCancellationToken>,
 ) -> PyResult<Refused<String>> {
+    if let Some(value) = expected_json {
+        crate::bridge::admit_text(value)?;
+    }
+    crate::bridge::admit_text(interval_json)?;
     let ctx = execution_context(seed, None, cancel);
     run_worker(py, ctx, move |ctx| {
         let expected = match expected_json.map(parse_expectation) {
@@ -763,6 +781,10 @@ fn decision_reliability_verify_derived(
     seed: u64,
     cancel: Option<PyCancellationToken>,
 ) -> PyResult<Option<String>> {
+    crate::bridge::admit_text(derived_json)?;
+    if let Some(value) = expected_json {
+        crate::bridge::admit_text(value)?;
+    }
     let ctx = execution_context(seed, None, cancel);
     let outcome = run_worker(py, ctx, move |ctx| {
         let expected = match expected_json.map(parse_expectation) {
@@ -970,6 +992,11 @@ fn decision_reliability_assess_producer(
     cancel: Option<PyCancellationToken>,
     prepare_only: bool,
 ) -> PyResult<Refused<ReliabilityOutput>> {
+    crate::bridge::admit_text(output_json)?;
+    if let Some(value) = validation_json {
+        crate::bridge::admit_text(value)?;
+    }
+    crate::bridge::admit_text(request_json)?;
     let ctx = execution_context(seed, None, cancel);
     let refused = std::sync::Mutex::new(None);
     let outcome = run_worker(py, ctx, |ctx| {
@@ -1033,6 +1060,8 @@ fn decision_reliability_rank_producer(
     cancel: Option<PyCancellationToken>,
     prepare_only: bool,
 ) -> PyResult<Refused<ReliabilityOutput>> {
+    crate::bridge::admit_text(output_json)?;
+    crate::bridge::admit_text(request_json)?;
     let ctx = execution_context(seed, None, cancel);
     let refused = std::sync::Mutex::new(None);
     let outcome = run_worker(py, ctx, |ctx| {
@@ -1073,6 +1102,12 @@ fn decision_reliability_derive_producer(
     cancel: Option<PyCancellationToken>,
     prepare_only: bool,
 ) -> PyResult<Refused<ReliabilityOutput>> {
+    crate::bridge::admit_text(output_json)?;
+    if let Some(value) = validation_json {
+        crate::bridge::admit_text(value)?;
+    }
+    crate::bridge::admit_text(request_json)?;
+    crate::bridge::admit_text(interval_json)?;
     let ctx = execution_context(seed, None, cancel);
     let refused = std::sync::Mutex::new(None);
     let outcome = run_worker(py, ctx, |ctx| {

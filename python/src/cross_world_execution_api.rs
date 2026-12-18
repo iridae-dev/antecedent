@@ -329,6 +329,7 @@ impl PyCrossWorldExecutor {
         request_json: &str,
         cancel: Option<PyCancellationToken>,
     ) -> PyResult<Refused<String>> {
+        crate::bridge::admit_text(request_json)?;
         // A malformed request refuses here, as it does for seal, before any compile.
         let wire = match parse_request(request_json) {
             Ok(wire) => wire,
@@ -364,6 +365,8 @@ impl PyCrossWorldExecutor {
         alternatives_json: &str,
         cancel: Option<PyCancellationToken>,
     ) -> PyResult<Refused<String>> {
+        crate::bridge::admit_text(request_json)?;
+        crate::bridge::admit_text(alternatives_json)?;
         let wire = match parse_request(request_json) {
             Ok(wire) => wire,
             Err(e) => return Ok((None, Some(e))),
@@ -521,6 +524,7 @@ fn cross_world_seal(
     artifact_id: &str,
     cancel: Option<PyCancellationToken>,
 ) -> PyResult<Refused<(Py<PyBytes>, String)>> {
+    crate::bridge::admit_text(request_json)?;
     // The request is checked before it compiles, so a malformed one refuses as it always has.
     let wire = match parse_request(request_json) {
         Ok(wire) => wire,

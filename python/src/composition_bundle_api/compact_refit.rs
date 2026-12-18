@@ -137,6 +137,7 @@ fn composition_compile_compact_refit(
     cancel: Option<PyCancellationToken>,
     memory_bytes: Option<crate::bridge::Limit<u64>>,
 ) -> PyResult<Checked<PyCompactModelRefitPlan>> {
+    crate::bridge::admit_text(training_json)?;
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let ctx = context(seed, threads, cancel, memory_bytes);
     let result = crate::detach_catch(py, || {

@@ -303,6 +303,8 @@ fn chain_decision_compile(
     action_worlds: bool,
     cancel: Option<PyCancellationToken>,
 ) -> PyResult<Refused<PyChainDecisionPlan>> {
+    crate::bridge::admit_text(record_json)?;
+    crate::bridge::admit_text(contract_json)?;
     crate::catch_ffi(|| {
         let draft = match parse_record(record_json) {
             Ok(draft) => draft,
@@ -487,6 +489,8 @@ fn chain_robust_decision_compile(
     contract_json: &str,
     cancel: Option<PyCancellationToken>,
 ) -> PyResult<Refused<PyChainRobustDecisionPlan>> {
+    crate::bridge::admit_text(record_json)?;
+    crate::bridge::admit_text(contract_json)?;
     crate::catch_ffi(|| {
         let draft = match parse_record(record_json) {
             Ok(draft) => draft,

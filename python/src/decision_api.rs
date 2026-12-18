@@ -350,6 +350,8 @@ fn evaluate_decision_means(
     original_effect: Option<(Py<crate::AteAnalysisResult>, f64, String, String)>,
     original_response: Option<Py<crate::program_claims_api::PyNativeResponseClaim>>,
 ) -> PyResult<(Option<String>, Option<String>)> {
+    crate::bridge::admit_text(contract_json)?;
+    crate::bridge::admit_text(coordinates_json)?;
     match prepare_decision_means(
         contract_json,
         coordinates_json,
@@ -783,6 +785,9 @@ fn evaluate_robust_decision(
     sources: Vec<Option<PyRef<'_, PyJointDistributionArtifact>>>,
     receipts_json: &str,
 ) -> PyResult<(Option<String>, Option<String>)> {
+    crate::bridge::admit_text(declaration_json)?;
+    crate::bridge::admit_text(claims_json)?;
+    crate::bridge::admit_text(receipts_json)?;
     crate::catch_ffi(|| {
         check_size(declaration_json)?;
         check_size(claims_json)?;
@@ -858,6 +863,9 @@ fn prepare_claim_decision(
     sources: Vec<Option<PyRef<'_, PyJointDistributionArtifact>>>,
     receipts_json: &str,
 ) -> PyResult<(Option<PreparedClaims>, Option<String>)> {
+    crate::bridge::admit_text(declaration_json)?;
+    crate::bridge::admit_text(claims_json)?;
+    crate::bridge::admit_text(receipts_json)?;
     crate::catch_ffi(|| {
         check_size(declaration_json)?;
         check_size(claims_json)?;
@@ -892,6 +900,9 @@ fn export_robust_decision<'py>(
     receipts_json: &str,
     artifact_id: &str,
 ) -> PyResult<(Option<Bound<'py, PyBytes>>, Option<String>)> {
+    crate::bridge::admit_text(declaration_json)?;
+    crate::bridge::admit_text(claims_json)?;
+    crate::bridge::admit_text(receipts_json)?;
     crate::catch_ffi(|| {
         check_size(declaration_json)?;
         check_size(claims_json)?;
@@ -920,6 +931,8 @@ fn replay_robust_decision(
     claims_json: &str,
     sources: Vec<Option<PyRef<'_, PyJointDistributionArtifact>>>,
 ) -> PyResult<(Option<String>, Option<String>)> {
+    crate::bridge::admit_text(declaration_json)?;
+    crate::bridge::admit_text(claims_json)?;
     crate::catch_ffi(|| {
         check_size(declaration_json)?;
         check_size(claims_json)?;
@@ -1036,6 +1049,8 @@ fn evaluate_identified_set_decision(
     declaration_json: &str,
     utilities_json: &str,
 ) -> PyResult<DecisionPayload> {
+    crate::bridge::admit_text(declaration_json)?;
+    crate::bridge::admit_text(utilities_json)?;
     match prepare_identified_set_decision(declaration_json, utilities_json)? {
         (Some(plan), _) => plan.run(),
         (None, refusal) => Ok((None, refusal)),
@@ -1137,6 +1152,7 @@ fn identified_utility_interval(
     action_id: &str,
     intervals: Vec<(f64, f64)>,
 ) -> PyResult<IntervalOrRefusal> {
+    crate::bridge::admit_text(declaration_json)?;
     match prepare_utility_interval(declaration_json, action_id, intervals)? {
         (Some(plan), _) => plan.run(),
         (None, refusal) => Ok((None, refusal)),

@@ -309,6 +309,11 @@ fn decide_scenario_claims(
     seed: u64,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<Pair> {
+    crate::bridge::admit_text(declaration_json)?;
+    crate::bridge::admit_text(binding_json)?;
+    if let Some(value) = weights_json {
+        crate::bridge::admit_text(value)?;
+    }
     // Built on the calling thread: the Execution's policy is thread-local.
     let ctx = crate::transport_common::execution_context(seed, None, cancel);
     check_size(declaration_json)?;
@@ -469,6 +474,9 @@ fn scenario_identified_utilities(
     support_json: &str,
     route: &str,
 ) -> PyResult<Pair> {
+    crate::bridge::admit_text(declaration_json)?;
+    crate::bridge::admit_text(binding_json)?;
+    crate::bridge::admit_text(support_json)?;
     check_size(declaration_json)?;
     check_size(binding_json)?;
     check_size(support_json)?;
@@ -548,6 +556,9 @@ fn interval_identified_action_utilities(
     reading: &str,
     support_json: &str,
 ) -> PyResult<Pair> {
+    crate::bridge::admit_text(declaration_json)?;
+    crate::bridge::admit_text(intervals_json)?;
+    crate::bridge::admit_text(support_json)?;
     check_size(declaration_json)?;
     check_size(intervals_json)?;
     check_size(support_json)?;
