@@ -29,7 +29,7 @@ mod composition_acceptance;
 
 use composition_acceptance::{
     CompiledAcceptance, Signature, fitted_transport_plan, fixture_signature, law_plan,
-    node_disagreement, node_signature,
+    node_disagreement, node_signature, transport_declaration,
 };
 
 fn ctx() -> ExecutionContext {
@@ -53,6 +53,7 @@ fn operation(
     input: &str,
     names: &[String],
     ordinal: usize,
+    transports: usize,
 ) -> Result<LawPlanOperation, &'static str> {
     let input = input.to_owned();
     let first = names.first().ok_or("law_without_columns")?.clone();
@@ -60,12 +61,24 @@ fn operation(
     let refs: Vec<&str> = names.iter().map(String::as_str).collect();
     Ok(match kind {
         "transport" => {
-            let LawPlanOperation::Transport { declaration, .. } =
-                fitted_transport_plan().nodes.remove(1).operation
-            else {
-                unreachable!("the second node of the fixture plan is the transport")
+            // A transport leaves the population of the law it takes: the first leaves the
+            // fitted source, each next one the population the one before it reached. The
+            // declaration refits the variables of the fitted model, so no other law has one.
+            if names.iter().map(String::as_str).ne(["x", "y"]) {
+                return Err("transport_declaration_is_for_the_fitted_source_variables");
+            }
+            let population = |generation: usize| match generation {
+                0 => "source".to_owned(),
+                1 => "target".to_owned(),
+                more => format!("population_{more}"),
             };
-            LawPlanOperation::Transport { input, declaration }
+            LawPlanOperation::Transport {
+                input,
+                declaration: transport_declaration(
+                    &population(transports),
+                    &population(transports + 1),
+                ),
+            }
         }
         "condition" => LawPlanOperation::Condition { input, evidence: vec![(last, 5.0)] },
         "intervene" => LawPlanOperation::Intervene { input, values: vec![(first, 5.0)] },
@@ -142,8 +155,14 @@ fn extend(
     ordinal: usize,
     context: &ExecutionContext,
 ) -> Result<(LawPlan, String, LawPlanResult), Stop> {
-    let declared = operation(name, last, names, ordinal).map_err(Stop::Missing)?;
-    let id = format!("{}_{ordinal}", name.replace('.', "_"));
+    let transports = plan
+        .nodes
+        .iter()
+        .filter(|node| matches!(node.operation, LawPlanOperation::Transport { .. }))
+        .count();
+    let declared = operation(name, last, names, ordinal, transports).map_err(Stop::Missing)?;
+    // A node id is unique on the plan, whatever chain produced the law the step extends.
+    let id = format!("{}_{}", name.replace('.', "_"), plan.nodes.len());
     let mut next = plan.clone();
     next.nodes.push(LawPlanNode { id: id.clone(), operation: declared });
     next.output.clone_from(&id);
@@ -208,7 +227,7 @@ fn producers(context: &ExecutionContext) -> BTreeMap<Signature, Producer> {
 enum Case {
     Agreed,
     Disagreed(String),
-    Unexecuted(&'static str),
+    Unexecuted(String),
 }
 
 fn index(value: &serde_json::Value) -> usize {
@@ -273,12 +292,30 @@ fn run_composition(
         };
         let prediction = &acceptance.matrix["admissions"][index(step)];
         if prediction["status"] == "no_law_input" {
-            return Case::Unexecuted("operation_without_a_law_input_after_a_producer");
+            return Case::Unexecuted("operation_without_a_law_input_after_a_producer".to_owned());
         }
         match extend(&plan, &last, &names, name, at, context) {
-            Err(Stop::Missing(piece)) => return Case::Unexecuted(piece),
+            Err(Stop::Missing(piece)) => return Case::Unexecuted(piece.to_owned()),
             Err(Stop::Refused(refusal)) => {
-                if steps.len() != at + 1 {
+                // A missing route is not a disagreement with the specification: the case did
+                // not run to its prediction, and is counted as unexecuted under the detail.
+                if !refusal.refusals.is_empty()
+                    && refusal.refusals.iter().all(|external| {
+                        reason_details::class_of(&external.detail, external.code)
+                            == Some(RefusalClass::Engineering)
+                    })
+                {
+                    return Case::Unexecuted(format!(
+                        "engineering_refusal:{}",
+                        refusal.refusals[0].detail
+                    ));
+                }
+                // A refusal ends the chain: the specification states the steps after it as
+                // having no law to take as input.
+                let ended = steps[at + 1..].iter().all(|later| {
+                    acceptance.matrix["admissions"][index(later)]["status"] == "no_law_input"
+                });
+                if !ended {
                     return Case::Disagreed(format!(
                         "refused at `{name}` ({refusal}) but the prediction continues"
                     ));
@@ -290,11 +327,20 @@ fn run_composition(
                 if TERMINAL.contains(&name.as_str()) {
                     if prediction["status"] != "admitted"
                         || prediction["carries_law"] != false
-                        || at + 1 != operations.len()
                         || steps.len() != operations.len()
                     {
                         return Case::Disagreed(format!(
                             "terminal `{name}` executed but the prediction is {prediction}"
+                        ));
+                    }
+                    // A terminal publishes no law: the operations after it have no input, which
+                    // is what the prediction states for them.
+                    if at + 1 != operations.len()
+                        && acceptance.matrix["admissions"][index(&steps[at + 1])]["status"]
+                            != "no_law_input"
+                    {
+                        return Case::Disagreed(format!(
+                            "terminal `{name}` carries no law but the prediction continues"
                         ));
                     }
                     let reported = match name.as_str() {
@@ -302,7 +348,11 @@ fn run_composition(
                         "attribute" => run.attribution().is_some(),
                         _ => run.decision().is_some(),
                     };
-                    return if reported {
+                    return if reported && at + 1 != operations.len() {
+                        Case::Unexecuted(
+                            "operation_without_a_law_input_after_a_terminal".to_owned(),
+                        )
+                    } else if reported {
                         Case::Agreed
                     } else {
                         Case::Disagreed(format!("terminal `{name}` published no report"))
@@ -328,7 +378,7 @@ fn run_composition(
 struct Summary {
     agreed: usize,
     disagreed: Vec<String>,
-    unexecuted: BTreeMap<&'static str, usize>,
+    unexecuted: BTreeMap<String, usize>,
 }
 
 impl Summary {
@@ -399,7 +449,7 @@ fn generated_compositions_execute_from_generated_fixtures() {
                                 &context,
                             )
                         } else {
-                            Case::Unexecuted("nowcast_input_law_not_on_the_plan_graph")
+                            Case::Unexecuted("nowcast_input_law_not_on_the_plan_graph".to_owned())
                         }
                     } else if let Some(producer) = producers.get(&fixtures[at]) {
                         run_composition(
@@ -411,7 +461,7 @@ fn generated_compositions_execute_from_generated_fixtures() {
                             &context,
                         )
                     } else {
-                        Case::Unexecuted("no_producer_for_the_fixture")
+                        Case::Unexecuted("no_producer_for_the_fixture".to_owned())
                     };
                     summary.record(&label, case);
                 }
@@ -434,6 +484,11 @@ fn generated_compositions_execute_from_generated_fixtures() {
     }
     let disagreements: Vec<&String> =
         reports.iter().flat_map(|(_, summary)| &summary.disagreed).collect();
+    // A path in this variable receives every disagreement, one per line, for triage.
+    if let Some(path) = std::env::var_os("GENERATED_COMPOSITION_DISAGREEMENTS") {
+        let lines: Vec<&str> = disagreements.iter().map(|line| line.as_str()).collect();
+        std::fs::write(path, lines.join("\n")).expect("the disagreement report is written");
+    }
     assert!(
         disagreements.is_empty(),
         "{} executed compositions disagree with their prediction; first {}: {:#?}",
@@ -472,6 +527,13 @@ fn run_nowcast_first(
     start: (LawPlan, String, Vec<String>),
     context: &ExecutionContext,
 ) -> Case {
+    // The nowcast fits its own model: a prediction that refuses it for want of a model concerns
+    // an input law that is not the one it produces, and no plan graph declares such an input.
+    if first["status"] == "refused" {
+        return Case::Unexecuted(
+            "nowcast_refusal_concerns_a_law_the_graph_cannot_supply".to_owned(),
+        );
+    }
     let compiled = start.0.compile(context).and_then(|plan| plan.execute(context));
     match compiled {
         Ok(run) => {

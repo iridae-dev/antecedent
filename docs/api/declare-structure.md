@@ -45,7 +45,7 @@ The names you reach for first, in the order you use them. A name is written as y
 
 ## Every public name
 
-138 names in 9 modules, functions before classes, in the order each module exports them. Each name links to its full entry in the generated API reference.
+153 names in 9 modules, functions before classes, in the order each module exports them. Each name links to its full entry in the generated API reference.
 
 - [`antecedent`](#antecedent)
 - [`antecedent.graph`](#antecedentgraph): Graph types and interchange helpers.
@@ -67,6 +67,7 @@ The names you reach for first, in the order you use them. A name is written as y
 | <a href="../../python/antecedent.html#Pag"><code>Pag</code></a> | <code>()</code> | A partial ancestral graph: an equivalence class of MAGs, allowing latent confounding. |
 | <a href="../../python/antecedent.html#Admg"><code>Admg</code></a> | <code>()</code> | An acyclic directed mixed graph: directed causal edges plus bidirected latent confounding. |
 | <a href="../../python/antecedent.html#TemporalDag"><code>TemporalDag</code></a> | <code>()</code> | A directed acyclic graph over lagged variables: the causal structure of a time series. |
+| <a href="../../python/antecedent.html#Discover"><code>Discover</code></a> | <code>(data: Any, method: Any)</code> | Declare a structure search. |
 
 ### `antecedent.graph`
 
@@ -110,6 +111,7 @@ Causal structure learning: algorithm configurations, graph posteriors and review
 | <a href="../../python/antecedent/discovery.html#graph_posterior_map_dag"><code>graph_posterior_map_dag</code></a> | <code>(post: GraphPosterior) -&gt; Dag</code> | MAP DAG from a graph posterior (maximum-weight atom). |
 | <a href="../../python/antecedent/discovery.html#graph_posterior_map_edges"><code>graph_posterior_map_edges</code></a> | <code>(post: GraphPosterior) -&gt; list[tuple[str, str]]</code> | Oriented edges from the maximum-weight adjacency mask in a graph posterior. |
 | <a href="../../python/antecedent/discovery.html#pool_search_over_imputations"><code>pool_search_over_imputations</code></a> | <code>(search: Any, imputations: Sequence[Any], *, execution: Execution &#124; None = None) -&gt; GraphPosterior</code> | Run the posterior search <code>search</code> over completed tables and return the pooled posterior. |
+| <a href="../../python/antecedent/discovery.html#prepare"><code>prepare</code></a> | <code>(data=None, *, imputations=None, method, execution=None, weights=None, regimes=None) -&gt; PreparedDiscovery</code> | Compile a structure search without fitting or accepting a graph. |
 | <a href="../../python/antecedent/discovery.html#run_static_discovery"><code>run_static_discovery</code></a> | <code>(data: Any, discovery: StaticDiscovery, *, execution: Execution &#124; None = None) -&gt; tuple[DiscoveryResult, str]</code> | Run a tabular configuration (PC, GES, LiNGAM, NOTEARS, FCI or RFCI) without review. |
 | <a href="../../python/antecedent/discovery.html#run_temporal_discovery"><code>run_temporal_discovery</code></a> | <code>(data: Any, discovery: TemporalDiscovery, *, execution: Execution &#124; None = None) -&gt; tuple[DiscoveryResult, str]</code> | Run a PCMCI, PCMCI+ or LPCMCI configuration without review. |
 | <a href="../../python/antecedent/discovery.html#two_regime_half_split"><code>two_regime_half_split</code></a> | <code>(series_len: int) -&gt; list[int]</code> | Return the two-regime half-split regime ids for a series of the given length (opt-in for RPCMCI). |
@@ -137,6 +139,7 @@ Causal structure learning: algorithm configurations, graph posteriors and review
 | <a href="../../python/antecedent/discovery.html#PCMCIPlus"><code>PCMCIPlus</code></a> | <code>(max_lag: int = _DEFAULTS['max_lag'], alpha: float = _DEFAULTS['alpha'], fdr: bool = True, ci: CiSpec = 'parcorr', ...)</code> | PCMCI+: lagged and contemporaneous links of a multivariate time series. |
 | <a href="../../python/antecedent/discovery.html#PagMcmc"><code>PagMcmc</code></a> | <code>(n_chains: int = 4, n_warmup: int = 500, n_draws: int = 2000, thin: int = 1, kind: Literal['pag_mcmc'] = 'pag_mcmc')</code> | Metropolis posterior over PAG classes of Gaussian maximal ancestral graphs. |
 | <a href="../../python/antecedent/discovery.html#PcmciDiscoveryResult"><code>PcmciDiscoveryResult</code></a> | <code>(links: list[DiscoveredLink], algorithm_id: str, algorithm_config: str, ci_tests: int, links_retained: int, ...)</code> | The result of PCMCI discovery: the retained lagged links and the run's counters. |
+| <a href="../../python/antecedent/discovery.html#PreparedDiscovery"><code>PreparedDiscovery</code></a> | <code>()</code> | A checked search on retained observations. |
 | <a href="../../python/antecedent/discovery.html#RFCI"><code>RFCI</code></a> | <code>(alpha: float = _DEFAULTS['alpha'], fdr: bool = True, ci: CiSpec = 'parcorr', ...)</code> | RFCI: a faster approximation of <code>FCI</code> that runs fewer conditional-independence tests. |
 | <a href="../../python/antecedent/discovery.html#RPCMCI"><code>RPCMCI</code></a> | <code>(max_lag: int = _DEFAULTS['max_lag'], alpha: float = _DEFAULTS['alpha'], fdr: bool = True, ci: CiSpec = 'parcorr', ...)</code> | Regime-PCMCI over one complete series. |
 | <a href="../../python/antecedent/discovery.html#RpcmciDiscoverySummary"><code>RpcmciDiscoverySummary</code></a> | <code>(algorithm: str, n_regimes: int, regime_ids: list[int], directed_edges: list[int], undirected_edges: list[int], ...)</code> | The result of RPCMCI discovery: typed regimes and their edges, without collapsing to one graph. |
@@ -153,7 +156,9 @@ Validation checks of a temporal structure search, through the compiled <code>Dis
 
 | Name | Signature | Purpose |
 | --- | --- | --- |
+| <a href="../../python/antecedent/discovery_validation.html#prepare"><code>prepare</code></a> | <code>(data, check, *, max_lag=None, alpha=None, fdr=False, ci=None, replicates=20, block_size=20, transform='permute', ...)</code> | Bind the same inputs as validate_discovery without running the check. |
 | <a href="../../python/antecedent/discovery_validation.html#validate_discovery"><code>validate_discovery</code></a> | <code>(data, check, *, max_lag=None, alpha=None, fdr=False, ci=None, replicates=20, block_size=20, transform='permute', ...)</code> | Run <code>check</code> on the temporal search of a study over <code>data</code>, through the compiler. |
+| <a href="../../python/antecedent/discovery_validation.html#PreparedDiscoveryCheck"><code>PreparedDiscoveryCheck</code></a> | <code>()</code> | A lowered temporal search check bound to the original observations. |
 | <a href="../../python/antecedent/discovery_validation.html#DiscoveryCheckName"><code>DiscoveryCheckName</code></a> | <code>= Literal['block_bootstrap', 'false_positive', 'alpha', 'lag_window', 'ci_test', 'orientation', 'synthetic_null', ...</code> |  |
 
 ### `antecedent.selective_discovery`
@@ -162,7 +167,9 @@ Selective discovery: reuse conditional-independence statistics across discovery 
 
 | Name | Signature | Purpose |
 | --- | --- | --- |
+| <a href="../../python/antecedent/selective_discovery.html#prepare_stability_frequencies"><code>prepare_stability_frequencies</code></a> | <code>(reference, resamples, *, requested, execution=None) -&gt; PreparedStabilityFrequencies</code> | Snapshot native outcomes from completed selective searches on the same variables. |
 | <a href="../../python/antecedent/selective_discovery.html#discover_on_split"><code>discover_on_split</code></a> | <code>(contract, data, *, discovery_fraction=None, split_seed=None, discovery_rows=None, weights=None, mask=None, ...)</code> | Split the rows of <code>data</code> and discover on the discovery part only. |
+| <a href="../../python/antecedent/selective_discovery.html#prepare_split"><code>prepare_split</code></a> | <code>(contract, data, *, discovery_fraction=None, split_seed=None, discovery_rows=None, weights=None, mask=None, ...)</code> | Bind the rows and split rule of discover_on_split without searching. |
 | <a href="../../python/antecedent/selective_discovery.html#sample_split_effect"><code>sample_split_effect</code></a> | <code>(data: Mapping[str, Any], *, treatment: str, outcome: str, split_seed: int, execution: Execution &#124; None = None)</code> | Discover on half of the rows and estimate the treatment's effect on the other half. |
 | <a href="../../python/antecedent/selective_discovery.html#sample_split_parent_set_effect"><code>sample_split_parent_set_effect</code></a> | <code>(data, *, treatment, outcome, transformation, split_seed, max_degree=4, log_shift=None, required=(), forbidden=(), ...)</code> | Discover on half of the rows and estimate the treatment's effect on the other half. |
 | <a href="../../python/antecedent/selective_discovery.html#consume_selective_discovery_artifact"><code>consume_selective_discovery_artifact</code></a> | <code>(artifact: bytes, expected_identity: str &#124; None = None, *, retained_identity: str &#124; None = None)</code> | Validate an artifact (every identity recomputed) and return its identity and summary. |
@@ -180,6 +187,10 @@ Selective discovery: reuse conditional-independence statistics across discovery 
 | <a href="../../python/antecedent/selective_discovery.html#DiscoveryRevalidation"><code>DiscoveryRevalidation</code></a> | <code>(claims: Mapping[str, ClaimClassification], removed: tuple[str, ...], previous_identity: str, ...)</code> | The classification of every claim after a discovery change, with the graph identities. |
 | <a href="../../python/antecedent/selective_discovery.html#PerPopulationClaims"><code>PerPopulationClaims</code></a> | <code>(graph: CompositionGraph, keys: Mapping[str, DiscoveryClaimKeys])</code> | A composition graph extended with each population's discovery, keyed by population. |
 | <a href="../../python/antecedent/selective_discovery.html#PerPopulationDiscovery"><code>PerPopulationDiscovery</code></a> | <code>()</code> | Discovery run separately on each population's rows, with one retained store per population. |
+| <a href="../../python/antecedent/selective_discovery.html#PreparedPopulationSearch"><code>PreparedPopulationSearch</code></a> | <code>()</code> | A compiled multi-population request bound to its destination driver. |
+| <a href="../../python/antecedent/selective_discovery.html#PreparedSelectiveSearch"><code>PreparedSelectiveSearch</code></a> | <code>()</code> | A fixed request over the session's current statistics, including subsequent updates. |
+| <a href="../../python/antecedent/selective_discovery.html#PreparedStabilityFrequencies"><code>PreparedStabilityFrequencies</code></a> | <code>()</code> | A fixed reference and successful search outcomes in resample order. |
+| <a href="../../python/antecedent/selective_discovery.html#StabilityFrequencies"><code>StabilityFrequencies</code></a> | <code>(variable_names: tuple[str, ...], structure_class: str, replicates_requested: int, replicates_succeeded: int, ...)</code> | Frequencies over successful supplied structures with failed mass reported separately. |
 | <a href="../../python/antecedent/selective_discovery.html#PerPopulationReport"><code>PerPopulationReport</code></a> | <code>(populations: tuple[PopulationResult, ...], edges: tuple[PopulationEdge, ...], identity: str)</code> | Per-population structures lined up edge by edge. |
 | <a href="../../python/antecedent/selective_discovery.html#PopulationEdge"><code>PopulationEdge</code></a> | <code>(a: Node, b: Node, marks: Mapping[str, tuple[str, str] &#124; None], agrees: bool)</code> | One edge compared across populations. |
 | <a href="../../python/antecedent/selective_discovery.html#PopulationResult"><code>PopulationResult</code></a> | <code>(population: str, rows: int, data_identity: str, structure_identity: str, result_identity: str, ...)</code> | What discovery on one population's rows returned and retained. |
@@ -189,6 +200,7 @@ Selective discovery: reuse conditional-independence statistics across discovery 
 | <a href="../../python/antecedent/selective_discovery.html#SplitEffect"><code>SplitEffect</code></a> | <code>(effect: float, lower: float, upper: float, level: float, standard_error: float, analysis_rows: int, ...)</code> | The linear effect of a treatment on an outcome estimated after discovery on a row split. |
 | <a href="../../python/antecedent/selective_discovery.html#SplitEffectInterval"><code>SplitEffectInterval</code></a> | <code>(level: float, lower: float, upper: float, degrees_of_freedom: float, calibration: str)</code> | The Student interval a routed analysis effect publishes at its declared level. |
 | <a href="../../python/antecedent/selective_discovery.html#SplitReceipt"><code>SplitReceipt</code></a> | <code>(rule: Mapping[str, Any], n_rows: int, masked_out_rows: tuple[int, ...], incomplete_rows: tuple[int, ...], ...)</code> | The record of one row split: enough to re-derive the partition and check a table. |
+| <a href="../../python/antecedent/selective_discovery.html#PreparedSampleSplit"><code>PreparedSampleSplit</code></a> | <code>()</code> | A fixed split of eligible rows with weights bound to the discovery part. |
 | <a href="../../python/antecedent/selective_discovery.html#Edge"><code>Edge</code></a> | <code>(a: Node, b: Node, at_a: str, at_b: str, middle: int, unresolved_reason: str &#124; None)</code> | A marked edge between two nodes; <code>unresolved_reason</code> is <code>None</code> for a directed edge. |
 | <a href="../../python/antecedent/selective_discovery.html#ExportedState"><code>ExportedState</code></a> | <code>(artifact: bytes, identity: str, summary: Mapping[str, Any])</code> | An exported run: artifact bytes, their identity and a summary (no raw data). |
 | <a href="../../python/antecedent/selective_discovery.html#ConsumedSelectiveDiscovery"><code>ConsumedSelectiveDiscovery</code></a> | <code>(summary: Mapping[str, Any])</code> | Validated retained discovery receipts; resumption remains explicit. |
@@ -226,10 +238,12 @@ Retained-source learned RPCMCI, with independent replay and explicit regime revi
 
 | Name | Signature | Purpose |
 | --- | --- | --- |
+| <a href="../../python/antecedent/rpcmci_portable.html#prepare"><code>prepare</code></a> | <code>(config: RPCMCI, data: Any, *, execution: Execution &#124; None = None) -&gt; PreparedPortableSearch</code> | Bind the unweighted native series used by RPCMCI.run_portable. |
 | <a href="../../python/antecedent/rpcmci_portable.html#consume_learned_rpcmci"><code>consume_learned_rpcmci</code></a> | <code>(data: Any, *, expected_identity: str, execution: Execution &#124; None = None, retained_identity: str &#124; None = None)</code> | Rebuild from the embedded series and seed under the caller's resource controls. |
 | <a href="../../python/antecedent/rpcmci_portable.html#LearnedRpcmciRefusal"><code>LearnedRpcmciRefusal</code></a> |  | A refused declaration, replay, resource admission, or regime review. |
 | <a href="../../python/antecedent/rpcmci_portable.html#LearnedRpcmciRegimeScope"><code>LearnedRpcmciRegimeScope</code></a> | <code>(artifact_identity: str, data_identity: str, regime: int, graph_identity: str, assigned_rows: tuple[int, ...], ...)</code> | Source rows, contiguous original lag windows and stability for one graph. |
 | <a href="../../python/antecedent/rpcmci_portable.html#LearnedRpcmciArtifact"><code>LearnedRpcmciArtifact</code></a> | <code>(handle: _native.LearnedRpcmciHandle)</code> | The original data-driven labels, graphs and stability report as replayable evidence. |
+| <a href="../../python/antecedent/rpcmci_portable.html#PreparedPortableSearch"><code>PreparedPortableSearch</code></a> | <code>()</code> | A portable RPCMCI study with retained source rows and diagnostics. |
 
 ### `antecedent.graph_imputation_decision`
 
@@ -254,6 +268,7 @@ Decisions on a compiled graph-imputation mixture, at the source or in a target p
 | <a href="../../python/antecedent/graph_imputation_decision.html#MissingAtRandomTarget"><code>MissingAtRandomTarget</code></a> | <code>(observation_mechanism: str, sampling_design: str, observation_probabilities: Sequence[float], ...)</code> | The missing-at-random design of a raw target frame. |
 | <a href="../../python/antecedent/graph_imputation_decision.html#TargetBootstrap"><code>TargetBootstrap</code></a> | <code>(replicates: int = 40, seed: int = 1)</code> | Resampling of the target frame, from 40 to 256 replicates. |
 | <a href="../../python/antecedent/graph_imputation_decision.html#TransportTarget"><code>TransportTarget</code></a> | <code>(columns: Mapping[str, Sequence[float &#124; None]], selection: Sequence[str], target_population: str, ...)</code> | An independent target frame of pretreatment covariates. |
+| <a href="../../python/antecedent/graph_imputation_decision.html#prepare"><code>prepare</code></a> | <code>= _FamilyPreparation(compile_graph_imputation_decision, compile_graph_imputation_transport_bundle)</code> |  |
 | <a href="../../python/antecedent/graph_imputation_decision.html#GraphImputationRoute"><code>GraphImputationRoute</code></a> | <code>= Literal['effect', 'world', 'transport', 'kernel_transport', 'mar_transport']</code> | The route family a compiled decision belongs to. |
 
 ## See also

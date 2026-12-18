@@ -71,10 +71,13 @@ def test_nested_bayesian_named_prior_is_immutable_and_has_domain_errors():
         with pytest.raises(CausalTypeError) as caught:
             NestedMarkovPrior(g11=pair)
         assert caught.value.reason_code == "invalid_argument"
-    for pair in ((0.5, 1), (float("nan"), 1), (10**400, 1), (1_000_001, 1)):
+    for pair in ((0.5, 1), (float("nan"), 1), (10**400, 1)):
         with pytest.raises(CausalValueError) as caught:
             NestedMarkovPrior(q20=pair)
         assert caught.value.reason_code == "invalid_argument"
+    # A large shape is a strong prior, not a malformed one: the bound on prior shapes plus
+    # counts is checked where the posterior is formed, not as a fixed maximum here.
+    assert NestedMarkovPrior(q20=(1_000_001, 1)).q20 == (1_000_001.0, 1.0)
 
 
 def test_nested_bayesian_candidate_cannot_be_constructed_or_mutated():

@@ -2081,6 +2081,7 @@ class law_demand:  # noqa: N801
 
 class law_plan:  # noqa: N801
     COORDINATES_OR_READING: Final = "law_plan.coordinates_or_reading"
+    INPUT_WITHOUT_MECHANISMS: Final = "law_plan.input_without_mechanisms"
     LAYER_ABSENT: Final = "law_plan.layer_absent"
     MIXED_UNITS_OR_PARTITION: Final = "law_plan.mixed_units_or_partition"
     QUANTILE_OR_CDF: Final = "law_plan.quantile_or_cdf"
@@ -6451,6 +6452,7 @@ ALL: Final[tuple[str, ...]] = (
     "law_demand.outcome_input_unmet",
     "law_demand.resource",
     "law_plan.coordinates_or_reading",
+    "law_plan.input_without_mechanisms",
     "law_plan.layer_absent",
     "law_plan.mixed_units_or_partition",
     "law_plan.quantile_or_cdf",
@@ -10152,6 +10154,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "law_demand.outcome_input_unmet": ("distribution_meaning_mismatch",),
     "law_demand.resource": ("execution_resource_limit",),
     "law_plan.coordinates_or_reading": ("quantity_semantics_mismatch",),
+    "law_plan.input_without_mechanisms": ("route_not_supported",),
     "law_plan.layer_absent": ("uncertainty_representation_insufficient",),
     "law_plan.mixed_units_or_partition": ("quantity_semantics_mismatch",),
     "law_plan.quantile_or_cdf": ("uncertainty_representation_insufficient",),

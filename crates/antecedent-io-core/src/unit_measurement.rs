@@ -722,6 +722,10 @@ impl fmt::Display for Measurement {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         if let [entry] = self.entries.as_slice()
             && self.composed.is_none()
+            && entry.operation.is_none()
+            && entry.design.is_none()
+            && entry.treatment == ErrorTreatment::NoErrorClaim
+            && entry.running.is_none()
         {
             return entry.records.write_to(f, "");
         }

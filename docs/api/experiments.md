@@ -61,7 +61,7 @@ The names you reach for first, in the order you use them. A name is written as y
 
 ## Every public name
 
-142 names in 8 modules, functions before classes, in the order each module exports them. Each name links to its full entry in the generated API reference.
+144 names in 8 modules, functions before classes, in the order each module exports them. Each name links to its full entry in the generated API reference.
 
 - [`antecedent.experiment`](#antecedentexperiment): Randomized experiment designs, intention-to-treat queries and direct estimator utilities.
 - [`antecedent.factorial`](#antecedentfactorial): Native-backed utilities for two-factor randomized 2×2 experiments.
@@ -78,6 +78,8 @@ Randomized experiment designs, intention-to-treat queries and direct estimator u
 
 | Name | Signature | Purpose |
 | --- | --- | --- |
+| <a href="../../python/antecedent/experiment.html#prepare_randomized_quantile_on_grid"><code>prepare_randomized_quantile_on_grid</code></a> | <code>(outcome, treated, *, thresholds, tau, execution=None) -&gt; PreparedRandomizedQuantile</code> | Bind the unadjusted randomized quantile contrast on a strictly increasing grid. |
+| <a href="../../python/antecedent/experiment.html#PreparedRandomizedQuantile"><code>PreparedRandomizedQuantile</code></a> | <code>()</code> | A fixed randomized trial and its declared threshold grid. |
 | <a href="../../python/antecedent/experiment.html#ANCOVAEstimate"><code>ANCOVAEstimate</code></a> | <code>(effect: float, adjustment_coefficients: tuple[tuple[str, float], ...], standard_error: float, ...)</code> | Multi-covariate randomized ANCOVA with an HC0 standard error. |
 | <a href="../../python/antecedent/experiment.html#ComplierEffect"><code>ComplierEffect</code></a> | <code>(outcome: str, design: ExperimentDesign, received_treatment: Sequence[bool] &#124; str)</code> | Wald CACE/LATE from Bernoulli encouragement and observed receipt. |
 | <a href="../../python/antecedent/experiment.html#ComplierEffectEstimate"><code>ComplierEffectEstimate</code></a> | <code>(intention_to_treat_effect: float, first_stage_effect: float, complier_average_causal_effect: float, ...)</code> | ITT and Wald CACE/LATE for a randomized binary encouragement. |

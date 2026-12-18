@@ -55,16 +55,18 @@ The names you reach for first, in the order you use them. A name is written as y
 
 ## Every public name
 
-141 names in 10 modules, functions before classes, in the order each module exports them. Each name links to its full entry in the generated API reference.
+162 names in 12 modules, functions before classes, in the order each module exports them. Each name links to its full entry in the generated API reference.
 
 - [`antecedent`](#antecedent)
 - [`antecedent.inference`](#antecedentinference): Inference declarations: <code>Frequentist</code>, <code>Bayesian</code> and <code>ClassPrior</code>.
 - [`antecedent.estimators`](#antecedentestimators): Typed front-end over the <code>estimator_config=</code> dict kwarg.
 - [`antecedent.ids`](#antecedentids): Named choices for <code>prepare</code> and <code>analyze</code>: identification, estimator, profile, refutation.
 - [`antecedent.learners`](#antecedentlearners): Typed prediction models shared by causal estimators and transport providers.
+- [`antecedent.relational_learner`](#antecedentrelational_learner): A relational nuisance learner and the view each of its folds may read.
 - [`antecedent.execution`](#antecedentexecution): Execution policies: seed, threads, resource limits, cancellation and observers.
 - [`antecedent.execution_attempt`](#antecedentexecution_attempt): Diagnostic work observations around one original synchronous native execution.
 - [`antecedent.priors`](#antecedentpriors): External prior bank: catalog metadata and compatibility filtering.
+- [`antecedent.posterior_point`](#antecedentposterior_point): Supply observations or sufficient statistics for a posterior point calculation.
 - [`antecedent.design_models`](#antecedentdesign_models): Declared likelihoods and priors of the randomized-design Bayesian estimators.
 - [`antecedent.external_learners`](#antecedentexternal_learners): Explicit provider-backed nuisance learner fit and predict operations.
 
@@ -163,6 +165,16 @@ Typed prediction models shared by causal estimators and transport providers.
 | <a href="../../python/antecedent/learners.html#NeuralNet"><code>NeuralNet</code></a> | <code>(hidden: int = 32, epochs: int = 40, learning_rate: float = 0.05, device: str = 'cpu')</code> | Neural nuisance learner. |
 | <a href="../../python/antecedent/learners.html#LearnerSpec"><code>LearnerSpec</code></a> | <code>= Auto &#124; Linear &#124; Logistic &#124; Ridge &#124; ElasticNet &#124; GradientBoostedTrees &#124; RandomForest &#124; NeuralNet</code> |  |
 
+### `antecedent.relational_learner`
+
+A relational nuisance learner and the view each of its folds may read.
+
+| Name | Signature | Purpose |
+| --- | --- | --- |
+| <a href="../../python/antecedent/relational_learner.html#read_fold"><code>read_fold</code></a> | <code>(*, snapshot, path, tables, relationships, cutoffs, inputs, label, read=None) -&gt; FoldView</code> | Open <code>path</code> on <code>snapshot</code> and read <code>read</code> when it is given. |
+| <a href="../../python/antecedent/relational_learner.html#FoldView"><code>FoldView</code></a> | <code>(snapshot: str, path: str, tables: tuple[str, ...], readable: tuple[tuple[str, str], ...], ...)</code> | One fold: the snapshot, the columns it may read, and the value when a read succeeded. |
+| <a href="../../python/antecedent/relational_learner.html#RelationalLearnerRefusal"><code>RelationalLearnerRefusal</code></a> | <code>(message: str, *, reason: str, view: FoldView &#124; None = None)</code> | A fold was asked for a column its view does not contain. |
+
 ### `antecedent.execution`
 
 Execution policies: seed, threads, resource limits, cancellation and observers.
@@ -243,6 +255,31 @@ External prior bank: catalog metadata and compatibility filtering.
 | <a href="../../python/antecedent/priors.html#TransportPolicy"><code>TransportPolicy</code></a> | <code>(kind: Literal['invariant_conditional_outcome', 'invariant_effect_modifiers', 'invariant_propensity'])</code> | Explicit invariance claim for cross-population prior transfer. |
 | <a href="../../python/antecedent/priors.html#POPULATION_TAG_KEY"><code>POPULATION_TAG_KEY</code></a> | <code>= 'population'</code> | Caller convention for population / environment tags on <code>PriorSourceMeta.tags</code>. |
 | <a href="../../python/antecedent/priors.html#KernelFamily"><code>KernelFamily</code></a> | <code>= Literal['gaussian', 'epanechnikov', 'tricube']</code> |  |
+
+### `antecedent.posterior_point`
+
+Supply observations or sufficient statistics for a posterior point calculation.
+
+| Name | Signature | Purpose |
+| --- | --- | --- |
+| <a href="../../python/antecedent/posterior_point.html#prepare"><code>prepare</code></a> | <code>(declaration: Declaration, *, scale: float, execution: Execution &#124; None = None) -&gt; PreparedRequest[Point]</code> | Own a snapshot of the declaration and lower it without computing the mean. |
+| <a href="../../python/antecedent/posterior_point.html#NormalMean"><code>NormalMean</code></a> | <code>(values: Sequence[float], namespace: _Scalar)</code> | Observations of a normal mean, with the scalar route that reads them. |
+| <a href="../../python/antecedent/posterior_point.html#KnownVariance"><code>KnownVariance</code></a> | <code>(point: float, variance: float, namespace: _Scalar)</code> | A point estimate with its known sampling variance, with the scalar route that reads it. |
+| <a href="../../python/antecedent/posterior_point.html#CovarianceEntries"><code>CovarianceEntries</code></a> | <code>(entries: Sequence[float], sampling_variances: Sequence[float])</code> | Covariance entries with their sampling variances. |
+| <a href="../../python/antecedent/posterior_point.html#DirichletMean"><code>DirichletMean</code></a> | <code>(weights: Sequence[float], namespace: _Finite)</code> | Category weights for a finite-law posterior mean, with the finite route that reads them. |
+| <a href="../../python/antecedent/posterior_point.html#DirichletSupported"><code>DirichletSupported</code></a> | <code>(probabilities: Sequence[float], namespace: _Finite)</code> | Update within the declared support, preserving structural zeros. |
+| <a href="../../python/antecedent/posterior_point.html#LocalQuadratic"><code>LocalQuadratic</code></a> | <code>(dose: Sequence[float], outcome: Sequence[float], at: float, bandwidth: float, ...)</code> | Dose and outcome observations for a local quadratic fit at one dose and bandwidth. |
+| <a href="../../python/antecedent/posterior_point.html#ScoreContrast"><code>ScoreContrast</code></a> | <code>(control: Sequence[float], treated: Sequence[float], ...)</code> | Control and treated score values contrasted under a score route. |
+| <a href="../../python/antecedent/posterior_point.html#LearnedContinuous"><code>LearnedContinuous</code></a> | <code>(scores: Sequence[float])</code> | Scores of a learned continuous treatment. |
+| <a href="../../python/antecedent/posterior_point.html#SmoothedDose"><code>SmoothedDose</code></a> | <code>(grids: Sequence[Sequence[float]])</code> | Dose grids of a smoothed dose-response contrast. |
+| <a href="../../python/antecedent/posterior_point.html#DesignSummary"><code>DesignSummary</code></a> | <code>(n_rows: int, first_treatment: int, gram: Sequence[float], xty: Sequence[float], rss: float)</code> | OLS sufficient statistics, with a row-major Gram matrix. |
+| <a href="../../python/antecedent/posterior_point.html#LatentClass"><code>LatentClass</code></a> | <code>(designs: Sequence[DesignSummary])</code> | The design summaries of a latent-class mixture, one per class. |
+| <a href="../../python/antecedent/posterior_point.html#MediationCoefficients"><code>MediationCoefficients</code></a> | <code>(mediator: DesignSummary, outcome: DesignSummary)</code> | The mediator and outcome design summaries of a mediation analysis. |
+| <a href="../../python/antecedent/posterior_point.html#MarginalStructuralModel"><code>MarginalStructuralModel</code></a> | <code>(strata: Sequence[MsmStratum])</code> | The strata of a marginal structural model. |
+| <a href="../../python/antecedent/posterior_point.html#MechanismCoefficients"><code>MechanismCoefficients</code></a> | <code>(label: str, node: str, node_unit: str, parents: Sequence[tuple[str, str]], protocol_id: str, n: int, ...)</code> | Population summary with (name, unit) parents in design order. |
+| <a href="../../python/antecedent/posterior_point.html#Treatment"><code>Treatment</code></a> | <code>(name: str, values: Sequence[float], adjustment_set: Sequence[str], row_snapshot: str)</code> | One named treatment with its values, adjustment set and row snapshot. |
+| <a href="../../python/antecedent/posterior_point.html#VectorTreatment"><code>VectorTreatment</code></a> | <code>(outcome: Sequence[float], row_snapshot: str, adjustment: _Columns, treatments: Sequence[Treatment])</code> | An outcome with a vector of treatments, over one row snapshot. |
+| <a href="../../python/antecedent/posterior_point.html#CategoricalTreatment"><code>CategoricalTreatment</code></a> | <code>(outcome: Sequence[float], row_snapshot: str, adjustment: _Columns, levels: Sequence[str], ...)</code> | An outcome with a categorical treatment, over one row snapshot. |
 
 ### `antecedent.design_models`
 

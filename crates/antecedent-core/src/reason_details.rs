@@ -1550,6 +1550,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "law_demand.outcome_input_unmet",
     "law_demand.resource",
     "law_plan.coordinates_or_reading",
+    "law_plan.input_without_mechanisms",
     "law_plan.layer_absent",
     "law_plan.mixed_units_or_partition",
     "law_plan.quantile_or_cdf",
@@ -5236,6 +5237,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("law_demand.outcome_input_unmet", &["distribution_meaning_mismatch"]),
     ("law_demand.resource", &["execution_resource_limit"]),
     ("law_plan.coordinates_or_reading", &["quantity_semantics_mismatch"]),
+    ("law_plan.input_without_mechanisms", &["route_not_supported"]),
     ("law_plan.layer_absent", &["uncertainty_representation_insufficient"]),
     ("law_plan.mixed_units_or_partition", &["quantity_semantics_mismatch"]),
     ("law_plan.quantile_or_cdf", &["uncertainty_representation_insufficient"]),
@@ -11360,6 +11362,8 @@ pub mod law_demand {
 pub mod law_plan {
     /// Detail `law_plan.coordinates_or_reading`.
     pub const COORDINATES_OR_READING: &str = "law_plan.coordinates_or_reading";
+    /// Detail `law_plan.input_without_mechanisms`.
+    pub const INPUT_WITHOUT_MECHANISMS: &str = "law_plan.input_without_mechanisms";
     /// Detail `law_plan.layer_absent`.
     pub const LAYER_ABSENT: &str = "law_plan.layer_absent";
     /// Detail `law_plan.mixed_units_or_partition`.

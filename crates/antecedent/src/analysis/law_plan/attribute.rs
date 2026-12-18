@@ -9,8 +9,10 @@ use antecedent_attribution::variance_budget::{
     AlignedLayer, BudgetError, BudgetInputs, BudgetMode, BudgetOptions, BudgetState, LayerStanding,
     VarianceBudget, variance_budget,
 };
-use antecedent_core::{CanonicalWriter, ExecutionContext, SemanticDigest, reason_details};
-use antecedent_stats::result_law::{DeclaredLaw, DrawsLaw};
+use antecedent_core::{
+    CanonicalWriter, CausalRng, ExecutionContext, SemanticDigest, reason_details,
+};
+use antecedent_stats::result_law::{AlignmentKey, DeclaredLaw, DrawsLaw, ResultLawError};
 use serde::{Deserialize, Serialize};
 
 use super::runner::{cancelled, reserve_cells, resource_limit};
@@ -41,6 +43,7 @@ pub struct AttributionDeclaration {
 }
 
 pub(super) struct CompiledAttribution {
+    seed: u64,
     outcome: usize,
     layers: Vec<(String, Vec<usize>)>,
     options: BudgetOptions,
@@ -85,7 +88,7 @@ impl AttributionDeclaration {
             .collect::<Result<Vec<_>, _>>()?;
         let options = BudgetOptions::new(self.seed);
         let options = self.neighbours.map_or(options, |count| options.with_neighbours(count));
-        Ok(CompiledAttribution { outcome, layers, options })
+        Ok(CompiledAttribution { seed: self.seed, outcome, layers, options })
     }
 }
 
@@ -95,9 +98,24 @@ impl CompiledAttribution {
         base: &DeclaredLaw,
         ctx: &ExecutionContext,
     ) -> Result<VarianceBudget, NowcastRefusal> {
-        let joint = base.law().as_draws().ok_or_else(|| {
-            absent_layer("the input law must retain aligned output and layer draws")
-        })?;
+        // A law that keeps no draws is sampled once, jointly, so the outcome and every layer
+        // are aligned row by row; the rows follow the execution's composition draw count and
+        // the stream follows the declared seed.
+        let sampled;
+        let joint = if let Some(draws) = base.law().as_draws() {
+            draws
+        } else {
+            let rows = ctx.composition_interval_draws();
+            let mut rng = CausalRng::from_seed(self.seed);
+            let mut block = CanonicalWriter::new("antecedent.law_plan.attribution.sample.v1");
+            block.word(self.seed).word(rows as u64);
+            // One sample of the whole law: row i of every selected column is one realisation.
+            sampled =
+                base.law().sample(rows, &mut rng, ctx).map_err(sampling_error)?.with_alignment(
+                    AlignmentKey::DeclaredBlock(SemanticDigest::from_bytes(block.finish())),
+                );
+            &sampled
+        };
         let cells = joint.values().len() as u64;
         let _lease = reserve_cells(ctx, cells, 24)?;
         let select = |columns: &[usize]| {
@@ -172,6 +190,14 @@ fn absent_layer(message: impl Into<String>) -> NowcastRefusal {
         reason_details::law_plan::LAYER_ABSENT,
         message,
     )
+}
+
+fn sampling_error(error: ResultLawError) -> NowcastRefusal {
+    match error {
+        ResultLawError::Cancelled => cancelled(error.to_string()),
+        ResultLawError::Admission { .. } => resource_limit(error.to_string()),
+        _ => absent_layer(format!("the input law cannot be sampled to align draws: {error}")),
+    }
 }
 
 fn budget_error(error: &BudgetError) -> NowcastRefusal {

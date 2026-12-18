@@ -57,7 +57,7 @@ The names you reach for first, in the order you use them. A name is written as y
 
 ## Every public name
 
-317 names in 18 modules, functions before classes, in the order each module exports them. Each name links to its full entry in the generated API reference.
+325 names in 18 modules, functions before classes, in the order each module exports them. Each name links to its full entry in the generated API reference.
 
 - [`antecedent.gcm`](#antecedentgcm): Graphical causal models fitted on a discovered structure, and attribution on them.
 - [`antecedent.model`](#antecedentmodel): Interventional sampling helpers, plus one associational convenience predictor.
@@ -406,6 +406,7 @@ Mixed-frequency nowcasts and probabilistic reconciliation of their predictive la
 | --- | --- | --- |
 | <a href="../../python/antecedent/nowcast.html#consume_nowcast_artifact"><code>consume_nowcast_artifact</code></a> | <code>(artifact, expected_identity=None, *, execution=None, retained_identity=None) -&gt; NowcastResult</code> | Independently consume a nowcast artifact and replay it. |
 | <a href="../../python/antecedent/nowcast.html#nowcast"><code>nowcast</code></a> | <code>(declaration: NowcastDeclaration, *, execution: Execution &#124; None = None) -&gt; NowcastResult</code> | Compile and run a nowcast declaration. |
+| <a href="../../python/antecedent/nowcast.html#prepare"><code>prepare</code></a> | <code>(declaration: NowcastDeclaration, *, execution: Execution &#124; None = None) -&gt; PreparedNowcast</code> | Compile and admit the declaration without executing its filter. |
 | <a href="../../python/antecedent/nowcast.html#reconcile_law"><code>reconcile_law</code></a> | <code>(artifact: bytes, plan: ReconciliationPlan, *, execution: Execution &#124; None = None) -&gt; Reconciliation</code> | Reconcile the predictive law stored in a nowcast artifact. |
 | <a href="../../python/antecedent/nowcast.html#ErrorCovariance"><code>ErrorCovariance</code></a> | <code>(kind: str, variances: Any = None, names: Sequence[str] = (), errors: Any = None)</code> | The estimator of the base-forecast error covariance <code>W</code> of a reconciliation. |
 | <a href="../../python/antecedent/nowcast.html#InconsistentScalar"><code>InconsistentScalar</code></a> | <code>(row: str, period: int, residual: float)</code> | An observation the model contradicts: it determines the quantity exactly and the value differs. |
@@ -414,6 +415,8 @@ Mixed-frequency nowcasts and probabilistic reconciliation of their predictive la
 | <a href="../../python/antecedent/nowcast.html#NowcastRefusal"><code>NowcastRefusal</code></a> | <code>(refusal: Mapping[str, Any], *, text: str &#124; None = None)</code> | A typed refusal of a nowcast or its reconciliation. |
 | <a href="../../python/antecedent/nowcast.html#NowcastResult"><code>NowcastResult</code></a> | <code>(plan_identity: str, names: tuple[str, ...], mean: np.ndarray, covariance: np.ndarray, law_identity: str, ...)</code> | The predictive law of the targets, with identities, filter summaries and lineage. |
 | <a href="../../python/antecedent/nowcast.html#ObservedSeries"><code>ObservedSeries</code></a> | <code>(name: str, latent: str, kind: str, values: Any, variance: float, window: int = 1, stride: int &#124; None = None, ...)</code> | A series observed through window aggregates of a latent series, with its values. |
+| <a href="../../python/antecedent/nowcast.html#PreparedNowcast"><code>PreparedNowcast</code></a> | <code>()</code> | A checked state-space declaration ready to run the filter. |
+| <a href="../../python/antecedent/nowcast.html#PreparedForecast"><code>PreparedForecast</code></a> | <code>()</code> | A verified predictive law. |
 | <a href="../../python/antecedent/nowcast.html#Reconciliation"><code>Reconciliation</code></a> | <code>(row_names: tuple[str, ...], bottom_names: tuple[str, ...], estimator: str, shrinkage: float &#124; None, ...)</code> | A reconciliation of a law over a declared aggregation structure, with its lineage. |
 | <a href="../../python/antecedent/nowcast.html#ReconciliationPlan"><code>ReconciliationPlan</code></a> | <code>(bottom: Sequence[str], aggregates: Sequence[StructureRow], covariance: ErrorCovariance = ..., draws: int = 1000, ...)</code> | A declared aggregation structure and how its base-forecast errors are estimated. |
 | <a href="../../python/antecedent/nowcast.html#Scope"><code>Scope</code></a> | <code>(population: str, regime: str, units: str, intervention: str = 'none', evidence: Sequence[str] = ())</code> | The coordinates the law is declared under. |
@@ -446,9 +449,11 @@ Path-specific edge interventions on a fixed Markovian DAG.
 
 | Name | Signature | Purpose |
 | --- | --- | --- |
+| <a href="../../python/antecedent/cross_world.html#prepare"><code>prepare</code></a> | <code>(graph, data, intervention, *, mechanism='linear_gaussian', uncertainty=None, execution=None)</code> | Bind the DAG, factual table and edge intervention without fitting. |
 | <a href="../../python/antecedent/cross_world.html#consume_cross_world_artifact"><code>consume_cross_world_artifact</code></a> | <code>(artifact, *, expected_data_digest=None, execution=None, retained_identity=None) -&gt; CrossWorldEffect</code> | Replay an exported artifact from its stored premises and accept only an identical one. |
 | <a href="../../python/antecedent/cross_world.html#path_specific_effect"><code>path_specific_effect</code></a> | <code>(graph, data, intervention, *, mechanism='linear_gaussian', uncertainty=None, execution=None) -&gt; CrossWorldEffect</code> | Evaluate a path-specific edge contrast on <code>graph</code> and <code>data</code>. |
 | <a href="../../python/antecedent/cross_world.html#CrossWorldEffect"><code>CrossWorldEffect</code></a> | <code>(point: float, unit_effects: tuple[float, ...], witness: Mapping[str, Any], query_text: str, mechanism: str, ...)</code> | The point, its per-unit contrasts, the derivation and the artifact. |
+| <a href="../../python/antecedent/cross_world.html#PreparedCrossWorldEffect"><code>PreparedCrossWorldEffect</code></a> | <code>()</code> | A fixed factual table and cross-world edge declaration. |
 | <a href="../../python/antecedent/cross_world.html#EdgeIntervention"><code>EdgeIntervention</code></a> | <code>(treatment: str, outcome: str, control: float, active: float, edges: tuple[tuple[str, str], ...])</code> | Which edges see the intervened treatment value. |
 
 ### `antecedent.cross_world_execution`
@@ -495,6 +500,8 @@ The effect of treatment on the treated on a bounded ADMG.
 | <a href="../../python/antecedent/counterfactual_id.html#prepare_effect_on_treated"><code>prepare_effect_on_treated</code></a> | <code>(graph, levels, *, treatment, active, observed, outcome, outcome_level, uncertainty=None, operations=20000, ...)</code> | Decide <code>P(outcome_{treatment = active} = outcome_level &#124; treatment = observed)</code>. |
 | <a href="../../python/antecedent/counterfactual_id.html#EffectOnTreated"><code>EffectOnTreated</code></a> | <code>(probability: float, conditioning_probability: float, outcome_distribution: tuple[tuple[float, float], ...], ...)</code> | The point, the outcome distribution, the contrast, the derivation and the artifact. |
 | <a href="../../python/antecedent/counterfactual_id.html#PreparedEffectOnTreated"><code>PreparedEffectOnTreated</code></a> | <code>(native: _NativePrepared, names: Sequence[str], levels: Sequence[Sequence[float]])</code> | A decided effect-on-the-treated query over fixed variables and levels. |
+| <a href="../../python/antecedent/counterfactual_id.html#PreparedEvaluation"><code>PreparedEvaluation</code></a> | <code>()</code> | A retained evaluation plan for one law and derivation. |
+| <a href="../../python/antecedent/counterfactual_id.html#prepare"><code>prepare</code></a> | <code>= prepare_effect_on_treated</code> |  |
 
 ### `antecedent.pag_identification`
 
@@ -508,6 +515,7 @@ Compile and replay a marginal or conditional interventional query on an oracle P
 | <a href="../../python/antecedent/pag_identification.html#DirectPagResult"><code>DirectPagResult</code></a> | <code>(handle: _native.DirectPagResultHandle, program_identity: str)</code> | An observational functional or a graphical nonidentification witness. |
 | <a href="../../python/antecedent/pag_identification.html#PagExactDistribution"><code>PagExactDistribution</code></a> | <code>(outcomes: tuple[str, ...], atoms: tuple[tuple[int, ...], ...], probabilities: tuple[float, ...])</code> | An exact law on the requested outcomes for one specified intervention and observation. |
 | <a href="../../python/antecedent/pag_identification.html#PagIdentificationRefusal"><code>PagIdentificationRefusal</code></a> |  | A typed input, execution, replay or support stop in direct PAG identification. |
+| <a href="../../python/antecedent/pag_identification.html#prepare"><code>prepare</code></a> | <code>= _FamilyPreparation(compile_pag_identification)</code> |  |
 
 ### `antecedent.temporal_model`
 

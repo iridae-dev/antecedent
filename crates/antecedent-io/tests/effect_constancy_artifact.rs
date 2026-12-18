@@ -203,9 +203,16 @@ fn artifact_incompatible_partitions_refuse_with_the_core_detail() {
 }
 
 #[test]
-fn artifact_partition_count_is_bounded() {
-    let many: Vec<PartitionWire> = (0..1025).map(|i| part(&format!("p{i:05}"), 1.0, 0.5)).collect();
-    let error = EffectConstancyArtifact::seal(&request(many)).unwrap_err();
+fn artifact_partition_count_is_charged_to_the_fit_work_limit() {
+    let many: Vec<PartitionWire> = (0..64).map(|i| part(&format!("p{i:05}"), 1.0, 0.5)).collect();
+    let wire = request(many);
+    EffectConstancyArtifact::seal(&wire).expect("the default fit work limit admits 64 partitions");
+    // The constancy test factors a k x k covariance: 64^3 operations exceed a limit of 1000.
+    let tight = antecedent_core::ExecutionContext::for_tests(1).with_fit_work_limit(1_000);
+    let error = antecedent_core::numerical_admission::with_context(&tight, || {
+        EffectConstancyArtifact::seal(&wire)
+    })
+    .unwrap_err();
     assert_eq!(error, EffectConstancyArtifactError::LimitsExceeded("partitions"));
 }
 

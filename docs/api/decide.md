@@ -65,8 +65,9 @@ The names you reach for first, in the order you use them. A name is written as y
 
 ## Every public name
 
-370 names in 16 modules, functions before classes, in the order each module exports them. Each name links to its full entry in the generated API reference.
+402 names in 17 modules, functions before classes, in the order each module exports them. Each name links to its full entry in the generated API reference.
 
+- [`antecedent`](#antecedent)
 - [`antecedent.decision`](#antecedentdecision): Declare a decision problem and evaluate it on aligned joint draws.
 - [`antecedent.decision_evidence`](#antecedentdecision_evidence): Experimental evidence for decision-relevant outcomes.
 - [`antecedent.decision_robust`](#antecedentdecision_robust): Admissibility rules and robustness for decisions under structural uncertainty.
@@ -83,6 +84,12 @@ The names you reach for first, in the order you use them. A name is written as y
 - [`antecedent.inverse`](#antecedentinverse): Finite-action inverse-outcome query: which enumerated interventions reach a target mean?
 - [`antecedent.inverse_query`](#antecedentinverse_query): Generalized finite inverse decision query.
 - [`antecedent.inverse_sources`](#antecedentinverse_sources): Forward sources of an inverse query, and the associational observational route.
+
+### `antecedent`
+
+| Name | Signature | Purpose |
+| --- | --- | --- |
+| <a href="../../python/antecedent.html#Decide"><code>Decide</code></a> | <code>(inputs: Any, contract: Contract, laws: Sequence[Sequence[ScientificQuantity]] &#124; None = None, ...)</code> | Score a contract against estimates, supplied evidence or declared predictive laws. |
 
 ### `antecedent.decision`
 
@@ -119,6 +126,8 @@ Declare a decision problem and evaluate it on aligned joint draws.
 | <a href="../../python/antecedent/decision.html#Attribute"><code>Attribute</code></a> | <code>(id: str, units: str)</code> | One outcome attribute the value reads (for example <code>harm</code> in <code>events</code>). |
 | <a href="../../python/antecedent/decision.html#ClassSampling"><code>ClassSampling</code></a> | <code>(class_key: int, scheme: str, class_size: int, class_size_exact: bool, drawn: int, distinct: int, seed: int, ...)</code> | The draw of one equivalence class whose members were sampled rather than enumerated. |
 | <a href="../../python/antecedent/decision.html#CompiledDecision"><code>CompiledDecision</code></a> | <code>(contract: Any, native: Any, *, form: Literal['ordinary', 'tradeoff'] = 'tradeoff')</code> | A decision contract compiled with the analysis that estimates it. |
+| <a href="../../python/antecedent/decision.html#PreparedEvaluation"><code>PreparedEvaluation</code></a> | <code>()</code> | A supplied law, means or structural claims bound to an ordinary decision. |
+| <a href="../../python/antecedent/decision.html#PreparedTradeoff"><code>PreparedTradeoff</code></a> | <code>(accepted_identity: str &#124; None)</code> | A retained exact or certified decision over the declared trade-off ranges. |
 | <a href="../../python/antecedent/decision.html#CompiledQuantity"><code>CompiledQuantity</code></a> | <code>(quantity: ScientificQuantity, source: int, read_by: tuple[tuple[str, str], ...])</code> | One quantity the actions read, bound to the analysis that targets it. |
 | <a href="../../python/antecedent/decision.html#CompiledReceipt"><code>CompiledReceipt</code></a> | <code>(bound_identity: str, contract_identity: str, causal: Any, programs: tuple[str, ...], ...)</code> | The record of what a decision compiled with its analysis ran. |
 | <a href="../../python/antecedent/decision.html#Constraint"><code>Constraint</code></a> | <code>(id: str, expr: Expr, bound: float, units: str, min_probability: float = 1.0, applies_to: tuple[str, ...] = ())</code> | A hard constraint <code>P(expr &lt;= bound) &gt;= min_probability</code>. |
@@ -186,6 +195,7 @@ Admissibility rules and robustness for decisions under structural uncertainty.
 
 | Name | Signature | Purpose |
 | --- | --- | --- |
+| <a href="../../python/antecedent/decision_robust.html#prepare"><code>prepare</code></a> | <code>(operation: Callable[..., Any], /, *args: Any, **kwargs: Any) -&gt; PreparedDecision[Any] &#124; PreparedUtilityInterval</code> | Bind the arguments of a supplied-claim or identified-set decision before scoring. |
 | <a href="../../python/antecedent/decision_robust.html#admissible_contract"><code>admissible_contract</code></a> | <code>(contract: Contract, rules: AdmissibilityRules &#124; None = None) -&gt; AdmissibleContract</code> | Attach admissibility rules (none by default) to a decision contract. |
 | <a href="../../python/antecedent/decision_robust.html#finite_scenarios"><code>finite_scenarios</code></a> | <code>(contract: AdmissibleContract, claims: Sequence[Claim], **kwargs: Any) -&gt; RobustDecision</code> | Adapt a finite set of supplied scenarios (always a structural envelope). |
 | <a href="../../python/antecedent/decision_robust.html#graph_dependent"><code>graph_dependent</code></a> | <code>(contract: AdmissibleContract, claims: Sequence[Claim], **kwargs: Any) -&gt; RobustDecision</code> | Adapt graph-dependent claims: one answer per graph, no probability. |
@@ -198,6 +208,8 @@ Admissibility rules and robustness for decisions under structural uncertainty.
 | <a href="../../python/antecedent/decision_robust.html#consume_joint_scenarios"><code>consume_joint_scenarios</code></a> | <code>(artifact: Any, *, expected_identity: str, execution: Execution &#124; None = None, retained_identity: str &#124; None = None)</code> | Load immutable source data under a separately retained identity; no live fit resumes. |
 | <a href="../../python/antecedent/decision_robust.html#compile_robust_decision"><code>compile_robust_decision</code></a> | <code>(study: Any, contract: AdmissibleContract, source: JointScenarioCarrier, *, execution: Execution &#124; None = None)</code> | Bind the exact source and decision into the shared lowered program. |
 | <a href="../../python/antecedent/decision_robust.html#consume_compiled_robust_decision"><code>consume_compiled_robust_decision</code></a> | <code>(artifact, *, compiled, expected_program_identity=None, execution=None, retained_identity=None) -&gt; CompiledRobustResult</code> | Replay only under an independently retained compatible compiler owner. |
+| <a href="../../python/antecedent/decision_robust.html#PreparedDecision"><code>PreparedDecision</code></a> | <code>()</code> | A fixed admissible contract with supplied claims or identified utilities. |
+| <a href="../../python/antecedent/decision_robust.html#PreparedUtilityInterval"><code>PreparedUtilityInterval</code></a> | <code>()</code> | An action and its fixed input intervals, with the original support declaration. |
 | <a href="../../python/antecedent/decision_robust.html#ActionRobustness"><code>ActionRobustness</code></a> | <code>(id: str, declared_exclusion: str &#124; None, range: tuple[float, float] &#124; None, ...)</code> | One action across structures and rules. |
 | <a href="../../python/antecedent/decision_robust.html#AdmissibilityRules"><code>AdmissibilityRules</code></a> | <code>(default_weakest_support: SupportLabel &#124; None = None, support_rules: tuple[SupportRule, ...] = (), ...)</code> | Admissibility rules beyond hard constraints. |
 | <a href="../../python/antecedent/decision_robust.html#AdmissibleContract"><code>AdmissibleContract</code></a> | <code>(contract: Contract, rules: AdmissibilityRules = ...)</code> | A decision contract with admissibility rules, under one canonical identity. |
@@ -225,7 +237,10 @@ Optional: learn the trade-off ranges of a value from recorded choices.
 
 | Name | Signature | Purpose |
 | --- | --- | --- |
+| <a href="../../python/antecedent/decision_learning.html#prepare"><code>prepare</code></a> | <code>(operation: Callable[..., Any], /, *args: Any, **kwargs: Any) -&gt; PreparedLearning[Any] &#124; PreparedAcceptance</code> | Bind a learner's learn or accept method, or an accepted version's relearn method. |
 | <a href="../../python/antecedent/decision_learning.html#load"><code>load</code></a> | <code>(data, *, expected_identity, records=None, execution=None, retained_identity=None) -&gt; AcceptedPreferences</code> | Load accepted preferences under an identity retained separately from the bytes. |
+| <a href="../../python/antecedent/decision_learning.html#PreparedLearning"><code>PreparedLearning</code></a> | <code>()</code> | A fixed model and choice records. |
+| <a href="../../python/antecedent/decision_learning.html#PreparedAcceptance"><code>PreparedAcceptance</code></a> | <code>()</code> | An explicit acceptance or relearning request for a fixed decider. |
 | <a href="../../python/antecedent/decision_learning.html#AcceptedPreferences"><code>AcceptedPreferences</code></a> | <code>(native: Any)</code> | Reviewed, versioned preferences reused across decisions. |
 | <a href="../../python/antecedent/decision_learning.html#AnalysisAsOf"><code>AnalysisAsOf</code></a> | <code>(result_identity: str, as_of: str)</code> | The expectations were an analysis result as it stood at a date. |
 | <a href="../../python/antecedent/decision_learning.html#ChoiceEstimate"><code>ChoiceEstimate</code></a> | <code>(identity: str, decider: str &#124; None, consistency: float, consistency_standard_error: float, ...)</code> | Trade-offs estimated from choices read as noisy (logit in the declared value). |
@@ -258,6 +273,9 @@ Reliability of sampled and adaptively selected decisions.
 
 | Name | Signature | Purpose |
 | --- | --- | --- |
+| <a href="../../python/antecedent/decision_reliability.html#sampled_decision_estimate"><code>sampled_decision_estimate</code></a> | <code>(values, *, dependence, weights=None, functional=None, batch_plan=None, execution=None) -&gt; FunctionalEstimate</code> | Estimate a functional and its Monte Carlo error from one utility stream. |
+| <a href="../../python/antecedent/decision_reliability.html#selection_aware_winners_curse"><code>selection_aware_winners_curse</code></a> | <code>(estimates, *, n_considered, noise_dependence, in_sample_value, execution=None) -&gt; WinnersCurseBound</code> | Bound selection optimism using candidate estimates and the full search size. |
+| <a href="../../python/antecedent/decision_reliability.html#prepare"><code>prepare</code></a> | <code>(operation: Callable[_Args, Outcome[_Result]], /, *args: _Args.args, **kwargs: _Args.kwargs)</code> | Prepare assessment, ranking, uncertainty, sampling, selection or policy evaluation. |
 | <a href="../../python/antecedent/decision_reliability.html#assess"><code>assess</code></a> | <code>(draws, request=None, *, validation=None, execution=None, artifact_id=_DEFAULT_ARTIFACT_ID) -&gt; DecisionReliability</code> | Assess the reliability of a decision from its draws. |
 | <a href="../../python/antecedent/decision_reliability.html#consume_decision_reliability_artifact"><code>consume_decision_reliability_artifact</code></a> | <code>(artifact, *, draws_digest=None, candidate_set_digest=None, selection_stream=None, validation_stream=None, ...)</code> | Independently consume <code>decision_reliability_v1</code> bytes by recomputation. |
 | <a href="../../python/antecedent/decision_reliability.html#consume_derived_uncertainty"><code>consume_derived_uncertainty</code></a> | <code>(artifact, interval=None, *, draws_digest=None, candidate_set_digest=None, selection_stream=None, ...)</code> | Consume <code>decision_reliability_v1</code> bytes and re-derive the components from its draws. |
@@ -268,6 +286,10 @@ Reliability of sampled and adaptively selected decisions.
 | <a href="../../python/antecedent/decision_reliability.html#rank"><code>rank</code></a> | <code>(draws: DecisionDraws, request: RankingRequest &#124; None = None, *, execution: Execution &#124; None = None) -&gt; RankingReport</code> | Rank a finite candidate set: best, top-<code>k</code> and better-than-baseline probabilities. |
 | <a href="../../python/antecedent/decision_reliability.html#reach_carrier"><code>reach_carrier</code></a> | <code>(output: ProducerOutputs) -&gt; ProducerCarrier</code> | Take a cohort-decision or sequential-evaluation output to the reliability carrier. |
 | <a href="../../python/antecedent/decision_reliability.html#sequential_policy_reliability"><code>sequential_policy_reliability</code></a> | <code>(model, policies, *, unit, seed, rollouts=None, behaviour=None, log=None, replicates=None, ...)</code> | Evaluate fixed sequential policies and assess the decision among them. |
+| <a href="../../python/antecedent/decision_reliability.html#PreparedReliability"><code>PreparedReliability</code></a> | <code>()</code> | A retained reliability program. |
+| <a href="../../python/antecedent/decision_reliability.html#FunctionalEstimate"><code>FunctionalEstimate</code></a> | <code>(functional: str &#124; Mapping[str, Any], estimate: McEstimate)</code> | The Monte Carlo estimate of one named functional of a decision's outcome. |
+| <a href="../../python/antecedent/decision_reliability.html#McEstimate"><code>McEstimate</code></a> | <code>(value: float, standard_error: float, effective_sample_size: float, n_draws: int, method: str &#124; Mapping[str, Any])</code> | A Monte Carlo estimate with its standard error, effective sample size and draw count. |
+| <a href="../../python/antecedent/decision_reliability.html#WinnersCurseBound"><code>WinnersCurseBound</code></a> | <code>(n_considered: int, n_supplied: int, padded_candidates: int, noise_dependence: str &#124; Mapping[str, Any], ...)</code> | The bound on how much choosing the best of many candidates inflates its in-sample value. |
 | <a href="../../python/antecedent/decision_reliability.html#MonteCarloErrorReport"><code>MonteCarloErrorReport</code></a> | <code>(functional: str &#124; Mapping[str, Any], candidates: tuple[CandidateEstimate, ...], decision: McEstimate, ...)</code> | Monte Carlo error of a decision assessment: candidate, decision and difference estimates. |
 | <a href="../../python/antecedent/decision_reliability.html#SourceUncertainty"><code>SourceUncertainty</code></a> | <code>(spread: SpreadReport)</code> | Uncertainty from the candidate sources: the spread of each candidate across sources. |
 | <a href="../../python/antecedent/decision_reliability.html#SelectionUncertainty"><code>SelectionUncertainty</code></a> | <code>(selected: SelectionAssessment)</code> | Uncertainty from selecting the winning candidate: the selection assessment it carries. |
@@ -303,7 +325,9 @@ Inference from repeated categorical choices.
 
 | Name | Signature | Purpose |
 | --- | --- | --- |
+| <a href="../../python/antecedent/choice_inference.html#prepare_ranking"><code>prepare_ranking</code></a> | <code>(values, candidates, *, alpha=None, shapes=None, log_concentration_mean=None, log_concentration_sd=None, ...)</code> | Bind a supplied pooled posterior or hierarchical prior and respondent counts. |
 | <a href="../../python/antecedent/choice_inference.html#consume_choice_inference_result_artifact"><code>consume_choice_inference_result_artifact</code></a> | <code>(artifact, expected_identity=None, *, execution=None, retained_identity=None) -&gt; ConsumedChoiceResult</code> | Independently consume a choice inference result by replay and recomputation. |
+| <a href="../../python/antecedent/choice_inference.html#PreparedChoiceRanking"><code>PreparedChoiceRanking</code></a> | <code>()</code> | A supplied posterior. |
 | <a href="../../python/antecedent/choice_inference.html#Candidate"><code>Candidate</code></a> | <code>(label: str, observations: int, cost: float = 0.0)</code> | A candidate additional study: <code>observations</code> choices at <code>cost</code>. |
 | <a href="../../python/antecedent/choice_inference.html#ChoiceInferenceRefusal"><code>ChoiceInferenceRefusal</code></a> | <code>(refusal: Any, *, text: str &#124; None = None)</code> | A typed refusal of choice inference. |
 | <a href="../../python/antecedent/choice_inference.html#ChoiceStudy"><code>ChoiceStudy</code></a> | <code>(label: str, outcome: Literal['categorical_choice', 'repeated_choice'], options: Sequence[str], meaning: str, ...)</code> | The retained analysis contract of one choice study. |
@@ -348,6 +372,7 @@ Consume an assumption-sensitivity result in a durable decision.
 
 | Name | Signature | Purpose |
 | --- | --- | --- |
+| <a href="../../python/antecedent/sensitivity_decision.html#prepare"><code>prepare</code></a> | <code>(contract, artifact, *, range=None, weights=None, sampling_composition=None, execution=None)</code> | Bind the same surface and policy as decide without evaluating its actions. |
 | <a href="../../python/antecedent/sensitivity_decision.html#decide"><code>decide</code></a> | <code>(contract, artifact, *, range=None, weights=None, sampling_composition=None, execution=None) -&gt; SensitivityDecision</code> | Evaluate <code>contract</code> over the surface of <code>artifact</code>. |
 | <a href="../../python/antecedent/sensitivity_decision.html#evaluate_joint_sensitivity"><code>evaluate_joint_sensitivity</code></a> | <code>(stage, deviation, *, effect, actions, causal_contract_id, grid_points=None, execution=None) -&gt; SensitivityArtifact</code> | Adapt the joint mechanism sensitivity of a prepared z stage. |
 | <a href="../../python/antecedent/sensitivity_decision.html#quantity"><code>quantity</code></a> | <code>(variable_id: str) -&gt; Expr</code> | The surface quantity with this <code>variable_id</code> (a sensitivity-utility leaf). |
@@ -362,6 +387,7 @@ Consume an assumption-sensitivity result in a durable decision.
 | <a href="../../python/antecedent/sensitivity_decision.html#SensitivityAction"><code>SensitivityAction</code></a> | <code>(id: str, utility: Expr)</code> | One action of a sensitivity surface and the utility it reads from surface quantities. |
 | <a href="../../python/antecedent/sensitivity_decision.html#SensitivityArtifact"><code>SensitivityArtifact</code></a> | <code>(native: _NativeSensitivityArtifact)</code> | A composition-ready assumption-sensitivity surface with its identity. |
 | <a href="../../python/antecedent/sensitivity_decision.html#SensitivityDecision"><code>SensitivityDecision</code></a> | <code>(contract: Contract, artifact: SensitivityArtifact, body: Mapping[str, Any])</code> | A decision over the assumption range of a sensitivity surface. |
+| <a href="../../python/antecedent/sensitivity_decision.html#PreparedSensitivityDecision"><code>PreparedSensitivityDecision</code></a> | <code>()</code> | Retain a compiled surface and evaluate its structural atoms on each run. |
 | <a href="../../python/antecedent/sensitivity_decision.html#SensitivityRefusal"><code>SensitivityRefusal</code></a> | <code>(refusal: Mapping[str, Any])</code> | A sensitivity-decision refusal carrying the structured Rust fields. |
 | <a href="../../python/antecedent/sensitivity_decision.html#SourceTipping"><code>SourceTipping</code></a> | <code>(factor: str, status: str, lower: float &#124; None, upper: float &#124; None, analytic: float &#124; None)</code> | A tipping result of the producing analysis, retained as provenance (not recomputed). |
 | <a href="../../python/antecedent/sensitivity_decision.html#SurfaceProvenance"><code>SurfaceProvenance</code></a> | <code>(source_kind: str, query_binding: str, provider_snapshot: str, source_regime: str, method: str, ...)</code> | Provenance of the numbers of a declared surface. |
@@ -422,6 +448,7 @@ A retained fitted effect model decides for a declared cohort.
 | <a href="../../python/antecedent/cohort_decision.html#SelectionShift"><code>SelectionShift</code></a> | <code>(source_population: str, target_population: str, selection_node: str, selection_children: tuple[str, ...], ...)</code> | The selection-diagram premise of a shift between the model's population and a cohort's. |
 | <a href="../../python/antecedent/cohort_decision.html#TransportedCohortEffect"><code>TransportedCohortEffect</code></a> | <code>(identity: str, mean_contrast: float, row_contrasts: tuple[float, ...], receipt: CohortTransportReceipt, ...)</code> | A fitted effect model's weighted cohort-mean contrast, carried to another population. |
 | <a href="../../python/antecedent/cohort_decision.html#UncalibratedStandardError"><code>UncalibratedStandardError</code></a> | <code>(value: float, basis: str, scope: str, calibration: str)</code> | The model-based standard error of the weighted cohort mean of a linear compact model. |
+| <a href="../../python/antecedent/cohort_decision.html#prepare"><code>prepare</code></a> | <code>= _FamilyPreparation(compile_native_cohort_fit)</code> |  |
 
 ### `antecedent.cyclic_decisions`
 
@@ -452,6 +479,7 @@ Decisions on cyclic equilibrium models: paired action worlds, fitted feedback an
 | <a href="../../python/antecedent/cyclic_decisions.html#MultiOutputComponent"><code>MultiOutputComponent</code></a> | <code>(interface: InterfaceContract, outputs: tuple[FeedbackOutput, ...])</code> | A component with several produced ports, one <code>FeedbackOutput</code> per produced port. |
 | <a href="../../python/antecedent/cyclic_decisions.html#PreparedComponentFeedback"><code>PreparedComponentFeedback</code></a> | <code>(native: Any, execution: Execution)</code> | Feedback components checked port by port and prepared as one connected cyclic program. |
 | <a href="../../python/antecedent/cyclic_decisions.html#TargetFrame"><code>TargetFrame</code></a> | <code>(source_sample: str, target_sample: str, target_population: str, baseline_indices: tuple[int, ...], ...)</code> | Independent target units with complete values of selected exogenous baselines. |
+| <a href="../../python/antecedent/cyclic_decisions.html#prepare"><code>prepare</code></a> | <code>= _FamilyPreparation(compile_action_world_decision, compile_posterior_decision, compile_component_decision, ...</code> |  |
 
 ### `antecedent.intervention_schedule_decision`
 
@@ -471,6 +499,7 @@ Joint confidence set for a finite schedule decision across graphs and preference
 | <a href="../../python/antecedent/intervention_schedule_decision.html#ScheduleScenarioResult"><code>ScheduleScenarioResult</code></a> | <code>(structure: ScheduleStructure, preference_state: int, point_utilities: tuple[tuple[int, float], ...], ...)</code> | The optimum confidence set under one structure and preference state. |
 | <a href="../../python/antecedent/intervention_schedule_decision.html#ScheduleSourceSubject"><code>ScheduleSourceSubject</code></a> | <code>(baseline: bool, actions: tuple[bool, bool], endpoint: float &#124; None)</code> | One independent source trajectory with its endpoint absent after censoring. |
 | <a href="../../python/antecedent/intervention_schedule_decision.html#ScheduleUtilityDifference"><code>ScheduleUtilityDifference</code></a> | <code>(candidate: int, other: int, bounds: tuple[float, float])</code> | Simultaneous limits on a candidate-minus-other utility difference. |
+| <a href="../../python/antecedent/intervention_schedule_decision.html#prepare"><code>prepare</code></a> | <code>= _FamilyPreparation(compile_integrated_schedule_decision)</code> |  |
 | <a href="../../python/antecedent/intervention_schedule_decision.html#ScheduleCalibrationDesign"><code>ScheduleCalibrationDesign</code></a> | <code>= Literal['example_unique_optima', 'example_tied_optima']</code> |  |
 | <a href="../../python/antecedent/intervention_schedule_decision.html#ScheduleStructure"><code>ScheduleStructure</code></a> | <code>= Literal['both_actions_causal', 'first_action_only']</code> |  |
 
@@ -501,6 +530,7 @@ Decisions on a predictive law carried across a scientific bridge to a target pop
 | <a href="../../python/antecedent/bridge_transport_decision.html#RobustConstraintBound"><code>RobustConstraintBound</code></a> | <code>(id: str, probability_lower: float, probability_upper: float, required: float)</code> | The lower and upper probability of one hard constraint over the envelope. |
 | <a href="../../python/antecedent/bridge_transport_decision.html#TargetPosteriorPremises"><code>TargetPosteriorPremises</code></a> | <code>(validation_design: str, target_validation_independent: bool, source_innovation_transfers: bool)</code> | The premises of the independent target-line posterior predictive decision. |
 | <a href="../../python/antecedent/bridge_transport_decision.html#TransportedBridgeLaw"><code>TransportedBridgeLaw</code></a> | <code>(kind: str, mapping: str, value_kind: str, n_draws: int, column: int, source_mean: float, source_variance: float, ...)</code> | The predictive law the bridge derives for the target endpoint under its declared premise. |
+| <a href="../../python/antecedent/bridge_transport_decision.html#prepare"><code>prepare</code></a> | <code>= _FamilyPreparation(compile_premise_assessment, compile_bridge_transport_decision, compile_bridge_bundle_recomputation)</code> |  |
 
 ### `antecedent.inverse`
 
@@ -508,6 +538,7 @@ Finite-action inverse-outcome query: which enumerated interventions reach a targ
 
 | Name | Signature | Purpose |
 | --- | --- | --- |
+| <a href="../../python/antecedent/inverse.html#prepare"><code>prepare</code></a> | <code>(response, *, query, actions, budget=None, tolerance=METHOD['inverse_outcome']['tolerance'], study_options=None, ...)</code> | Bind the forward grid and action declarations without classifying actions. |
 | <a href="../../python/antecedent/inverse.html#inverse_outcome"><code>inverse_outcome</code></a> | <code>(response, *, query, actions, budget=None, tolerance=METHOD['inverse_outcome']['tolerance'], study_options=None, ...)</code> | Classify an enumerated action grid against a supported forward response. |
 | <a href="../../python/antecedent/inverse.html#Action"><code>Action</code></a> | <code>(label: str, point: float &#124; Sequence[float], cost: float = 0.0, constraints: Mapping[str, bool] = ...)</code> | One enumerated intervention. |
 | <a href="../../python/antecedent/inverse.html#ActionResult"><code>ActionResult</code></a> | <code>(label: str, point: tuple[float, ...], cost: float, status: str, reason: str, ...)</code> | One action's classification. |
@@ -518,6 +549,7 @@ Finite-action inverse-outcome query: which enumerated interventions reach a targ
 | <a href="../../python/antecedent/inverse.html#SensitivityView"><code>SensitivityView</code></a> | <code>(kind: str, is_confidence_interval: bool, assumption_range: Mapping[str, float], fields: Mapping[str, Any], note: str)</code> | A sensitivity analysis's assumption range and tipping points, as a separate view. |
 | <a href="../../python/antecedent/inverse.html#TargetMean"><code>TargetMean</code></a> | <code>(threshold: float, direction: Literal['at_least', 'at_most'] = 'at_least')</code> | Goal <code>E[Y^do(a)] &gt;= threshold</code> (<code>at_least</code>) or <code>&lt;= threshold</code> (<code>at_most</code>). |
 | <a href="../../python/antecedent/inverse.html#TargetQuantile"><code>TargetQuantile</code></a> | <code>(level: float, threshold: float)</code> | A target quantile of <code>Y^do(a)</code>: always refused (<code>not_supported</code>). |
+| <a href="../../python/antecedent/inverse.html#PreparedInverseOutcome"><code>PreparedInverseOutcome</code></a> | <code>()</code> | A retained finite-action program. |
 | <a href="../../python/antecedent/inverse.html#InverseQuery"><code>InverseQuery</code></a> | <code>= TargetMean &#124; ChanceConstraint &#124; TargetQuantile &#124; ObservationalScenarios</code> |  |
 
 ### `antecedent.inverse_query`
@@ -529,6 +561,7 @@ Generalized finite inverse decision query.
 | <a href="../../python/antecedent/inverse_query.html#consume"><code>consume</code></a> | <code>(data: bytes, *, expected_identity: Mapping[str, str] &#124; None = None, retained_identity: str &#124; None = None)</code> | Consume an exported inverse query; see <code>InverseResult.consume</code>. |
 | <a href="../../python/antecedent/inverse_query.html#evaluate"><code>evaluate</code></a> | <code>(query, point=None, *, interval_region=None, identified_set=None, scenarios=None) -&gt; InverseResult</code> | Evaluate <code>query</code> on forward evidence; see <code>InverseQuery.evaluate</code>. |
 | <a href="../../python/antecedent/inverse_query.html#finite_enumeration_baseline"><code>finite_enumeration_baseline</code></a> | <code>(points: Sequence[EnumeratedPoint], target: float, *, direction: Direction = 'at_least', tolerance: float = 0.0)</code> | The finite-enumeration baseline: classify each enumerated action by its forward mean against <code>target</code>. |
+| <a href="../../python/antecedent/inverse_query.html#prepare_baseline"><code>prepare_baseline</code></a> | <code>(points, target, *, direction='at_least', tolerance=0.0, execution=None) -&gt; PreparedBaseline</code> | Bind the finite reference grid without classifying any actions. |
 | <a href="../../python/antecedent/inverse_query.html#probability_threshold"><code>probability_threshold</code></a> | <code>(outcome_threshold: float, probability: float, *, tail: Tail = 'upper', direction: Direction = 'at_least') -&gt; Constraint</code> | <code>P(U_a &gt;= t)</code> (<code>tail="upper"</code>) or <code>P(U_a &lt;= t)</code> (<code>"lower"</code>) against <code>probability</code>. |
 | <a href="../../python/antecedent/inverse_query.html#target_mean"><code>target_mean</code></a> | <code>(target: float, *, direction: Direction = 'at_least') -&gt; Constraint</code> | <code>E[U_a]</code> at least (or at most) <code>target</code>; answerable from means when affine. |
 | <a href="../../python/antecedent/inverse_query.html#target_quantile"><code>target_quantile</code></a> | <code>(p: float, target: float, *, direction: Direction = 'at_least') -&gt; Constraint</code> | The left-inverse <code>p</code>-quantile of <code>U_a</code> at least (or at most) <code>target</code>. |
@@ -545,6 +578,8 @@ Generalized finite inverse decision query.
 | <a href="../../python/antecedent/inverse_query.html#PosteriorFeasibility"><code>PosteriorFeasibility</code></a> | <code>(feasible_mass: float, infeasible_mass: float, unresolved_mass: float)</code> | Probability mass over scenarios for one action; never renormalized. |
 | <a href="../../python/antecedent/inverse_query.html#Scenario"><code>Scenario</code></a> | <code>(id: str, state: Literal['evaluated', 'unidentified', 'unevaluated'], ...)</code> | A structural scenario or identified-set member. |
 | <a href="../../python/antecedent/inverse_query.html#SourceReceipt"><code>SourceReceipt</code></a> | <code>(provider_id: str, snapshot_id: str, rng_id: str, causal_contract_id: str)</code> | Lineage of the point claim. |
+| <a href="../../python/antecedent/inverse_query.html#PreparedInverseQuery"><code>PreparedInverseQuery</code></a> | <code>()</code> | An inverse query compiled against fixed evidence. |
+| <a href="../../python/antecedent/inverse_query.html#PreparedBaseline"><code>PreparedBaseline</code></a> | <code>()</code> | An independent finite mean comparison. |
 | <a href="../../python/antecedent/inverse_query.html#FEASIBILITY_STATUSES"><code>FEASIBILITY_STATUSES</code></a> | <code>= ('feasible', 'infeasible', 'unsupported', 'unevaluated', 'structurally_ambiguous', 'unidentified')</code> |  |
 | <a href="../../python/antecedent/inverse_query.html#MeanClaim"><code>MeanClaim</code></a> | <code>= MeanSource</code> | The canonical source is shared with decision consumers. |
 
@@ -557,6 +592,7 @@ Forward sources of an inverse query, and the associational observational route.
 | <a href="../../python/antecedent/inverse_sources.html#cohort_forward_source"><code>cohort_forward_source</code></a> | <code>(source: Any, *, accepts_transported: bool = False) -&gt; ForwardSource</code> | A cohort-mean contrast as a forward source, re-derived from the source's artifact. |
 | <a href="../../python/antecedent/inverse_sources.html#derive_composed_source"><code>derive_composed_source</code></a> | <code>(composition, actions, *, transport=None, accepts_transported=False, execution=None) -&gt; ForwardSource</code> | A composition's replayed forward source: one query per declared action. |
 | <a href="../../python/antecedent/inverse_sources.html#observational_scenarios"><code>observational_scenarios</code></a> | <code>(law, outcome, scenarios, *, event='at_least', threshold, execution=None) -&gt; ObservationalScenarioResult</code> | Which declared scenarios the units reaching the outcome event fall in. |
+| <a href="../../python/antecedent/inverse_sources.html#prepare"><code>prepare</code></a> | <code>(law, outcome, scenarios, *, event='at_least', threshold, execution=None) -&gt; PreparedObservationalScenarios</code> | Bind the observational law, event and scenario declarations before evaluation. |
 | <a href="../../python/antecedent/inverse_sources.html#transported_forward_source"><code>transported_forward_source</code></a> | <code>(response: TransportedResponse, *, accepts_transported: bool = False) -&gt; ForwardSource</code> | A transported response as a forward source. |
 | <a href="../../python/antecedent/inverse_sources.html#ComposedAction"><code>ComposedAction</code></a> | <code>(action_id: str, coordinate: ScientificQuantity, query: MeanContrast &#124; Mapping[str, Any], ...)</code> | One declared action's composition query and how its outcome is coded. |
 | <a href="../../python/antecedent/inverse_sources.html#ForwardOrigin"><code>ForwardOrigin</code></a> | <code>(version: int, kind: str, source_identity: str, representation: str, support: str, ...)</code> | Where the claim handed to the inverse engine came from. |
@@ -565,6 +601,8 @@ Forward sources of an inverse query, and the associational observational route.
 | <a href="../../python/antecedent/inverse_sources.html#ObservationalScenarioResult"><code>ObservationalScenarioResult</code></a> | <code>(standing: str, ranks_actions: bool, is_intervention_effect: bool, event_mass: float, covered_event_mass: float, ...)</code> | The associational answer of an observational-scenario question. |
 | <a href="../../python/antecedent/inverse_sources.html#ScenarioCondition"><code>ScenarioCondition</code></a> | <code>(coordinate: ScientificQuantity, lower: float, upper: float)</code> | One closed-interval condition on a coordinate; <code>lower == upper</code> is a discrete value. |
 | <a href="../../python/antecedent/inverse_sources.html#SourcedInverseResult"><code>SourcedInverseResult</code></a> | <code>(contract_identity: str, actions: tuple[ActionReport, ...], feasible_actions: tuple[str, ...], ...)</code> | An inverse query's result beside the origin of the claim it was evaluated on. |
+| <a href="../../python/antecedent/inverse_sources.html#PreparedObservationalScenarios"><code>PreparedObservationalScenarios</code></a> | <code>()</code> | A retained observational comparison with no intervention claim. |
+| <a href="../../python/antecedent/inverse_sources.html#PreparedSourceQuery"><code>PreparedSourceQuery</code></a> | <code>()</code> | One compiled source query with separate evaluation and sealing operations. |
 
 ## See also
 

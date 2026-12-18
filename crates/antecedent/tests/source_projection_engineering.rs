@@ -460,8 +460,10 @@ fn selected_affine_functional_replays_full_original_request_and_refuses_unsuppor
             action_id: "A".into()
         }
     );
+    // The length of an action name is no fixed bound: a long name that no action carries is
+    // refused as an unknown action, not as an oversized request.
     assert!(
-        SourceProjectionArtifact::produce(
+        !SourceProjectionArtifact::produce(
             ProjectionSource::ExternalClaim(weak.clone()),
             SourceProjection::AffineFunctional {
                 contract: declaration.clone(),

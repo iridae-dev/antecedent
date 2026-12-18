@@ -292,3 +292,41 @@ fn admitted_transport_binds_numeric_output_support_and_refuses_level_domains() {
         );
     }
 }
+
+#[test]
+fn a_transported_law_describes_the_target_and_transports_on_from_it() {
+    // A to B: the carried outcome mechanism now describes B.
+    let first = transport_linear_gaussian(&request(Selection::TreatmentSelected)).unwrap();
+    assert_eq!(first.dispositions()[1].fitted_population, "source");
+    assert!(first.model().spec().mechanisms.iter().all(|m| m.context.population == "target"));
+
+    // B to C, from the law the first transport published.
+    let mut native = target_x();
+    native.context.population = "third".into();
+    native.provenance.artifact_id = "third:fit:x".into();
+    let mut diagram = diagram(Selection::TreatmentSelected);
+    diagram.source_population = "target".into();
+    diagram.target_population = "third".into();
+    let second = transport_linear_gaussian(&MechanismTransportRequest {
+        target: antecedent_model::compose::MechanismContext {
+            population: "third".into(),
+            regime: target_context().regime,
+        },
+        diagram,
+        source_mechanisms: first.model().spec().mechanisms.clone(),
+        target_mechanisms: vec![native],
+        edges: edges(),
+        invariances: vec![{
+            let mut carried = outcome_invariance();
+            carried.source = "target".into();
+            carried.target = "third".into();
+            carried
+        }],
+        dependence: PosteriorDependence::Unknown,
+    })
+    .expect("a law transported to B transports on to C");
+    assert_eq!(second.transported_variables(), vec!["y"]);
+    assert!(second.model().spec().mechanisms.iter().all(|m| m.context.population == "third"));
+    // The carried outcome mechanism entered the second transport as a mechanism of B.
+    assert_eq!(second.dispositions()[1].fitted_population, "target");
+}

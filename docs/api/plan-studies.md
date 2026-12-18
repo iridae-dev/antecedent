@@ -57,7 +57,7 @@ The names you reach for first, in the order you use them. A name is written as y
 
 ## Every public name
 
-308 names in 13 modules, functions before classes, in the order each module exports them. Each name links to its full entry in the generated API reference.
+332 names in 13 modules, functions before classes, in the order each module exports them. Each name links to its full entry in the generated API reference.
 
 - [`antecedent.design`](#antecedentdesign): Design ranking: which study to run next, ranked on an explicit basis.
 - [`antecedent.design.evidence`](#antecedentdesignevidence): Evidence plans: the studies that would close an identification gap, verified and ordered.
@@ -79,6 +79,9 @@ Design ranking: which study to run next, ranked on an explicit basis.
 
 | Name | Signature | Purpose |
 | --- | --- | --- |
+| <a href="../../python/antecedent/design.html#prepare"><code>prepare</code></a> | <code>(operation: _Callable[..., object], /, *args: _Any, **kwargs: _Any)</code> | Bind a design question before scoring, identifying graphs or searching routes. |
+| <a href="../../python/antecedent/design.html#prepare_evidence_plan"><code>prepare_evidence_plan</code></a> | <code>(contract, candidates, objective='minimize_cost', limits=None, *, value=None, execution=None) -&gt; PreparedEvidencePlan</code> | Bind the candidates and routes. |
+| <a href="../../python/antecedent/design.html#prepare_ranking"><code>prepare_ranking</code></a> | <code>(candidates, *, objective=None, decision=None, prior=None, query_id=0, variable_unlocks=None, ...)</code> | Bind the same declaration accepted by rank_designs before scoring. |
 | <a href="../../python/antecedent/design.html#adapt_prior_to_signal"><code>adapt_prior_to_signal</code></a> | <code>(catalog, *, query, sources, signal, state, target_population, prior_id, variables=(), transport_policy_id=None, ...)</code> | Adapt compatible original posterior rows through Rust's checked adapter. |
 | <a href="../../python/antecedent/design.html#confounder_decision"><code>confounder_decision</code></a> | <code>(artifact: Any, prior: ConfounderPrior, *, contract_identity: str &#124; None = None) -&gt; ConfounderDecision</code> | Value measuring the named confounder under a prior you declare. |
 | <a href="../../python/antecedent/design.html#consume"><code>consume</code></a> | <code>(data, *, expected_identity=None, skip_expectation_check=False, retained_identity=None) -&gt; ConsumedRanking</code> | Consume an exported ranking by independent recomputation. |
@@ -93,6 +96,11 @@ Design ranking: which study to run next, ranked on an explicit basis.
 | <a href="../../python/antecedent/design.html#rank_designs"><code>rank_designs</code></a> | <code>(candidates, *, objective=None, decision=None, prior=None, query_id=0, variable_unlocks=None, ...)</code> | Rank candidate studies; the result's <code>basis</code> says on what. |
 | <a href="../../python/antecedent/design.html#rank_structural"><code>rank_structural</code></a> | <code>(candidates: Sequence[StructuralCandidate]) -&gt; StructuralRanking</code> | Compatibility view of <code>rank_designs(candidates)</code>; no numeric score is inferred. |
 | <a href="../../python/antecedent/design.html#rank_studies"><code>rank_studies</code></a> | <code>(study, contract, candidates, prior, *, route=None, query_id=0, objective='minimize_cost', limits=None, ...)</code> | Rank declared studies by identification gain through a prepared study's contract. |
+| <a href="../../python/antecedent/design.html#prepare_study_ranking"><code>prepare_study_ranking</code></a> | <code>(study, contract, candidates, prior, *, route=None, query_id=0, objective='minimize_cost', limits=None, ...)</code> | Bind the repair route, candidate declarations and ranking prior before search. |
+| <a href="../../python/antecedent/design.html#PreparedConfounderDecision"><code>PreparedConfounderDecision</code></a> | <code>()</code> | A retained report-only surface with the analyst's explicit coordinate prior. |
+| <a href="../../python/antecedent/design.html#PreparedEvidencePlan"><code>PreparedEvidencePlan</code></a> | <code>()</code> | A fixed question for the complete theorem-route search. |
+| <a href="../../python/antecedent/design.html#PreparedDesignRanking"><code>PreparedDesignRanking</code></a> | <code>()</code> | A fixed ranking declaration. |
+| <a href="../../python/antecedent/design.html#PreparedStructurePrior"><code>PreparedStructurePrior</code></a> | <code>()</code> | A fixed graph posterior with optional intervention targets. |
 | <a href="../../python/antecedent/design.html#ActionUtility"><code>ActionUtility</code></a> | <code>(id: str, intercept: float, slope: float = 0.0)</code> | One terminal action with utility <code>intercept + slope * state</code>. |
 | <a href="../../python/antecedent/design.html#BinomialSignal"><code>BinomialSignal</code></a> | <code>(trust: TrustLabel = 'native_supported')</code> | Native binomial: successes in <code>n</code> Bernoulli trials with success probability <code>theta</code>. |
 | <a href="../../python/antecedent/design.html#Candidate"><code>Candidate</code></a> | <code>(id: str, sample_size: int, provider: SignalProvider, cost: float = 0.0, cost_unit: str = 'utility', ...)</code> | One candidate study: what it collects, what it costs and which signal it produces. |
@@ -159,6 +167,9 @@ Design ranking: which study to run next, ranked on an explicit basis.
 | <a href="../../python/antecedent/design.html#UnverifiedStudy"><code>UnverifiedStudy</code></a> | <code>(index: int, label: str, semantic_id: str, classification: str, reasons: tuple[str, ...])</code> | A declared study the repair search did not verify sufficient on its own. |
 | <a href="../../python/antecedent/design.html#WinningDesign"><code>WinningDesign</code></a> | <code>(candidate_id: str, n: int)</code> | Candidate id and sample size copied from the ranking's rank-0 row. |
 | <a href="../../python/antecedent/design.html#RolloutResult"><code>RolloutResult</code></a> | <code>(identity: str, source_trust: str, calibration: str, state: ScientificQuantity, decision_contract_identity: str, ...)</code> | Independently checked finite source-state/decision/ranking binding. |
+| <a href="../../python/antecedent/design.html#PreparedStudyRanking"><code>PreparedStudyRanking</code></a> | <code>()</code> | A retained repair search and ranking declaration for one study contract. |
+| <a href="../../python/antecedent/design.html#PreparedExperiment"><code>PreparedExperiment</code></a> | <code>()</code> | Fixed assumptions and simulation seed with a reusable experiment plan. |
+| <a href="../../python/antecedent/design.html#PreparedPriorSignal"><code>PreparedPriorSignal</code></a> | <code>()</code> | Original posterior sources bound to a fixed target and signal declaration. |
 | <a href="../../python/antecedent/design.html#ARTIFACT_KIND"><code>ARTIFACT_KIND</code></a> | <code>= 'design_ranking_v1'</code> |  |
 | <a href="../../python/antecedent/design.html#CALIBRATION"><code>CALIBRATION</code></a> | <code>= 'not_measured'</code> |  |
 | <a href="../../python/antecedent/design.html#RESULT_LINK_ID"><code>RESULT_LINK_ID</code></a> | <code>= 'design_ranking_result'</code> | Identity of the reported ranking within the result's <code>lineage</code>. |
@@ -174,10 +185,13 @@ Evidence plans: the studies that would close an identification gap, verified and
 
 | Name | Signature | Purpose |
 | --- | --- | --- |
+| <a href="../../python/antecedent/design/evidence.html#prepare_evidence_plan"><code>prepare_evidence_plan</code></a> | <code>(contract, candidates, objective='minimize_cost', limits=None, *, value=None, execution=None) -&gt; PreparedEvidencePlan</code> | Bind the candidates and routes. |
 | <a href="../../python/antecedent/design/evidence.html#confounder_decision"><code>confounder_decision</code></a> | <code>(artifact: Any, prior: ConfounderPrior, *, contract_identity: str &#124; None = None) -&gt; ConfounderDecision</code> | Value measuring the named confounder under a prior you declare. |
 | <a href="../../python/antecedent/design/evidence.html#consume_plan"><code>consume_plan</code></a> | <code>(artifact, *, max_operations=None, max_depth=None, execution=None, retained_identity=None) -&gt; EvidencePlan</code> | Independently replay an exported evidence plan and return it. |
 | <a href="../../python/antecedent/design/evidence.html#evidence_plan"><code>evidence_plan</code></a> | <code>(contract, candidates, objective='minimize_cost', limits=None, *, value=None, execution=None) -&gt; EvidencePlan</code> | Verify declared studies on every theorem route and order the options that close the gap. |
 | <a href="../../python/antecedent/design/evidence.html#rank_studies"><code>rank_studies</code></a> | <code>(study, contract, candidates, prior, *, route=None, query_id=0, objective='minimize_cost', limits=None, ...)</code> | Rank declared studies by identification gain through a prepared study's contract. |
+| <a href="../../python/antecedent/design/evidence.html#prepare_study_ranking"><code>prepare_study_ranking</code></a> | <code>(study, contract, candidates, prior, *, route=None, query_id=0, objective='minimize_cost', limits=None, ...)</code> | Bind the repair route, candidate declarations and ranking prior before search. |
+| <a href="../../python/antecedent/design/evidence.html#PreparedEvidencePlan"><code>PreparedEvidencePlan</code></a> | <code>()</code> | A fixed question for the complete theorem-route search. |
 | <a href="../../python/antecedent/design/evidence.html#ConfounderDecision"><code>ConfounderDecision</code></a> | <code>(contract_identity: str, utility_units: str, action_ids: tuple[str, ...], coordinates: tuple[float, ...], ...)</code> | A sensitivity surface read as a decision over the confounding coordinate. |
 | <a href="../../python/antecedent/design/evidence.html#ConfounderPrior"><code>ConfounderPrior</code></a> | <code>(declared_by: str, basis: str, draws_per_coordinate: tuple[int, ...])</code> | The belief about the confounding coordinate, declared by you. |
 | <a href="../../python/antecedent/design/evidence.html#EvidencePlan"><code>EvidencePlan</code></a> | <code>(stage: Any)</code> | The ordered options that close an identification gap. |
@@ -191,6 +205,7 @@ Evidence plans: the studies that would close an identification gap, verified and
 | <a href="../../python/antecedent/design/evidence.html#StudyValue"><code>StudyValue</code></a> | <code>(provider: SignalProvider, signal: SignalSpec, reused_observations: tuple[str, ...] = ())</code> | The signal a declared study would produce about the decision state. |
 | <a href="../../python/antecedent/design/evidence.html#UnverifiedRoute"><code>UnverifiedRoute</code></a> | <code>(route: str, obligations: tuple[str, ...], reason: str)</code> | A route no theorem checker decides (the repeated-measurement alternative). |
 | <a href="../../python/antecedent/design/evidence.html#UnverifiedStudy"><code>UnverifiedStudy</code></a> | <code>(index: int, label: str, semantic_id: str, classification: str, reasons: tuple[str, ...])</code> | A declared study the repair search did not verify sufficient on its own. |
+| <a href="../../python/antecedent/design/evidence.html#PreparedStudyRanking"><code>PreparedStudyRanking</code></a> | <code>()</code> | A retained repair search and ranking declaration for one study contract. |
 | <a href="../../python/antecedent/design/evidence.html#PlanBasis"><code>PlanBasis</code></a> | <code>= Literal['none', 'evsi', 'net_value']</code> | What the options are valued by. |
 | <a href="../../python/antecedent/design/evidence.html#PlanOutcome"><code>PlanOutcome</code></a> | <code>= Literal['closing', 'none_certified', 'budget_exhausted']</code> | What a plan can say about closing the gap; never an impossibility claim. |
 
@@ -214,6 +229,7 @@ Experiment planning: power, sample size and minimum detectable effect.
 
 | Name | Signature | Purpose |
 | --- | --- | --- |
+| <a href="../../python/antecedent/design/planning.html#prepare"><code>prepare</code></a> | <code>(design, assumptions, criterion, goal, *, simulation=None, execution=None) -&gt; PreparedExperiment</code> | Compile the experiment and admit its simulation before solving it. |
 | <a href="../../python/antecedent/design/planning.html#minimum_detectable_effect"><code>minimum_detectable_effect</code></a> | <code>(design, assumptions, units, power=0.8, *, simulation=None, execution=None) -&gt; PlanningResult</code> | Smallest effect detected with <code>power</code> at <code>units</code>; read it from <code>result.effect</code>. |
 | <a href="../../python/antecedent/design/planning.html#operating_characteristics"><code>operating_characteristics</code></a> | <code>(design, assumptions, units, criterion=None, *, simulation=None, execution=None) -&gt; PlanningResult</code> | The criterion (default power) of the design at <code>units</code> randomization units. |
 | <a href="../../python/antecedent/design/planning.html#plan_experiment"><code>plan_experiment</code></a> | <code>(design, assumptions, criterion, goal, *, simulation=None, execution=None) -&gt; PlanningResult</code> | Compile and solve a plan; simulate it when <code>simulation</code> is declared. |
@@ -239,6 +255,7 @@ Experiment planning: power, sample size and minimum detectable effect.
 | <a href="../../python/antecedent/design/planning.html#NormalPrior"><code>NormalPrior</code></a> | <code>(mean: float, sd: float)</code> | A normal prior on the effect; <code>sd = 0</code> is a point design prior. |
 | <a href="../../python/antecedent/design/planning.html#OutcomeAdaptive"><code>OutcomeAdaptive</code></a> | <code>(rule: str &#124; None = None)</code> | Allocation or stopping adapts to outcomes. |
 | <a href="../../python/antecedent/design/planning.html#PlanningResult"><code>PlanningResult</code></a> | <code>(program_identity: str, request_identity: str, design: str, analysis: str, criterion: str, goal: str, unit: str, ...)</code> | A plan: the size, the effect, and the operating characteristics with their identities. |
+| <a href="../../python/antecedent/design/planning.html#PreparedExperiment"><code>PreparedExperiment</code></a> | <code>()</code> | Fixed assumptions and simulation seed with a reusable experiment plan. |
 | <a href="../../python/antecedent/design/planning.html#PosteriorPrecision"><code>PosteriorPrecision</code></a> | <code>(analysis_prior: NormalPrior, max_posterior_sd: float)</code> | Posterior standard deviation at or below <code>max_posterior_sd</code> (conjugate normal). |
 | <a href="../../python/antecedent/design/planning.html#PosteriorSuccess"><code>PosteriorSuccess</code></a> | <code>(analysis_prior: NormalPrior, threshold: float = 0.0, probability: float = 0.95)</code> | Success is <code>P(effect &gt; threshold &#124; data) &gt;= probability</code> under <code>analysis_prior</code>. |
 | <a href="../../python/antecedent/design/planning.html#Power"><code>Power</code></a> | <code>(target: float = 0.8)</code> | Frequentist power of the planned test at the assumed effect. |
@@ -264,6 +281,7 @@ Typed design plans and the structure prior they are ranked against.
 | <a href="../../python/antecedent/design/plans.html#Measurement"><code>Measurement</code></a> | <code>(variables: tuple[int, ...], cost: float = 0.0, sample_budget: int = 0, tag: int &#124; None = None, id: str &#124; None = None)</code> | Measure additional <code>variables</code> (raw variable ids) on the existing units. |
 | <a href="../../python/antecedent/design/plans.html#Sampling"><code>Sampling</code></a> | <code>(additional_samples: int, cost: float = 0.0, sample_budget: int = 0, tag: int &#124; None = None, id: str &#124; None = None)</code> | Collect <code>additional_samples</code> more samples of the existing design. |
 | <a href="../../python/antecedent/design/plans.html#StructurePrior"><code>StructurePrior</code></a> | <code>(weights: tuple[float, ...], identified: tuple[bool, ...], keys: tuple[int, ...], ...)</code> | Posterior weights over candidate causal structures, each flagged identified or not. |
+| <a href="../../python/antecedent/design/plans.html#PreparedStructurePrior"><code>PreparedStructurePrior</code></a> | <code>()</code> | A fixed graph posterior with optional intervention targets. |
 | <a href="../../python/antecedent/design/plans.html#PLAN_TYPES"><code>PLAN_TYPES</code></a> | <code>= (Measurement, Experiment, Environment, Sampling)</code> |  |
 | <a href="../../python/antecedent/design/plans.html#DesignPlan"><code>DesignPlan</code></a> | <code>= Measurement &#124; Experiment &#124; Environment &#124; Sampling</code> | Any structural design plan. |
 | <a href="../../python/antecedent/design/plans.html#PlanKind"><code>PlanKind</code></a> | <code>= Literal['measure', 'intervene', 'observe_environment', 'increase_sampling_rate']</code> |  |
@@ -274,7 +292,9 @@ Checked original posterior sources paired with a future candidate likelihood.
 
 | Name | Signature | Purpose |
 | --- | --- | --- |
+| <a href="../../python/antecedent/design/prior_signal.html#prepare"><code>prepare</code></a> | <code>(catalog, *, query, sources, signal, state, target_population, prior_id, variables=(), transport_policy_id=None, ...)</code> | Decode and bind the original catalog before mapping posterior draws. |
 | <a href="../../python/antecedent/design/prior_signal.html#adapt_prior_to_signal"><code>adapt_prior_to_signal</code></a> | <code>(catalog, *, query, sources, signal, state, target_population, prior_id, variables=(), transport_policy_id=None, ...)</code> | Adapt compatible original posterior rows through Rust's checked adapter. |
+| <a href="../../python/antecedent/design/prior_signal.html#PreparedPriorSignal"><code>PreparedPriorSignal</code></a> | <code>()</code> | Original posterior sources bound to a fixed target and signal declaration. |
 | <a href="../../python/antecedent/design/prior_signal.html#CheckedPriorSignal"><code>CheckedPriorSignal</code></a> | <code>()</code> | Native checked prior/provider pair for the canonical study ranker. |
 | <a href="../../python/antecedent/design/prior_signal.html#PriorSignalSource"><code>PriorSignalSource</code></a> | <code>(artifact_id: str, quantity: str, source_population: str, lineage: tuple[str, ...], ...)</code> | One original catalog posterior quantity and its explicit evidence declarations. |
 
@@ -284,9 +304,11 @@ One ranking surface: <code>rank_designs</code> and its result, with an explicit 
 
 | Name | Signature | Purpose |
 | --- | --- | --- |
+| <a href="../../python/antecedent/design/ranking.html#prepare_ranking"><code>prepare_ranking</code></a> | <code>(candidates, *, objective=None, decision=None, prior=None, query_id=0, variable_unlocks=None, ...)</code> | Bind the same declaration accepted by rank_designs before scoring. |
 | <a href="../../python/antecedent/design/ranking.html#evsi"><code>evsi</code></a> | <code>(decision: DesignDecision, candidate: Candidate, **options: Any) -&gt; CandidateValue</code> | The expected value of sample information of one candidate study. |
 | <a href="../../python/antecedent/design/ranking.html#preview_ranking"><code>preview_ranking</code></a> | <code>(study, candidates, *, prior, objective=None, query_id=0, variable_unlocks=None, environment_unlocks=None, ...)</code> | Inspect the obligations of ranking <code>candidates</code> through <code>study</code>'s contract. |
 | <a href="../../python/antecedent/design/ranking.html#rank_designs"><code>rank_designs</code></a> | <code>(candidates, *, objective=None, decision=None, prior=None, query_id=0, variable_unlocks=None, ...)</code> | Rank candidate studies; the result's <code>basis</code> says on what. |
+| <a href="../../python/antecedent/design/ranking.html#PreparedDesignRanking"><code>PreparedDesignRanking</code></a> | <code>()</code> | A fixed ranking declaration. |
 | <a href="../../python/antecedent/design/ranking.html#ConstraintViolation"><code>ConstraintViolation</code></a> | <code>(id: str, index: int, constraint: str, detail: str)</code> | A plan excluded from the ranking by a bound or because it cannot be supported. |
 | <a href="../../python/antecedent/design/ranking.html#DesignRankingResult"><code>DesignRankingResult</code></a> | <code>(basis: Basis, ...)</code> | Candidates ranked on an explicit <code>basis</code>, best first. |
 | <a href="../../python/antecedent/design/ranking.html#GateEntry"><code>GateEntry</code></a> | <code>(id: str, probability: float, passed: bool)</code> | One candidate's identification probability against the gate threshold. |
@@ -316,10 +338,12 @@ Value-of-information requests compiled against, and evaluated for, a study.
 | <a href="../../python/antecedent/design/study_ranking.html#compile_decision_for_study"><code>compile_decision_for_study</code></a> | <code>(study, decision, carrier='parameter_posterior', *, chance_threshold=1.0, execution=None) -&gt; DecisionProgram</code> | Compile <code>study</code> for the terminal <code>decision</code>, demanding <code>carrier</code> of its answer. |
 | <a href="../../python/antecedent/design/study_ranking.html#compile_for_study"><code>compile_for_study</code></a> | <code>(study, decision, candidates, *, signal=None, cost_map=None, require_net_value=False, prior_observations=(), ...)</code> | Compile <code>study</code> as the state belief of the declared EVSI evaluation. |
 | <a href="../../python/antecedent/design/study_ranking.html#evaluate_for_study"><code>evaluate_for_study</code></a> | <code>(study, decision, candidates, *, signal=None, cost_map=None, require_net_value=False, prior_observations=(), ...)</code> | Evaluate the request bound to the lowered program of <code>study</code> compiled for it. |
+| <a href="../../python/antecedent/design/study_ranking.html#prepare"><code>prepare</code></a> | <code>(study, decision, candidates, *, signal=None, cost_map=None, require_net_value=False, prior_observations=(), ...)</code> | Bind the study and decision once, before evaluating any candidates. |
 | <a href="../../python/antecedent/design/study_ranking.html#DecisionProgram"><code>DecisionProgram</code></a> | <code>(program_identity: str, estimate_program_identity: str, carrier: str, actions: int, constraints: int, ...)</code> | The lowered program a study compiled for a terminal decision. |
 | <a href="../../python/antecedent/design/study_ranking.html#RankingStudy"><code>RankingStudy</code></a> | <code>(data: Mapping[str, Any], edges: tuple[tuple[str, str], ...], treatment: str, outcome: str, ...)</code> | The study a value-of-information request is compiled against. |
 | <a href="../../python/antecedent/design/study_ranking.html#StudyProgram"><code>StudyProgram</code></a> | <code>(program_identity: str, carrier: str, contract_identity: str &#124; None, utility_unit: str &#124; None, ...)</code> | The lowered program a study compiled for a value-of-information request. |
 | <a href="../../python/antecedent/design/study_ranking.html#StudyRanking"><code>StudyRanking</code></a> | <code>(result: DesignRankingResult, lowered_program_identity: str)</code> | A value ranking bound to the lowered program of the study compiled for it. |
+| <a href="../../python/antecedent/design/study_ranking.html#PreparedStudyEvaluation"><code>PreparedStudyEvaluation</code></a> | <code>()</code> | A retained posterior study and its declared information-value program. |
 
 ### `antecedent.design.winning_design`
 

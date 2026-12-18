@@ -35,22 +35,30 @@ _Columns = Sequence[tuple[str, Sequence[float]]]
 
 
 class NormalMean(NamedTuple):
+    """Observations of a normal mean, with the scalar route that reads them."""
+
     values: Sequence[float]
     namespace: _Scalar
 
 
 class KnownVariance(NamedTuple):
+    """A point estimate with its known sampling variance, with the scalar route that reads it."""
+
     point: float
     variance: float
     namespace: _Scalar
 
 
 class CovarianceEntries(NamedTuple):
+    """Covariance entries with their sampling variances."""
+
     entries: Sequence[float]
     sampling_variances: Sequence[float]
 
 
 class DirichletMean(NamedTuple):
+    """Category weights for a finite-law posterior mean, with the finite route that reads them."""
+
     weights: Sequence[float]
     namespace: _Finite
 
@@ -63,6 +71,8 @@ class DirichletSupported(NamedTuple):
 
 
 class LocalQuadratic(NamedTuple):
+    """Dose and outcome observations for a local quadratic fit at one dose and bandwidth."""
+
     dose: Sequence[float]
     outcome: Sequence[float]
     at: float
@@ -71,6 +81,8 @@ class LocalQuadratic(NamedTuple):
 
 
 class ScoreContrast(NamedTuple):
+    """Control and treated score values contrasted under a score route."""
+
     control: Sequence[float]
     treated: Sequence[float]
     namespace: Literal[
@@ -79,10 +91,14 @@ class ScoreContrast(NamedTuple):
 
 
 class LearnedContinuous(NamedTuple):
+    """Scores of a learned continuous treatment."""
+
     scores: Sequence[float]
 
 
 class SmoothedDose(NamedTuple):
+    """Dose grids of a smoothed dose-response contrast."""
+
     grids: Sequence[Sequence[float]]
 
 
@@ -97,15 +113,21 @@ class DesignSummary(NamedTuple):
 
 
 class LatentClass(NamedTuple):
+    """The design summaries of a latent-class mixture, one per class."""
+
     designs: Sequence[DesignSummary]
 
 
 class MediationCoefficients(NamedTuple):
+    """The mediator and outcome design summaries of a mediation analysis."""
+
     mediator: DesignSummary
     outcome: DesignSummary
 
 
 class MarginalStructuralModel(NamedTuple):
+    """The strata of a marginal structural model."""
+
     strata: Sequence[MsmStratum]
 
 
@@ -124,6 +146,8 @@ class MechanismCoefficients(NamedTuple):
 
 
 class Treatment(NamedTuple):
+    """One named treatment with its values, adjustment set and row snapshot."""
+
     name: str
     values: Sequence[float]
     adjustment_set: Sequence[str]
@@ -131,6 +155,8 @@ class Treatment(NamedTuple):
 
 
 class VectorTreatment(NamedTuple):
+    """An outcome with a vector of treatments, over one row snapshot."""
+
     outcome: Sequence[float]
     row_snapshot: str
     adjustment: _Columns
@@ -138,6 +164,8 @@ class VectorTreatment(NamedTuple):
 
 
 class CategoricalTreatment(NamedTuple):
+    """An outcome with a categorical treatment, over one row snapshot."""
+
     outcome: Sequence[float]
     row_snapshot: str
     adjustment: _Columns

@@ -54,14 +54,14 @@ The names you reach for first, in the order you use them. A name is written as y
 | <a href="../../python/antecedent/citations.html#provenance_of"><code>citations.provenance_of</code></a> | <code>(result: Any) -&gt; MethodProvenance</code> | Read a compiled method snapshot from a result, execution plan or loaded artifact. |
 | <a href="../../python/antecedent/citations.html#Citation"><code>citations.Citation</code></a> | <code>(source: Source, records: tuple[tuple[str, str], ...], caveats: tuple[Caveat, ...], reference: str)</code> | One bibliography entry: a source, the records citing it, and their caveats. |
 | <a href="../../python/antecedent/measurement.html#measurement_of"><code>measurement.measurement_of</code></a> | <code>(source: Any) -&gt; Measurement</code> | The measurement a native result, its JSON or a JSON mapping carries. |
-| <a href="../../python/antecedent/measurement.html#Measurement"><code>measurement.Measurement</code></a> | <code>(unit: str &#124; None, products: tuple[MeasuredProduct, ...], reason: Reason &#124; None)</code> | What the measurement records say about the products of the unit a result ran under. |
+| <a href="../../python/antecedent/measurement.html#Measurement"><code>measurement.Measurement</code></a> | <code>(unit: str &#124; None, products: tuple[MeasuredProduct, ...], reason: Reason &#124; None, ...)</code> | What the measurement records say about the operations a result ran. |
 | <a href="../../python/antecedent/evidence_ledger.html#EvidenceLedger"><code>evidence_ledger.EvidenceLedger</code></a> | <code>()</code> | The evidence ledger with the numbers computed over it. |
 | <a href="../../python/antecedent/evidence_ledger.html#consume_evidence_ledger_artifact"><code>evidence_ledger.consume_evidence_ledger_artifact</code></a> | <code>(artifact: bytes, expected_identity: str &#124; None = None, *, retained_identity: str &#124; None = None)</code> | Independently consume an evidence-ledger artifact by replay and recomputation. |
 | <a href="../../python/antecedent/source_evidence.html#SourceEvidence"><code>source_evidence.SourceEvidence</code></a> | <code>(handle: _native.SourceEvidenceHandle)</code> | Producer diagnostics plus source bytes; metadata cannot issue native authority. |
 
 ## Every public name
 
-60 names in 9 modules, functions before classes, in the order each module exports them. Each name links to its full entry in the generated API reference.
+67 names in 9 modules, functions before classes, in the order each module exports them. Each name links to its full entry in the generated API reference.
 
 - [`antecedent.citations`](#antecedentcitations): Cite the methods behind a result: sources, caveats, and the provenance records they come from.
 - [`antecedent.measurement`](#antecedentmeasurement): What the measurement records say about a result's published products.
@@ -95,9 +95,12 @@ What the measurement records say about a result's published products.
 | Name | Signature | Purpose |
 | --- | --- | --- |
 | <a href="../../python/antecedent/measurement.html#measurement_of"><code>measurement_of</code></a> | <code>(source: Any) -&gt; Measurement</code> | The measurement a native result, its JSON or a JSON mapping carries. |
+| <a href="../../python/antecedent/measurement.html#ComposedError"><code>ComposedError</code></a> | <code>(bound: ErrorBound &#124; None = None, reason: ComposedReason &#124; None = None, operation: str &#124; None = None, ...)</code> | The error of a composition, or the reason none is returned. |
+| <a href="../../python/antecedent/measurement.html#ErrorBound"><code>ErrorBound</code></a> | <code>(error: float, exceedance: float, confidence: float)</code> | A bound on the total variation distance to the ideal law, with its confidences. |
 | <a href="../../python/antecedent/measurement.html#MeasuredGridPoint"><code>MeasuredGridPoint</code></a> | <code>(rows: tuple[int, int], measured: float &#124; None, monte_carlo_error: float &#124; None, replicates: int, below_target: bool)</code> | One sample-size point of a record: the rows it measured at and what it measured there. |
 | <a href="../../python/antecedent/measurement.html#MeasuredProduct"><code>MeasuredProduct</code></a> | <code>(product: str, record_id: str, currency: Currency, kind: Kind &#124; None = None, target: float &#124; None = None, ...)</code> | One assay of one published product. |
-| <a href="../../python/antecedent/measurement.html#Measurement"><code>Measurement</code></a> | <code>(unit: str &#124; None, products: tuple[MeasuredProduct, ...], reason: Reason &#124; None)</code> | What the measurement records say about the products of the unit a result ran under. |
+| <a href="../../python/antecedent/measurement.html#Measurement"><code>Measurement</code></a> | <code>(unit: str &#124; None, products: tuple[MeasuredProduct, ...], reason: Reason &#124; None, ...)</code> | What the measurement records say about the operations a result ran. |
+| <a href="../../python/antecedent/measurement.html#TrailEntry"><code>TrailEntry</code></a> | <code>(operation: str &#124; None, unit: str &#124; None, products: tuple[MeasuredProduct, ...], reason: Reason &#124; None, ...)</code> | One operation of a trail: its own record, design membership and treatment of incoming error. |
 
 ### `antecedent.evidence_ledger`
 
@@ -124,6 +127,7 @@ The evidence ledger: which evidence contributed to a result, how it overlaps, an
 | <a href="../../python/antecedent/evidence_ledger.html#RandomEffects"><code>RandomEffects</code></a> | <code>(estimate: float, variance: float, tau_squared: float, q: float, degrees_of_freedom: int, i_squared: float, ...)</code> | Random-effects pooled estimate with heterogeneity; the variance is conditional on the estimated <code>tau_squared</code>. |
 | <a href="../../python/antecedent/evidence_ledger.html#ResultRecord"><code>ResultRecord</code></a> | <code>(id: str, label: str, kind: str, sources: tuple[str, ...], mass: MassAccount, claim_class: str, ...)</code> | The ledger's record of one registered combination, valid or not. |
 | <a href="../../python/antecedent/evidence_ledger.html#RevisionReport"><code>RevisionReport</code></a> | <code>(operation: str, created_source: str &#124; None, retired_source: str &#124; None, ...)</code> | What one applied operation did downstream. |
+| <a href="../../python/antecedent/evidence_ledger.html#RollingErrorOrigin"><code>RollingErrorOrigin</code></a> | <code>(training: str, test: str)</code> | The ledger sources behind one rolling-origin error row. |
 | <a href="../../python/antecedent/evidence_ledger.html#SourceChange"><code>SourceChange</code></a> | <code>(wire: dict[str, Any])</code> | One change of a refresh batch: add new evidence or revise existing evidence. |
 | <a href="../../python/antecedent/evidence_ledger.html#SourceDeclaration"><code>SourceDeclaration</code></a> | <code>(label: str, kind: str, observations: Sequence[tuple[str, ObservationKey]] &#124; None = None, lineage: Lineage = ..., ...)</code> | A source as a producer declares it. |
 | <a href="../../python/antecedent/evidence_ledger.html#SourcePairRelation"><code>SourcePairRelation</code></a> | <code>(first: str, second: str, overlap: str, shared: int &#124; None, relation: str, unknown_reason: str &#124; None = None)</code> | How two sources overlap: independent, shared (with the count) or unknown. |
@@ -188,6 +192,9 @@ Downstream advisory consumers of independently verified effect-constancy evidenc
 
 | Name | Signature | Purpose |
 | --- | --- | --- |
+| <a href="../../python/antecedent/effect_constancy_review.html#prepare_policy_review"><code>prepare_policy_review</code></a> | <code>(source: EffectConstancyResult, *, contract: Contract, effect: ScientificQuantity) -&gt; PreparedRequest[PolicyReview]</code> | Verify source evidence once and prepare a published advisory review. |
+| <a href="../../python/antecedent/effect_constancy_review.html#prepare_prior_ranking"><code>prepare_prior_ranking</code></a> | <code>(source, *, catalog, target, target_partition, partitions, variables=(), tags=None, allow_unidentified=False)</code> | Verify source evidence once and prepare a published advisory review. |
+| <a href="../../python/antecedent/effect_constancy_review.html#prepare_transport_diagnostic"><code>prepare_transport_diagnostic</code></a> | <code>(source: EffectConstancyResult, *, left: str, right: str) -&gt; PreparedRequest[TransportDiagnostic]</code> | Verify source evidence once and prepare a published advisory review. |
 | <a href="../../python/antecedent/effect_constancy_review.html#transport_diagnostic"><code>transport_diagnostic</code></a> | <code>(source: EffectConstancyResult, *, left: str, right: str) -&gt; TransportDiagnostic</code> | Original oriented covariance-aware Holm contrast, with unchanged family and caveats. |
 | <a href="../../python/antecedent/effect_constancy_review.html#rank_prior_sources"><code>rank_prior_sources</code></a> | <code>(source, *, catalog, target, target_partition, partitions, variables=(), tags=None, allow_unidentified=False)</code> | Original catalog filtering followed by explicit data-dependent effect proximity ranking. |
 | <a href="../../python/antecedent/effect_constancy_review.html#policy_review"><code>policy_review</code></a> | <code>(source: EffectConstancyResult, *, contract: Contract, effect: ScientificQuantity) -&gt; PolicyReview</code> | Original affine mean-policy evaluation over every fully supported original partition. |

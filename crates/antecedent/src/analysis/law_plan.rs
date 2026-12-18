@@ -393,7 +393,7 @@ impl PlanOperation for Step {
         match self {
             Self::Transport { .. } if inputs.model(0).is_none() => Err(refusal(
                 antecedent_core::reason_code!("route_not_supported"),
-                antecedent_core::reason_details::mechanism_transport::ORIGIN_NOT_FITTED,
+                antecedent_core::reason_details::law_plan::INPUT_WITHOUT_MECHANISMS,
                 "transport requires the input law's fitted mechanisms",
             )),
             _ => Ok(()),
