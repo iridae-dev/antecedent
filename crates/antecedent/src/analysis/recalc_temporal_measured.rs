@@ -265,6 +265,13 @@ impl CheckedMeasuredTemporal {
             }],
         )?;
         let envelope = encode_report(&bytes, &report)?;
+        // Exported as the one saved-study container, identified by the report's own seal; the
+        // consumer's `decode` opens that container before it reads the envelope.
+        let envelope = antecedent_io_core::compiled_study::export_family_artifact(
+            "measured_inference",
+            &[&report.identity.seal],
+            envelope,
+        )?;
         Ok(Self { report, bytes: Arc::from(envelope), source: Arc::from(bytes) })
     }
     /// Consume by freshly reidentifying/refitting the original source and both arms,

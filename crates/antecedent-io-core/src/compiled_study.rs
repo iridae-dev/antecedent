@@ -590,8 +590,9 @@ pub fn family_node(opened: &OpenedStudy) -> Option<&StudyNode> {
 pub fn export_family_artifact(
     kind: &str,
     identity: &[&str],
-    artifact: &[u8],
+    artifact: impl AsRef<[u8]>,
 ) -> Result<Vec<u8>, IoError> {
+    let artifact = artifact.as_ref();
     let declared = match identity {
         [] => serde_json::to_string(&antecedent_core::blake3_hex(artifact)),
         [one] => serde_json::to_string(one),
