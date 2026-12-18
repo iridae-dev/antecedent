@@ -383,8 +383,16 @@ pub fn transport_linear_gaussian(
         dependence: request.dependence.clone(),
         admit_declared_mechanisms: false,
     };
-    let model = ComposedLinearGaussian::compile(&spec)?;
+    // The identity names the mechanisms as they were fitted; the dispositions keep where each
+    // was fitted. The law the route publishes describes the target population: a carried
+    // mechanism holds there by the transport assumption, so the model is compiled with every
+    // mechanism in the target's context, and a transport out of it starts from its population.
     let identity = identity_of(&spec, &dispositions);
+    let mut described = spec;
+    for mechanism in &mut described.mechanisms {
+        mechanism.context.population.clone_from(&request.target.population);
+    }
+    let model = ComposedLinearGaussian::compile(&described)?;
     Ok(TransportedLinearGaussian { model, dispositions, identity })
 }
 
