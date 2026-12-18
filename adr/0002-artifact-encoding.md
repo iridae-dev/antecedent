@@ -26,6 +26,11 @@ statistical uncertainty are never conflated on disk.
 - Two artifact kinds are stored at a scoped later format and are never relabeled to the
   stable one: a compiled study, and an analysis result that withholds a mediation point.
   Any other artifact at a later format fails as unsupported.
+- A prepared study is saved as one `study` container: the CAUSAL frame with the plan, its
+  seals, statements outside identity, optional node values, source content and, while a
+  family migrates, its earlier artifact held verbatim as a node. The compiled study kind is
+  retired into it the same way as the earlier propagation-chain formats (below), and a
+  per-family artifact stops being a separate export once its operation is a node.
 - An unknown format version fails. A reader refuses an artifact whose
   minimum-reader version exceeds its own stable format.
 - The stable format advances only together with a migration from every supported source
