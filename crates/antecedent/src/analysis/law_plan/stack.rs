@@ -14,14 +14,12 @@ use antecedent_core::{ExecutionContext, SemanticDigest, digest_from_hex, reason_
 use antecedent_io_core::evidence_ledger_artifact::EvidenceLedgerArtifact;
 use antecedent_stats::result_law::{
     Basis, DeclaredLaw, LawDeclaration, MixtureBasis, MixtureLaw, ObligationRef, Operation,
-    ResultLaw, TableOperation,
+    ResultLaw,
 };
 use antecedent_stats::stacking::{StackingError, StackingInput, StackingOptions, stacking_weights};
 use serde::{Deserialize, Serialize};
 
-use super::runner::{
-    admit_operation, cancelled, derive_law, ensure_active, ensure_work, resource_limit,
-};
+use super::runner::{cancelled, derive_law, ensure_active, ensure_work, resource_limit};
 use super::{NowcastRefusal, details, invalid, refusal};
 use crate::analysis::supplied_identity::{Declaration, Wire};
 
@@ -143,7 +141,6 @@ impl StackDeclaration {
         let candidates = self.candidates(inputs);
         let base = candidates.first().ok_or_else(|| invalid("no stack candidates"))?;
         for law in candidates {
-            admit_operation(TableOperation::Stack, law)?;
             check_coordinates(base, law, false)?;
         }
         let (weights, validation, obligation) = match self {

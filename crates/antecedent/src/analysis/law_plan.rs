@@ -352,20 +352,27 @@ impl PlanOperation for Step {
         }
     }
 
-    // Roll-forward and stacking admit inside their own bodies: the indexed-state route and the
-    // candidate coordinate checks reach them without a graph.
     fn admission(&self) -> Option<TableOperation> {
         match self {
+            Self::RollForward { .. } => Some(TableOperation::RollForward),
+            Self::Stack { .. } => Some(TableOperation::Stack),
             Self::Transport { .. } => Some(TableOperation::Transport),
             Self::Condition { .. } => Some(TableOperation::Condition),
             Self::Intervene { .. } => Some(TableOperation::Intervene),
             Self::Aggregate { .. } => Some(TableOperation::Aggregate),
             Self::Reconcile { .. } => Some(TableOperation::Reconcile),
-            Self::FittedGaussian { .. }
-            | Self::Nowcast(_)
-            | Self::RollForward { .. }
-            | Self::Stack { .. }
-            | Self::Terminal { .. } => None,
+            Self::FittedGaussian { .. } | Self::Nowcast(_) | Self::Terminal { .. } => None,
+        }
+    }
+
+    // A weight transfer's first input is the source stack, not a candidate.
+    fn admitted_slots(&self) -> std::ops::Range<usize> {
+        match self {
+            Self::Stack { parents, declaration, .. } => {
+                let first = parents.len() - declaration.candidates(parents).len();
+                first..parents.len()
+            }
+            _ => 0..self.parents().len(),
         }
     }
 

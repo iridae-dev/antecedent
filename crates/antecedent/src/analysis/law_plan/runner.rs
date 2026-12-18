@@ -166,9 +166,15 @@ pub(super) trait PlanOperation {
     /// The node slots this operation reads, in input order.
     fn parents(&self) -> &[usize];
 
-    /// The table operation every input law must admit, read from its specification.
+    /// The table operation the input laws must admit, read from its specification.
     fn admission(&self) -> Option<TableOperation> {
         None
+    }
+
+    /// The input slots the admission applies to. By default every input; an operation whose
+    /// leading input is a source of another kind (a stack's source weights) names the rest.
+    fn admitted_slots(&self) -> std::ops::Range<usize> {
+        0..self.parents().len()
     }
 
     /// Premises of the input representation checked before admission.
@@ -199,7 +205,7 @@ pub(super) fn run_operation<O: PlanOperation + ?Sized>(
     let inputs = Inputs::new(results, operation.parents());
     operation.resolve(&inputs)?;
     if let Some(table) = operation.admission() {
-        for slot in 0..operation.parents().len() {
+        for slot in operation.admitted_slots() {
             admit_operation(table, inputs.law(slot))?;
         }
     }

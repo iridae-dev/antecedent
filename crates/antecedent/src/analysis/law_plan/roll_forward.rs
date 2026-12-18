@@ -75,7 +75,6 @@ impl RollForwardDeclaration {
         supplied_state: bool,
         ctx: &ExecutionContext,
     ) -> Result<DeclaredLaw, NowcastRefusal> {
-        admit_operation(TableOperation::RollForward, base)?;
         let antecedent_stats::result_law::ResultLaw::Gaussian(gaussian) = base.law() else {
             return Err(refusal(
                 antecedent_core::reason_code!("uncertainty_representation_insufficient"),
@@ -267,6 +266,9 @@ impl RollForwardDeclaration {
             template.origin().clone(),
         )
         .map_err(|error| invalid(error.to_string()))?;
+        // The indexed-state route reaches the body without a graph, so it asks the runner's
+        // admission itself, as the graph does before every body.
+        admit_operation(TableOperation::RollForward, template)?;
         let residual_law = self.roll(&origin, false, ctx)?;
         let ResultLaw::Gaussian(residual) = residual_law.law().clone() else {
             return Err(invalid("a linear rollout without an initial state is Gaussian"));
