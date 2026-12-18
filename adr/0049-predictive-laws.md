@@ -639,9 +639,9 @@ single decision point for support, retained record, ledger binding, selective re
 shared-factor dependence and typed refusals with a next attempt are the plan's. A prepared
 plan exports as one study container (ADR 0002): the plan, its seals, its statements outside
 identity, optional node values and source content. A per-family artifact is a node of that
-container, held verbatim until its operation runs on the shared path. The composition bundle
-folds into the same container once the chain producers are plans; until then its node record
-is the container's. No node kind is added per operation pair.
+container, held verbatim until its operation runs on the shared path. The composition bundle is
+written as that container; its node vocabulary folds into the plan's once the chain producers
+are plans. No node kind is added per operation pair.
 
 - A node is a declared law (any form, vector valued, per-column coordinates), a point, an
   enclosure or a replicate. An enclosure carries per-draw lower and upper values and is not a
