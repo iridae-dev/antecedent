@@ -758,6 +758,115 @@ def render_compare(rows: list[dict]) -> str:
 # ---------------------------------------------------------------- command line
 
 
+# ---------------------------------------------------------------- inventory
+
+
+def member_dirs(root: Path) -> dict[str, str]:
+    """Workspace member name -> its directory relative to the root, from `cargo metadata`."""
+    data = json.loads(_output(["cargo", "metadata", "--no-deps", "--format-version", "1", "--locked"], root))
+    return {
+        package["name"]: str(Path(package["manifest_path"]).parent.relative_to(root))
+        for package in data["packages"]
+    }
+
+
+def owner_of(path: str, members: dict[str, str]) -> str:
+    """The member whose directory is the longest prefix of `path`."""
+    best = ""
+    for name, directory in members.items():
+        if (path == directory or path.startswith(directory.rstrip("/") + "/")) and len(
+            directory
+        ) > len(members.get(best, "")):
+            best = name
+    return best
+
+
+def rust_input(path: str, directory: str) -> bool:
+    """A file Cargo compiles for the member: its sources, data, build script or manifest."""
+    rest = path[len(directory.rstrip("/")) + 1:]
+    return rest in ("Cargo.toml", "build.rs") or rest.startswith(("src/", "data/"))
+
+
+def commit_paths(root: Path, since: str) -> list[set[str]]:
+    log = _output(["git", "log", f"--since={since}", "--no-merges", "--name-only", "--format=tformat:@@"], root)
+    commits: list[set[str]] = []
+    for line in log.splitlines():
+        if line == "@@":
+            commits.append(set())
+        elif line.strip() and commits:
+            commits[-1].add(line.strip())
+    return commits
+
+
+def edit_frequency(commits: list[set[str]], members: dict[str, str], edit_file: str) -> tuple[str, int]:
+    """What the scenario stands for and how many commits made such an edit: a generated data
+    file counts the commits that changed it; a source edit counts the commits that changed a
+    Rust input of the member owning it."""
+    owner = owner_of(edit_file, members)
+    if "/data/" in edit_file:
+        return edit_file, sum(edit_file in paths for paths in commits)
+    directory = members.get(owner, "")
+    return owner, sum(any(owner_of(p, members) == owner and rust_input(p, directory) for p in paths)
+                      for paths in commits)
+
+
+def unit_seconds_of(record: dict) -> dict[str, float]:
+    pairs = record.get("unit_seconds") or [[u["unit"], u["seconds"]] for u in record.get("top_units", [])]
+    seconds: dict[str, float] = {}
+    for label, value in pairs:
+        seconds[label] = max(seconds.get(label, 0.0), value)
+    return seconds
+
+
+def median_run(members: list[dict]) -> dict:
+    ordered = sorted(members, key=lambda r: r["wall_s"])
+    return ordered[(len(ordered) - 1) // 2]
+
+
+def render_inventory(groups: dict[tuple, list[dict]], config: dict, commits: list[set[str]],
+                     members: dict[str, str], since: str) -> str:
+    """Per measurement: the critical path and the largest rebuilds of its median run; then
+    each edit scenario's measured cost weighted by how often its owning member changes."""
+    lines = ["## Critical path and largest rebuilds", ""]
+    lines += ["Each row is the run with the median wall time. Unit times overlap and do not add up.", ""]
+    lines += ["| measurement | wall s | rebuilt | critical path (unit s) | largest rebuilds (s) |",
+              "| --- | --- | --- | --- | --- |"]
+    for key in sorted(groups):
+        run = median_run(groups[key])
+        seconds = unit_seconds_of(run)
+        chain = " > ".join(
+            f"{unit} {seconds[unit]:.0f}" if unit in seconds else unit for unit in run["critical_path"]
+        ) or "none"
+        largest = ", ".join(f"{u} {s:.0f}" for s, u in sorted(((s, u) for u, s in seconds.items()), reverse=True)[:4])
+        lines.append(
+            f"| {label_of(key)} | {median([m['wall_s'] for m in groups[key]]):.1f} | "
+            f"{run['rebuilt_count']} | {chain} | {largest or 'none'} |"
+        )
+    lines += ["", f"## Edit cost weighted by edit frequency (commits since {since})", ""]
+    lines += ["| scenario | edits counted | commits | measurement | median wall s | wall h over those commits |",
+              "| --- | --- | --- | --- | --- | --- |"]
+    weighted = []
+    for key, members_of in groups.items():
+        workload, scenario, cache, alternate = key
+        edit = config["scenarios"].get(scenario, {})
+        if "file" not in edit or alternate:
+            continue
+        owner, count = edit_frequency(commits, members, edit["file"])
+        wall = median([m["wall_s"] for m in members_of])
+        weighted.append((wall * count / 3600, scenario, owner, count, label_of(key), wall))
+    for hours, scenario, owner, count, label, wall in sorted(weighted, reverse=True):
+        lines.append(f"| {scenario} | {owner} | {count} | {label} | {wall:.1f} | {hours:.0f} |")
+    return "\n".join(lines)
+
+
+def command_inventory(args, config: dict) -> int:
+    root = Path(args.root).resolve()
+    members = member_dirs(root)
+    commits = commit_paths(root, args.since)
+    print(render_inventory(grouped(load_records(args.results)), config, commits, members, args.since))
+    return 0
+
+
 def command_scenarios(args, config: dict) -> int:
     print("workloads:")
     for name, w in config.get("workloads", {}).items():
@@ -796,6 +905,12 @@ def build_parser() -> argparse.ArgumentParser:
     compare = sub.add_parser("compare")
     compare.add_argument("base")
     compare.add_argument("head")
+    inventory = sub.add_parser(
+        "inventory", help="critical paths, largest rebuilds and edit cost weighted by edit frequency"
+    )
+    inventory.add_argument("results", nargs="+")
+    inventory.add_argument("--since", required=True, help="git date: count member commits since then")
+    inventory.add_argument("--root", default=str(REPO_ROOT))
     restore = sub.add_parser("restore")
     restore.add_argument("backup", type=Path)
     helper = sub.add_parser("_exec")
@@ -824,6 +939,8 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "summarize":
             print(render_summary(grouped(load_records(args.results)), args.markdown))
             return 0
+        if args.command == "inventory":
+            return command_inventory(args, load_config(args.config))
         if args.command == "compare":
             print(render_compare(compare_groups(load_records([args.base]), load_records([args.head]))))
             return 0

@@ -55,6 +55,8 @@ python3 benchmarks/performance/build_bench.py run --workload focused-test \
   --target-dir /tmp/bb-target --out switching.jsonl
 python3 benchmarks/performance/build_bench.py summarize results.jsonl --markdown
 python3 benchmarks/performance/build_bench.py compare base.jsonl head.jsonl
+# Critical paths, largest rebuilds and each edit's cost weighted by how often such edits land.
+python3 benchmarks/performance/build_bench.py inventory results.jsonl --since 2026-09-18
 ```
 
 Each run records wall time, child CPU time, peak RSS, the rebuilt units (every real rustc
@@ -69,6 +71,12 @@ to those files. `--alternate WORKLOAD` (warm cache only) runs another workload u
 the same target dir before the warm-up and before every timed run, so the numbers are what
 a contributor pays when switching between lanes; the alternate is recorded in each run and
 is part of the group key for `summarize` and `compare`.
+
+`inventory` derives its report from the results and the repository alone: the workspace
+members come from `cargo metadata`, and edit frequency from `git log`. A source edit counts
+the commits that changed a Rust input (sources, data, build script, manifest) of the member
+owning the scenario's file; a generated data file counts the commits that changed that
+file.
 
 A difference between a base and a head is meaningful only when both sides have at least
 three runs and its relative size exceeds the larger of 3% and both groups' own relative

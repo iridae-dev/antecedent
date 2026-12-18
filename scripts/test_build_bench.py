@@ -240,5 +240,38 @@ class EditRoundTripTest(unittest.TestCase):
             bb.apply_edit('old" old"', edit, 1)
 
 
+class InventoryTest(unittest.TestCase):
+    members = {"antecedent": "crates/antecedent", "antecedent-io-core": "crates/antecedent-io-core",
+               "antecedent-py": "python"}
+
+    def test_a_path_belongs_to_the_member_with_the_longest_directory(self):
+        self.assertEqual(bb.owner_of("crates/antecedent/src/lib.rs", self.members), "antecedent")
+        self.assertEqual(bb.owner_of("crates/antecedent-io-core/src/a.rs", self.members), "antecedent-io-core")
+        self.assertEqual(bb.owner_of("python/src/lib.rs", self.members), "antecedent-py")
+        self.assertEqual(bb.owner_of("docs/x.md", self.members), "")
+
+    def test_only_rust_inputs_count_as_a_members_edits(self):
+        commits = [{"python/src/lib.rs"}, {"python/antecedent/api.py"}, {"python/Cargo.toml", "README.md"}]
+        self.assertEqual(bb.edit_frequency(commits, self.members, "python/src/x.rs"), ("antecedent-py", 2))
+
+    def test_a_data_scenario_counts_the_commits_that_changed_its_file(self):
+        data = "crates/antecedent-io-core/data/standing.rs"
+        commits = [{data}, {"crates/antecedent-io-core/src/a.rs"}, {data, "x"}]
+        self.assertEqual(bb.edit_frequency(commits, self.members, data), (data, 2))
+
+    def test_the_report_names_the_median_runs_path_and_weights_edits(self):
+        config = {"scenarios": {"body": {"file": "crates/antecedent/src/lib.rs"}, "noop": {}}}
+        runs = [
+            record("lane", "body", wall_s=float(w), critical_path=["a:lib", "b:bin"], rebuilt_count=2,
+                   unit_seconds=[["b:bin", float(w) - 1], ["a:lib", 1.0]])
+            for w in (10, 30, 20)
+        ] + [record("lane", "noop", wall_s=1.0, critical_path=[], rebuilt_count=0)]
+        text = bb.render_inventory(bb.grouped(runs), config, [{"crates/antecedent/src/lib.rs"}] * 360,
+                                   self.members, "2026-01-01")
+        self.assertIn("| lane/body/warm | 20.0 | 2 | a:lib 1 > b:bin 19 | b:bin 19, a:lib 1 |", text)
+        self.assertIn("| body | antecedent | 360 | lane/body/warm | 20.0 | 2 |", text)
+        self.assertNotIn("| noop |", text)
+
+
 if __name__ == "__main__":
     unittest.main()
