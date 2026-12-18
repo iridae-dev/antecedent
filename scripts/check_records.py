@@ -7,6 +7,7 @@ Fails when:
   * a verification record is flagged, names no exact test, or stored evidence is unreachable;
   * a measurement record is malformed or owed (`measurement_status.cmd_check`, without the
     generated-file comparison);
+  * a unit reviewed in two platforms' Nix registries has two review states;
   * a unit or product that owes verification or measurement evidence has no runnable earning
     definition (`earning_plan.check_definitions`).
 
@@ -67,6 +68,15 @@ def earning_definitions() -> int:
     return earning_plan.check_definitions()
 
 
+def nix_registries() -> int:
+    import evidence_platforms
+
+    problems = evidence_platforms.registry_agreement_problems(ROOT)
+    for problem in problems:
+        print(f"FAIL: {problem}")
+    return 1 if problems else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--write-current", type=Path, metavar="PATH",
@@ -78,6 +88,7 @@ def main(argv: list[str] | None = None) -> int:
         status = verification(args.write_current)
         status |= measurement()
         status |= earning_definitions()
+        status |= nix_registries()
     print("evidence records: current" if not status else "evidence records: not current")
     return status
 

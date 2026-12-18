@@ -510,18 +510,22 @@ class CommittedLinuxPolicyTests(unittest.TestCase):
                 self.assertEqual((policy["id"], policy["target"]), (platform.policy, target))
                 platforms.recheck_selection(root, policy)
 
-    def test_a_unit_reviewed_on_two_platforms_agrees(self):
-        # One package, checksum and feature set is one source: its review state is one finding.
-        reviewed = {darwin_policy._signature(row): row
-                    for row in json.loads((REPO / darwin_policy.REGISTRY).read_bytes())["units"]}
-        for target in (LINUX, LINUX_ARM):
-            shared = 0
-            for row in json.loads((REPO / platforms.PLATFORMS[target].registry).read_bytes())["units"]:
-                other = reviewed.get(darwin_policy._signature(row))
-                if other is not None and other["checksum"] == row["checksum"]:
-                    shared += 1
-                    self.assertEqual(row["source_projection"], other["source_projection"], row["name"])
-            self.assertGreater(shared, 100)
+    def test_a_unit_reviewed_on_two_platforms_must_agree(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture.write(root)
+            self.assertEqual(platforms.registry_agreement_problems(root), [])
+            path = root / platforms.PLATFORMS[LINUX].registry
+            registry = json.loads(path.read_bytes())
+            row = next(r for r in registry["units"] if r["source_projection"] == "reviewed-safe")
+            row["source_projection"] = "complete-source"
+            path.write_text(json.dumps(registry), encoding="utf-8")
+            problems = platforms.registry_agreement_problems(root)
+            self.assertEqual(len(problems), 1)
+            self.assertIn(row["name"], problems[0])
+            row["checksum"] = "0" * 64  # a different source is a different finding
+            path.write_text(json.dumps(registry), encoding="utf-8")
+            self.assertEqual(platforms.registry_agreement_problems(root), [])
 
 
 class PrepareTests(unittest.TestCase):
