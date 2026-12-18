@@ -93,6 +93,12 @@ pub struct PreparedDoseGridFunctional {
     program: GridProgram,
 }
 
+fn unseal_family(bytes: &[u8]) -> Result<Vec<u8>, DoseGridArtifactError> {
+    super::family_container::unseal(bytes, DOSE_GRID_ARTIFACT_FEATURE, |error| {
+        DoseGridArtifactError::Undecodable(error.to_string())
+    })
+}
+
 impl PreparedDoseGridFunctional {
     /// Inspect the program without fitting.
     #[must_use]
@@ -247,7 +253,10 @@ impl DoseGridFunctional {
         limits: DoseGridConsumeLimits,
         ctx: &antecedent_core::ExecutionContext,
     ) -> Result<Self, DoseGridArtifactError> {
-        Ok(Self { artifact: DoseGridArtifactWire::consume_typed_with_context(bytes, limits, ctx)? })
+        let family = unseal_family(bytes)?;
+        Ok(Self {
+            artifact: DoseGridArtifactWire::consume_typed_with_context(&family, limits, ctx)?,
+        })
     }
 
     /// Consume an exported artifact by recomputing the local-quadratic fit from its
@@ -260,7 +269,8 @@ impl DoseGridFunctional {
         bytes: &[u8],
         limits: DoseGridConsumeLimits,
     ) -> Result<Self, DoseGridArtifactError> {
-        Ok(Self { artifact: DoseGridArtifactWire::consume_typed(bytes, limits)? })
+        let family = unseal_family(bytes)?;
+        Ok(Self { artifact: DoseGridArtifactWire::consume_typed(&family, limits)? })
     }
 
     /// Export the artifact.
@@ -268,9 +278,13 @@ impl DoseGridFunctional {
     /// # Errors
     /// Encoding failure.
     pub fn export(&self) -> Result<Vec<u8>, DoseGridArtifactError> {
-        self.artifact
+        let family = self
+            .artifact
             .export()
-            .map_err(|error| DoseGridArtifactError::Undecodable(error.to_string()))
+            .map_err(|error| DoseGridArtifactError::Undecodable(error.to_string()))?;
+        super::family_container::seal(DOSE_GRID_ARTIFACT_FEATURE, &family, |error| {
+            DoseGridArtifactError::Undecodable(error.to_string())
+        })
     }
 
     /// The stored request (premises and compact table).

@@ -278,7 +278,17 @@ impl EvidencePlanResult {
     /// # Errors
     /// The artifact could not be sealed, a blank id or an oversized payload.
     pub fn export(&self, artifact_id: &str) -> Result<Vec<u8>, EvidencePlanArtifactError> {
-        self.artifact.as_ref().map_err(|error| (*error).clone())?.to_bytes(artifact_id)
+        let family =
+            self.artifact.as_ref().map_err(|error| (*error).clone())?.to_bytes(artifact_id)?;
+        super::family_container::seal(
+            antecedent_design::evidence_plan_artifact::EVIDENCE_PLAN_ARTIFACT_KIND,
+            &family,
+            |error| EvidencePlanArtifactError {
+                code: antecedent_core::reason_code!("transport_not_certified"),
+                detail: "evidence_plan_artifact.invalid_artifact",
+                message: error.to_string(),
+            },
+        )
     }
 }
 
@@ -895,7 +905,12 @@ mod tests {
         assert!(result.generation.templates.iter().any(|t| t.kind == StudyKind::Experiment));
         // The artifact is sealed and replays.
         let bytes = result.export("plan").unwrap();
-        let artifact = EvidencePlanArtifact::from_bytes(&bytes).unwrap();
+        let family = crate::analysis::family_container::unseal_io(
+            &bytes,
+            antecedent_design::evidence_plan_artifact::EVIDENCE_PLAN_ARTIFACT_KIND,
+        )
+        .unwrap();
+        let artifact = EvidencePlanArtifact::from_bytes(&family).unwrap();
         let replayed =
             artifact.consume(antecedent_design::RepairConsumeLimits::default(), &ctx).unwrap();
         assert_eq!(replayed.identity(), result.plan.identity());

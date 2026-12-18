@@ -26,10 +26,10 @@ pub use antecedent_estimate::effect_constancy::{
 #[allow(deprecated)]
 pub use antecedent_io::effect_constancy_artifact::effect_constancy_calibration;
 pub use antecedent_io::effect_constancy_artifact::{
-    ContrastWire, DependenceWire, EFFECT_CONSTANCY_ARTIFACT_VERSION, EffectConstancyArtifact,
-    EffectConstancyArtifactError, EffectConstancyIdentity, EffectConstancyReportWire,
-    EffectConstancyRequestWire, EffectEstimandWire, FamilyWire, PartitionReportWire, PartitionWire,
-    ResultWire,
+    ContrastWire, DependenceWire, EFFECT_CONSTANCY_ARTIFACT_FEATURE,
+    EFFECT_CONSTANCY_ARTIFACT_VERSION, EffectConstancyArtifact, EffectConstancyArtifactError,
+    EffectConstancyIdentity, EffectConstancyReportWire, EffectConstancyRequestWire,
+    EffectEstimandWire, FamilyWire, PartitionReportWire, PartitionWire, ResultWire,
 };
 
 use crate::error::CausalError;
@@ -152,7 +152,8 @@ impl EffectConstancy {
         bytes: &[u8],
         expected: Option<&EffectConstancyIdentity>,
     ) -> Result<Self, EffectConstancyArtifactError> {
-        Ok(Self { artifact: EffectConstancyArtifact::from_bytes(bytes, expected)? })
+        let family = super::family_container::unseal_io(bytes, EFFECT_CONSTANCY_ARTIFACT_FEATURE)?;
+        Ok(Self { artifact: EffectConstancyArtifact::from_bytes(&family, expected)? })
     }
 
     /// Export the checksummed artifact.
@@ -160,7 +161,8 @@ impl EffectConstancy {
     /// # Errors
     /// An empty id or an oversized payload.
     pub fn export(&self, artifact_id: &str) -> Result<Vec<u8>, EffectConstancyArtifactError> {
-        self.artifact.to_bytes(artifact_id)
+        let family = self.artifact.to_bytes(artifact_id)?;
+        Ok(super::family_container::seal_io(EFFECT_CONSTANCY_ARTIFACT_FEATURE, &family)?)
     }
 
     /// The core test result.
