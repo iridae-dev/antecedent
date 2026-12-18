@@ -28,6 +28,7 @@
    - [5.16 Formal coverage and corrections (FA)](#516-formal-coverage-and-corrections-fa)
    - [5.17 Build efficiency (BE)](#517-build-efficiency-be)
    - [5.18 Decision programs (DN)](#518-decision-programs-dn)
+   - [5.19 Data lineage, forking paths and families (DL)](#519-data-lineage-forking-paths-and-families-dl)
 6. [Appendices](#6-appendices)
    - A. Scope check against the roadmap (deliverables, between releases, retroactive reach)
    - B. Roadmap exit conditions and the items that cover them
@@ -499,9 +500,9 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[~]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Items | 116 | 25 | 0 | 41 | 8 | 12 | 12 | 123 | 4 | 0 |
+| Items | 131 | 25 | 0 | 41 | 8 | 12 | 12 | 123 | 4 | 0 |
 
-Items: 312 in total, including separately tracked milestones. By group: M 8, S 17, X 15, P 27, C 68, F 9, W 36, Y 18, DOC 4, L 7, B 4, FX 2, BR 12, V 11, AL 5, CC 9, FC 12, FA 18, BE 18, DN 11.
+Items: 327 in total, including separately tracked milestones. By group: M 8, S 17, X 15, P 27, C 68, F 9, W 36, Y 18, DOC 4, L 7, B 4, FX 2, BR 12, V 11, AL 5, CC 9, FC 12, FA 18, BE 18, DN 11, DL 15.
 
 
 ## 4. Decisions
@@ -641,7 +642,7 @@ Status: `[ ]` · Depends on: M-1, C-54, C-58, C-65, L-1, L-3, L-4, L-5, L-6, L-7
 - Notes: driving engineering refusals to zero (C-40) needs the capabilities on the path and belongs to M-5.
 
 ### M-3 One execution path
-Status: `[ ]` · Depends on: M-2, BE-2, BE-7, BE-10, BE-8, Y-16b, BE-9, C-55, C-56, C-61 · Blocks: M-4, M-6, P-5, P-6, P-7, P-8, P-12, P-15, P-16, P-17, P-18, P-19, P-22, P-23, P-24, X-5, X-6, X-8, X-9, X-11, X-12, X-14, DN-1, DN-3, DN-4, DN-6, DN-8, BE-12a
+Status: `[ ]` · Depends on: M-2, BE-2, BE-7, BE-10, BE-8, Y-16b, BE-9, C-55, C-56, C-61 · Blocks: M-4, M-6, P-5, P-6, P-7, P-8, P-12, P-15, P-16, P-17, P-18, P-19, P-22, P-23, P-24, X-5, X-6, X-8, X-9, X-11, X-12, X-14, DN-1, DN-3, DN-4, DN-6, DN-8, BE-12a, DL-5, DL-9, DL-10, DL-11
 - What: shared input resolution, resource checks, retention, recalculation and result assembly (BE-7), one trail traversal with results, prepared studies and plans returning the trail (BE-10, C-55, C-56, C-61), and one native bridge with one Python preparation lifecycle (BE-8, Y-16b, BE-9).
 - Why: D22. Every capability of M-4 otherwise carries its own executor, binding and trail code, each to be replaced.
 - Extends: `crates/antecedent/src/analysis/{law_plan.rs,execute/,prepared/}`, `unit_measurement.rs`, `python/antecedent/law_plan.py`, `_preparation.py`.
@@ -2166,7 +2167,7 @@ Status: `[ ]` · Depends on: C-41, M-1 · Blocks: M-2
 - Notes: an engineering check; earns no record. C-41 completes when every composition executes (M-4).
 
 ### C-66 One saved-study container schema
-Status: `[ ]` · Depends on: D35, C-31 · Blocks: M-1, C-64, C-67, C-68
+Status: `[ ]` · Depends on: D35, C-31 · Blocks: M-1, C-64, C-67, C-68, DL-9
 - What: fix the `study` container: the sections (`program.invariant`, `study.plan`, `study.seals`, `study.statements` outside identity, optional `study.node.<id>`, `study.source.<id>` with catalog placement, `study.embedded.<id>`, `program.claim`), the node record (shared with the composition bundle's), the embedded node kind holding a per-family artifact verbatim, the source, enclosure and replicate node kinds in the plan identity encoding, limits from the execution budgets, one `ant.load` result shape, and the refusal of `compiled_study_v1` naming the conversion. Wrap the plan's export (raw CBOR today, against ADR 0002) in it. Start from the kind inventory already shared by the two formats (`KIND_INVENTORY` in `crates/antecedent-io-core/src/catalog_role.rs`), extended with a category (study, input, carriage, bundle, infrastructure) and the bundle node kind; it stays the one source of truth.
 - Why: D35; ADR 0002 (export returns container bytes); ADR 0022 (saved studies). Fixing the schema before operations migrate means it never reopens; only node vocabulary grows.
 - Extends: the CAUSAL container (`crates/antecedent-io-core/src/container*.rs`), `compiled_study.rs` in `antecedent-io-core` and the facade, the bundle node record (`crates/antecedent-design/src/composition_bundle/`), `artifact_kinds.rs`. Not a new frame.
@@ -4210,7 +4211,7 @@ Status: [~] · Depends on: FA-9, FA-10, FA-11 · Blocks: FA-13, FA-18, FC-12, M-
 - Progress: All 19 translated controls passed their baselines and triggered every assigned comparison across the initial run and three paired reruns. The handoff omission, ignored numerical cause and restored trust edits now fail in both Lean and Rust. The mixed transport-assumption edit passed both unchanged baselines and triggered the Rust identity comparison and the marked Python assertion in a private development build. These are diagnostic runs without runtime switch-hit proof or earned receipts. Live execution links, limitation bindings and consolidated validation remain pending before closure.
 
 #### FA-13 Composition declaration and admission correspondence
-Status: [ ] · Depends on: FA-4, FA-9, FA-12 · Required for completion: BE-12a · Required before assurance: BE-12b, BE-14 · Blocks: FA-14, FA-17, FA-18, FC-8 and FC-12 assurance, M-6
+Status: [ ] · Depends on: FA-4, FA-9, FA-12 · Required for completion: BE-12a · Required before assurance: BE-12b, BE-14 · Blocks: FA-14, FA-17, FA-18, FC-8 and FC-12 assurance, M-6, DL-12 assurance
 
 - What: verify extraction of declared premise supplies, effects and admission facts from compiler-produced units.
 - Why: the translated kernel trusts its input facts.
@@ -4568,6 +4569,167 @@ Status: `[ ]` · Depends on: DN-2, DN-9, DN-10 · Blocks: none
 - Where: beside the DN-10 result; Python fields on that result; `docs/decisions.md`.
 - Done when: a market with one blocking pair names the pair and the payoff coordinate whose threshold removes it, and that threshold matches a direct recomputation; a non-binding capacity has shadow price zero; an assumption grid that changes the stable set reports the tipping coordinate as an assumption switch, labelled as such and not as a probability; a structure set that disagrees returns `depends` and each structure's solution; merging a predictive score into a causal effect refuses with `scientific_bridge.predictive_importance_as_causal_effect`.
 - Notes: the claims are about the declared market and the supplied quantities. They do not say which matching is the right one.
+
+### 5.19 Data lineage, forking paths and families (DL)
+
+Not a roadmap deliverable for this release, and not an exit condition in appendix B. A study table reaches Antecedent already prepared, and its snapshot identity starts there, so a recode or a row filter applied before ingestion is invisible. The motivating failure: two survey items were reverse-scored for two groups only, and a cohort was dropped, before export; the published analysis script showed neither. These items let a caller name the raw source a table came from. Antecedent then reports how the two relate, checks declared preparation steps against the table, rebuilds alternative tables from the source, and reports alternatives as one family with joint uncertainty through every later operation. Lineage is optional throughout. A table with no source analyses exactly as today; checks that need a source report `not_evaluated`, and no result is labelled worse for lacking one. Lineage establishes what Antecedent ran from the declared source, never that the source is the true original.
+
+The Python idiom is the Y-16 lifecycle, with no new mode and no workflow language. Branches, products and multiverses are plain Python comprehensions over declarations:
+
+```python
+raw = ant.data.Source(ant.data.from_parquet("raw.parquet"), key="respondent_id")
+published = ant.data.table(study_df, source=raw, steps=[...])      # check
+variant = ant.data.from_source(raw, steps=[...])                   # rebuild
+fam = ant.Family(ant.Estimate(t, graph=g, query=q, by="semester") for t in [published, variant])
+plan = ant.prepare(ant.Decide(ant.Transport(fam, target=t), contract=c, across_family="robust"))
+```
+
+```text
+DL-1 -> DL-2 -> DL-3 -> DL-5 -> DL-9 -> DL-14
+                     -> DL-6 -------------------+
+             -> DL-4 ---------------------------+
+             -> DL-8 -> DL-11 -> DL-12 -> DL-13 +-> DL-15
+DL-1 -> DL-7                                     |
+DL-1 -> DL-10 -> DL-14                           |
+DL-9 --------------------------------------------+
+M-3 -> DL-5, DL-9, DL-10, DL-11
+```
+
+Exit: a table declared with its raw source reports the group-conditional reversal and the missing cohort as review findings; declared steps that do not reproduce the table say which columns and rows differ; a filter whose predicate reads the outcome is a declared selection premise carried to the final decision; forking variants rebuilt from one source are reported as one coupled family, through transport, forecast and decision; a correction to a step marks exactly the dependent results stale; a table with no source analyses as it does now.
+
+### DL-1 Design record for source checking, declared preparation and families
+Status: `[ ]` · Depends on: none · Blocks: DL-2, DL-7, DL-10, DL-11
+- What: one ADR covering: the source and row-key declaration; the declarative step vocabulary and why steps are expressions, never callables; the two directions (check a supplied table, rebuild a table) over one executor; which findings are review findings and which steps become selection premises; the family index (`by=`) resolved from the snapshot at preparation; the family join, its coupling rule and its interval support; member-wise admission of a family; the three declared criteria for a decision across a family; and the neutral labels used when no source is declared.
+- Why: scientific registration needs an ADR before wiring new scientific assertions. The family band and the decision criteria are new units (D26); the selection-premise rule changes identification.
+- Extends: the identity contract (`docs/architecture/identity-contract.md`: `selection`, observation identities, coupling of results that share rows); the preparation lifecycle of Y-16; ADR 0049 for admission by declaration (D4). New: the record itself.
+- Where: `adr/` (next free number); cited from docs only, never from code, scripts, tests or records.
+- Done when: the ADR is merged, names the units DL-11 and DL-13 create and the evidence each owes, and states that lineage is optional and its absence is reported neutrally.
+- Notes: settle the decision rules here before any parallel work on DL-2 onward. Open in the ADR: whether `derive`-style building lives only in `from_source` or also as a method on a table.
+
+### DL-2 Raw source and row key on a table
+Status: `[ ]` · Depends on: DL-1 · Blocks: DL-3, DL-4, DL-8
+- What: `ant.data.Source(table, key=...)` names a raw table and the column or columns that identify a unit in it. `ant.data.table(study, source=...)` attaches it to a study table. The source's content identity and key enter the table's identity; a table without a source keeps its current identity bytes. Key uniqueness and key coverage of the study table are checked at preparation; a key missing from the study table is refused with a typed reason, and a duplicate key in the source is a review finding.
+- Why: every later item needs row correspondence between the study table and its source.
+- Extends: `crates/antecedent-data/src/content_identity.rs` and `file_source/identity.rs`; `ant.data.table` and the ingestion receipt (`docs/guides/data-ingestion.md`). New: the source declaration, because a snapshot has no notion of where its rows came from.
+- Where: `antecedent-data`; Python `antecedent.data`; identity-site rows for the new encoding.
+- Done when: a table with and without a source has distinct identities and a table without one keeps its existing bytes; a source whose key is not unique reports the duplicates; Parquet, Arrow and in-memory sources behave alike; memory admission applies to the source as to any table.
+- Notes: the source may be larger than memory; use the projected file-backed scan (`docs/guides/large-tables.md`).
+
+### DL-3 Declared preparation steps
+Status: `[ ]` · Depends on: DL-2 · Blocks: DL-5, DL-6
+- What: a native step vocabulary over column expressions: `copy`, `rename`, `recode` (declared map), `reverse_scale` (declared bounds), `affine`, `combine` (declared reduction over columns), `keep_rows`, `drop_columns`; each takes an optional `where=` expression and a required `reason`. Expressions are `col(...)`, literals, comparisons, `isin`, boolean operators and arithmetic. Each step has a canonical encoding and digest; the ordered list is one identity.
+- Why: steps must be readable to report a group-conditional recode, to see what a filter reads (DL-6) and to bind each step into identity. A Python function is opaque to all three.
+- Extends: `crates/antecedent-data/src/selection.rs` for row predicates where it already expresses them. New: the step vocabulary, because no existing type declares a column transform.
+- Where: `antecedent-data` (Rust owns evaluation and encoding); Python `antecedent.data.step` and `antecedent.data.col` as declarations only.
+- Done when: every step evaluates identically from Rust and Python; reordering two steps changes the identity; a step naming an absent column refuses with a typed reason; no step accepts a callable.
+- Notes: adapters from other inspectable plans (a Polars lazy query, SQL) may translate into this vocabulary later; they are not part of this item.
+
+### DL-4 Relations found between a table and its source
+Status: `[ ]` · Depends on: DL-2 · Blocks: DL-15
+- What: with a source and no steps, report for each study column the source column it reproduces and how: exact copy, affine map, reversed scale or finite recode, and whether that relation differs between the values of a categorical column (a group-conditional relation). With a key, report source rows absent from the study table and study rows absent from the source, broken down by declared roles and groups. Every finding is labelled as found, not declared.
+- Why: a caller who has the study table and the raw file, and declares nothing, still gets the check that would have shown the reversal for two groups and the missing cohort.
+- Extends: `crates/antecedent-validate/src/data_diagnostics.rs` and `crates/antecedent/src/analysis/data_diagnostics.rs`: new checks in the existing registry, with codes, severities, coverage, sampling and `not_evaluated` reasons. New: none beyond the checks.
+- Where: as listed; codes such as `data.source_relation`, `data.conditional_transform`, `data.source_rows_absent`; Python `diagnose_data` and the prepared report.
+- Done when: a fixture whose study column is `8 − x` for two groups and `x` elsewhere reports a conditional transform naming the groups; a fixture missing one batch reports the absent rows by batch; a table with no source reports these checks `not_evaluated`; findings never drop rows or refuse preparation; the search over column pairs respects the diagnostics budget and records when it sampled.
+- Notes: relation search is bounded by declared roles first, then by the diagnostics budget; no fixed maximum.
+
+### DL-5 Declared steps reproduce or build a table
+Status: `[ ]` · Depends on: DL-3, M-3 · Blocks: DL-9
+- What: one executor runs declared steps on a source in two directions. Check: `ant.data.table(study, source=raw, steps=[...])` runs the steps and compares the result with the supplied table by key; a mismatch is a review finding naming the columns and rows that differ, and a match is reported as "preparation reproduced from source". Build: `ant.data.from_source(raw, steps=[...])` returns the table the steps produce, with its lineage in its identity. Row accounting (rows in and out per step, by declared roles and groups) is returned in both directions.
+- Why: the same steps serve a published table and the forking variants rebuilt from it, so variants share observation identities.
+- Extends: DL-3's evaluation; the preparation phase of Y-16 step 1 (snapshot, validate, diagnose; never fit).
+- Where: `antecedent-data` and the preparation path in `crates/antecedent/src/analysis/prepared/`; Python `antecedent.data`.
+- Done when: steps that reproduce a fixture report a match; a fixture whose published table has an undeclared reversal reports the columns and rows; a built table and a checked table from the same steps have equal content identities; row accounting adds up across steps.
+- Notes: a match is not "data validated". The label says only that the declared steps reproduce the table from the declared source.
+
+### DL-6 Filters that read the outcome become selection premises
+Status: `[ ]` · Depends on: DL-3 · Blocks: DL-15
+- What: a `keep_rows` whose predicate reads the outcome, or a descendant of the treatment or outcome in the declared graph, is recorded as a declared selection premise of the study. Routes that cannot identify under that selection refuse with their existing typed reason and remedy. A predicate over pre-treatment columns passes through unchanged. The premise is an obligation carried through every later operation.
+- Why: excluding rows because outcome records look irregular is selection on the outcome. The identity contract already says changing a selection premise requires a new identification decision.
+- Extends: the `selection` identity of the identity contract; `crates/antecedent-identify/src/selection_separation.rs` and `crates/antecedent-graph/src/selection.rs`; obligations through `LawDeclaration::derived` (C-37).
+- Where: as listed; the preparation path where steps meet the graph.
+- Done when: a filter on the outcome records a selection premise and a route that does not admit it refuses; a filter on a pre-treatment column changes nothing in identification; the premise appears on a transported and decided result downstream; reordering steps does not hide a premise.
+- Notes: a filter on a column the graph does not name is reported as unresolved, not as safe.
+
+### DL-7 Data checks that need only declarations
+Status: `[ ]` · Depends on: DL-1 · Blocks: none
+- What: four checks that need declarations but no source: items declared as one scale whose correlation has the opposite sign in one group; a declared batch sequence with a missing or empty member; a category level confined to one batch; a declared per-unit multiplicity (one holder per role per section) exceeded.
+- Why: some of the motivating irregularities (an unusual role in one batch, two holders of a single role) are visible in a single table once the structure is declared.
+- Extends: the diagnostics registry (`crates/antecedent-validate/src/data_diagnostics.rs`); the declarations ride on `DataDiagnostics` and on the roles a study already declares.
+- Where: as listed; Python `ant.DataDiagnostics`.
+- Done when: each check fires on its fixture and is `not_evaluated` with a reason when its declaration is absent; none refuses preparation.
+- Notes: a scale whose items were all reversed together is not caught by the coherence check; DL-4 covers that case.
+
+### DL-8 Source keys as ledger observation identities
+Status: `[ ]` · Depends on: DL-2 · Blocks: DL-11
+- What: a table with a source contributes its source row identities to the evidence ledger as observation identities. Two studies built from the same source rows overlap in the ledger without the caller declaring it. Pooling, borrowing a prior and joining studies read that overlap through the existing rules.
+- Why: one cohort published several times must count once. The ledger already refuses to treat re-entered evidence as new, but only for identities it is given.
+- Extends: `crates/antecedent-contract/src/evidence_ledger/{source.rs,overlap.rs}` and the declared row-level observation identities (`docs/evidence-ledger.md`).
+- Where: as listed; the ledger source a prepared study registers.
+- Done when: two studies from the same source rows report full overlap; studies from disjoint keys report none; a study with no source behaves as now; the ledger campaign and identity-site cases cover the new source kind.
+- Notes: overlap is by source content identity and key. Two copies of the same raw data under different files are one source only if their content identities agree.
+
+### DL-9 Lineage in the plan
+Status: `[ ]` · Depends on: DL-5, C-66, M-3 · Blocks: DL-14, DL-15
+- What: the source and steps enter the plan graph's source node and the plan identity; `plan.inspect()` shows a preparation layer (steps, reasons, row accounting, findings, selection premises); the study container holds the lineage; selective recalculation reruns only nodes that depend on a changed step; `PreparedPlan` gains the rebind the prepared studies already have, so replacing a step is a rebind whose staleness recommendation names the affected results. A changed step that fed a reviewed graph marks that review stale and the plan refuses to run until it is reviewed again.
+- Why: answering "does this correction affect the central findings" from the plan, not by argument.
+- Extends: the source node kind and one identity encoding (C-66); selective recalculation through plan nodes (C-32); `crates/antecedent/src/analysis/prepared/lifecycle.rs` (`rebind_data`) and the reuse rules proved in S-5; `crates/antecedent/src/analysis/staleness.rs`; the plan view (`docs/guides/plan-view.md`); state publication (`docs/guides/retained-refresh.md`).
+- Where: as listed; Python `PreparedPlan`.
+- Done when: a plan with lineage and one without have distinct identities, and the one without keeps its bytes; replacing a step reruns only dependent nodes; staleness names the results a step change affects; a step feeding a reviewed graph forces a new review; export and load keep the lineage.
+- Notes: the S-5 Lean model gains the step-replacement operation; record it there, not as a new model.
+
+### DL-10 Families indexed by values in the data
+Status: `[ ]` · Depends on: DL-1, M-3 · Blocks: DL-14
+- What: `by="column"` on any operation that consumes a table declares a family with one member per value of that column, resolved from the snapshot at preparation; `by=("column", [values])` declares the values as part of the question, so an absent value is an empty member and a finding. The index set enters the plan identity bound to the snapshot. A rebind whose values differ is a relevant dependency change and refuses, asking for a new preparation.
+- Why: a fan-out over values found in the data cannot be written as a Python comprehension, which runs before preparation.
+- Extends: the per-population pattern of `crates/antecedent/src/analysis/compiled_per_population_discovery.rs` and `crates/antecedent-discovery/src/selective/populations.rs`; the reuse rules of S-5.
+- Where: the planner's lowering of table-consuming operations; Python keyword on those declarations.
+- Done when: `by=` over a fixture with four batches produces four members with row counts in `inspect()`; declared values with one absent report an empty member; a rebind that adds a value refuses; a rebind with the same values reuses the plan.
+- Notes: a fan-out over values that exist only after fitting (clusters found by a model) is out of scope and stays two plans with explicit review between them.
+
+### DL-11 Family join
+Status: `[ ]` · Depends on: DL-1, DL-8, M-3 · Blocks: DL-12, DL-14
+- What: `ant.Family([...])` or `ant.Family(by_family)` takes comparable declarations in declared order and returns their joint law: members, named contrasts, joint covariance or joint draws, a simultaneous band, and a neutral summary (spread, sign agreement). Comparability is admitted from declarations (subject, basis, coordinates, reading). Members that share observation identities are coupled; where the coupling cannot be derived the joint uncertainty refuses with a reason and the members are still returned. Independence is never assumed.
+- Why: reading forked results one at a time is the forking-paths error; the family is the unit a reader should see.
+- Extends: the joint covariance, contrasts and max-t band of batch retargeting (`crates/antecedent/src/analysis/batch.rs`, `crates/antecedent-estimate/src/retarget.rs`), moved into a plan node of the C-31 graph; coupling from shared observation identities (DL-8). New: the node, because batch retargeting lives outside the plan graph.
+- Where: planner node and lowering; Python `ant.Family`.
+- Done when: a family of two variants sharing rows reports a coupled contrast that matches a direct stacked computation; an uncoupled family refuses the joint band and returns members; a member whose reading differs is refused by admission; the band publishes only at shapes with a current coverage record.
+- Notes: the band at new shapes is a new unit (D26); earn its support, do not withhold it.
+
+### DL-12 Families admitted member by member
+Status: `[ ]` · Depends on: DL-11 · Required before assurance: FA-13 · Blocks: DL-13
+- What: wherever a member's declaration is admitted, a family is admitted, and the operation applies to each member while preserving the coupling. `Transport` of a family is a family of transported laws; `Forecast` under a regime likewise; a family crossed with a `by=` target is the product family. An operation that cannot preserve coupling in its derived law returns the members and refuses the joint band.
+- Why: the forks must survive to the decision. D4: composition is closed and only science refuses.
+- Extends: admission by declaration (ADR 0049); obligations through `LawDeclaration::derived` (C-37); the regime coordinate (D10).
+- Where: the admission functions, kept pure and separate from operation bodies (D21); the formal model of composition admission (FA-13).
+- Done when: transport and forecast of a two-member family return coupled members matching per-member runs; an observational forecast member is never admitted as an action outcome; the admission rule has a theorem in the FA-13 model and a correspondence case.
+- Notes: FA-13 must include this rule before assurance.
+
+### DL-13 Decisions across a family
+Status: `[ ]` · Depends on: DL-12 · Blocks: DL-15
+- What: `Decide` over a family requires a declared criterion: `robust` (best worst-case across members), `per_member` (one decision per member and a report of agreement), or `weighted=...` (a declared mixture whose weights are recorded as an assumption). With no criterion it refuses; members are never pooled silently. The result states how many members change the chosen action.
+- Why: forking variants are alternative preparations, not a probability distribution over them.
+- Extends: `crates/antecedent-design/src/decision_robustness.rs` and `decision_robust_artifact.rs` (robustness across structures and claims), and `DecisionResult` (`crates/antecedent-design/src/decision_standing.rs`).
+- Where: as listed; Python on `antecedent.decision` and the `Decide` declaration.
+- Done when: a family whose members agree returns one choice under each criterion; a family where one member flips the choice reports that under `per_member` and selects by worst case under `robust`; `weighted` without weights refuses; replay recomputes the choice and the agreement count.
+- Notes: each criterion is a unit; check what `decision_robustness.rs` already covers before adding one.
+
+### DL-14 Grouped inspection of wide plans
+Status: `[ ]` · Depends on: DL-9, DL-10, DL-11 · Blocks: none
+- What: `plan.inspect()` groups a wide plan by preparation step, by family axis (variant, `by=` value, target, action) and by obligation, with counts and the members that differ, rather than listing every node.
+- Why: variants × groups × targets × actions is unreadable as a flat node list, and the forks that matter are the point.
+- Extends: the plan view (`docs/guides/plan-view.md`); reading a view still fits nothing and scans no rows.
+- Where: the plan-view renderer; Python `PreparedPlan.inspect`.
+- Done when: a plan with two variants, four `by=` values and two actions shows three axes with their sizes and the steps that distinguish the variants; a narrow plan's view is unchanged.
+
+### DL-15 Guide and worked example
+Status: `[ ]` · Depends on: DL-4, DL-6, DL-9, DL-13 · Blocks: none
+- What: a guide and a runnable example on a synthetic fixture with a group-conditional reversal and a dropped batch: the found relations without declared steps; declared steps that do and do not reproduce the table; a variant rebuilt from the source; a family across variants and batches; transport, forecast and a robust decision; and a step correction whose staleness names the affected results.
+- Why: the capability is only usable if the whole path is shown once end to end.
+- Extends: `docs/guides/data-diagnostics.md` and `docs/guides/data-ingestion.md` (link, not duplicate); `examples/python/`.
+- Where: a new guide under `docs/guides/`; the example under `examples/python/`, run headless.
+- Done when: the example runs in the docs build, `mkdocs build --strict` passes, and the guide says that lineage is optional and what a match does and does not establish.
+- Notes: the fixture is synthetic and names no real study, author or institution.
 
 ## 6. Appendices
 
