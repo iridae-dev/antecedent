@@ -71,6 +71,7 @@ from pathlib import Path
 
 import _paths  # noqa: F401
 import formal_receipts
+import lean_packages
 from _repo import REPO_ROOT, load_toml, scientific_target_feature_args, test_target
 from formal_receipts import clean_environment, committed_source
 
@@ -766,6 +767,11 @@ def prepare(root: Path, runner: str, env: dict[str, str] | None = None) -> bool:
     elif runner in LEAN_MODULES:
         # `lake lean` builds a case's imports itself; building the specifications and the
         # translation here first reports a broken build once, before any case runs.
+        try:
+            lean_packages.require(["assurance/proofs"] + (["assurance/proofs/rust"] if runner == "aeneas" else []), root)
+        except SystemExit as stop:
+            print(f"adversarial: {stop}", file=sys.stderr)
+            return False
         specifications = ["lake", "build", "Plausible", "Antecedent.Standing",
                           "Antecedent.Identity", "Antecedent.Acceptance", "Antecedent.Framing",
                           "Antecedent.Contract", "Antecedent.Revalidation"]

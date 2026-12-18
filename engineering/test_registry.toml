@@ -29334,6 +29334,13 @@ path = "scripts/test_formal_receipts.py"
 gates = ["inventory"]
 
 [[test]]
+id = "scripts-test-lean-packages"
+crate = "scripts"
+cargo_target = "script"
+path = "scripts/test_lean_packages.py"
+gates = ["inventory"]
+
+[[test]]
 id = "scripts-test-proofs"
 crate = "scripts"
 cargo_target = "script"

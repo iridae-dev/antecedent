@@ -64,6 +64,7 @@ from pathlib import Path
 import adversarial
 import check_retained_artifact_loaders
 import formal_receipts
+import lean_packages
 import limitation_entries
 import operation_records
 import rust_items
@@ -473,6 +474,7 @@ def _lean_phase(source: Path, kind: str, relative: str, module: str, selected: l
     import shutil
 
     package = source / relative
+    lean_packages.require([relative], source)
     version = _invoke(["lake", "env", "lean", "--version"], package).strip()
     if f"version {toolchain['lean'].split(':v')[-1]}," not in version:
         raise ValueError(f"unexpected Lean toolchain: {version}")
@@ -519,6 +521,7 @@ def _replay_phase(source: Path, rid: str) -> str:
     """Rerun the Lean generator, then attest only the named successful Rust tests."""
     replay = formal_receipts.REPLAYS[rid]
     package = source / "assurance/proofs"
+    lean_packages.require(["assurance/proofs"], source)
     lean = _invoke(["lake", "env", "lean", "--version"], package).strip()
     with tempfile.TemporaryDirectory() as directory:
         generated = Path(directory) / "fixture"

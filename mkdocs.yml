@@ -229,6 +229,7 @@ nav:
   - Decision layer: architecture/decision-layer.md
   - Counterfactual query scope: architecture/counterfactual-coverage.md
   - Transport query scope: architecture/transport-coverage.md
+  - Plan and saved-study container: architecture/plan-and-study-container.md
   - Test performance: guides/test-performance.md
   - Conformance: assurance/verification/conformance/README.md
   - Hot paths: hot_paths.md

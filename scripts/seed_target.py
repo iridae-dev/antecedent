@@ -19,7 +19,9 @@ library links is affected beyond them.
 
     python3 scripts/seed_target.py --from ~/Desktop/antecedent
 
-run inside the new worktree. The seed target is the seed checkout's `target/` unless
+run inside the new worktree; add `--with-lean` to also run `lean_packages.py ensure` there, so the
+proof projects find their Lean packages offline (the cache is filled once per machine with
+`lean_packages.py seed --from <checkout>`; see assurance/proofs/README.md). The seed target is the seed checkout's `target/` unless
 --from-target names another; the destination is CARGO_TARGET_DIR or this checkout's
 `target/`, and must not exist yet. Seed from a checkout that is not building.
 """
@@ -140,6 +142,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--from", dest="seed", type=Path, required=True, help="the warm checkout")
     parser.add_argument("--from-target", type=Path, help="its target directory (default: <checkout>/target)")
     parser.add_argument("--to", type=Path, default=Path.cwd(), help="the new checkout (default: here)")
+    parser.add_argument("--with-lean", action="store_true", help="also materialize the Lean packages offline")
     args = parser.parse_args(argv)
 
     seed, dest = toplevel(args.seed.expanduser()), toplevel(args.to.expanduser())
@@ -152,6 +155,11 @@ def main(argv: list[str] | None = None) -> int:
     if dest_target.exists():
         raise SystemExit(f"{dest_target} exists; seed only an empty destination")
 
+    if args.with_lean:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import lean_packages
+
+        lean_packages.require(root=dest)  # stops with the cache-populating command if it is not seeded
     dest_target.parent.mkdir(parents=True, exist_ok=True)
     clone_tree(seed_target, dest_target)
     # Run receipts and timing reports describe the seed's runs, not this checkout's.

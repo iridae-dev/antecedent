@@ -499,9 +499,9 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[~]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Items | 113 | 25 | 0 | 41 | 8 | 12 | 12 | 123 | 4 | 0 |
+| Items | 116 | 25 | 0 | 41 | 8 | 12 | 12 | 123 | 4 | 0 |
 
-Items: 309 in total, including separately tracked milestones. By group: M 8, S 17, X 15, P 27, C 65, F 9, W 36, Y 18, DOC 4, L 7, B 4, FX 2, BR 12, V 11, AL 5, CC 9, FC 12, FA 18, BE 18, DN 11.
+Items: 312 in total, including separately tracked milestones. By group: M 8, S 17, X 15, P 27, C 68, F 9, W 36, Y 18, DOC 4, L 7, B 4, FX 2, BR 12, V 11, AL 5, CC 9, FC 12, FA 18, BE 18, DN 11.
 
 
 ## 4. Decisions
@@ -546,6 +546,11 @@ record named still has to be edited (DOC-4).
 | D30 | The earlier chain formats (retained records, deferred drafts, lowered programs) are retired: a chain is a plan with the plan's identity and one wire format. A reader refuses an earlier format with a typed reason naming the conversion; there is no translation at the format boundary and no projection back. Conversion is a one-way step outside the reader that keeps kernels, arithmetic and RNG order. A prior-release patch line carries the conversion once the new format is frozen (BR-12). Records bound to changed identities are owed and carried forward under the format-change rule, never a forced full re-earn | `adr/0049-predictive-laws.md` (The plan, Acceptance 3); `adr/0002-artifact-encoding.md` (Format version); `ROADMAP.md` 3.2 Composition |
 | D31 | Earlier chain checks (the chain-shaped provenance records and their tests) are converted to compositions of declared laws. Each keeps verification credit only for an operation output it compares independently at that operation's shape; otherwise it stays as an executed diagnostic case of the shapes it exercises, compared with the predicted outcome, conferring no support and earning no record | `adr/0032-units-derived-from-the-compiler.md`; `adr/0049-predictive-laws.md` (Acceptance 3); C-43 to C-50 |
 | D32 | The "acceptance matrix" is named the generated compositions (was O6, option a, as built): every ordered pair of operations and the triples the specifications make reachable, each with its predicted outcome; one set read by the formal replay (F-4) and by the engineering check that execution agrees with the specifications. It decides no support and earns no record. The file keeps its path, `contract/composition_acceptance.json`, because proof records bind it | `adr/0049-predictive-laws.md` (Acceptance 2) |
+| D33 | An enclosure is a node kind of its own beside the set form. The assumption envelope and the robust decision compute per-draw lower and upper values: a continuum of laws that cannot be enumerated, so they are not a set-form family of members. The set form keeps class members; an enclosure carries bounds and its own operations (range of a mean, bound on a probability, dominance) | `adr/0049-predictive-laws.md` (The plan); `docs/architecture/plan-and-study-container.md` |
+| D34 | A replicate node holds a sub-plan: the sub-plan's identity enters the parent's identity, it runs on the same executor (no second runner), replicate rows are seeds, not draws, and its size is bounded by the execution budgets. It carries reruns of a whole plan per bootstrap replicate | `adr/0049-predictive-laws.md` (The plan) |
+| D35 | One saved-study format, made by combining the two existing ones: the compiled study (CAUSAL frame, retained invariant, catalog of inline or external role bodies, sealed claim) and the composition bundle (typed graph of embedded and reference nodes with upstream digests and per-kind verifiers), which already share `catalog_role.rs` and its kind inventory. A prepared study is exported as one `study` container holding the plan, seals, statements outside identity, optional node values, source content and, during migration, embedded per-family artifacts. It replaces `compiled_study_v1`, which a reader refuses with a reason naming the conversion; no released stable reader keeps opening it. It is the only file format: everything that leaves the process (a result's or plan's `export()`, a bundle, a compiled study) is a study container, and `ant.load` reads only it. The compiled-study and bundle kinds and every per-family file kind are superseded; a per-family encoding survives only as the payload of an embedded node until its operation becomes a native node (C-67), and the bundle's node vocabulary becomes node kinds after the producers move (C-68) | `adr/0002-artifact-encoding.md` (Format version); `adr/0049-predictive-laws.md` (The plan); `docs/architecture/plan-and-study-container.md`; C-66, C-67, C-68 |
+| D36 | `python/antecedent/propagation_chain.py` and the chain natives are deleted with the earlier formats, not shimmed; the plan idiom covers them (Python semantic parity) | C-64 |
+| D37 | The standalone nowcast and law-reconciliation routes run as single-node plans on the shared runner. Their program identities, work and memory quotes and nowcast refusal shape change to the plan's, and law reconciliation gains the admission check it lacked; records bound to the changed identities are owed and re-earned once with the rest | `adr/0049-predictive-laws.md` (The plan); BE-7 |
 
 **Reading of D5** (confirmed by the owner). Because admission reads only what an input declares,
 an operation behaves the same for every producer that declares the same thing. So the thing to
@@ -569,7 +574,7 @@ table form, and point-evaluated values stay on the scoped scoring path.
 ### Open
 
 None. O1 was never used; O10 was decided as D15; O3, O8 and O11 as D23, D24 and D25; O2, O4,
-O6 and O9 as D28, D29, D32 and D26.
+O6 and O9 as D28, D29, D32 and D26. D33 to D37 settle the planner and container design.
 
 ## 5. The work
 
@@ -618,12 +623,12 @@ except what BE-7 needs to demonstrate on (nowcast, reconciliation). Formal work 
 specifications (F-5, S-1 receipts) and items with no contract exposure fit anywhere.
 
 ### M-1 The law contract is fixed
-Status: `[ ]` · Depends on: C-64, C-15, C-18, C-37, W-24 · Blocks: C-65, M-2, FA-10, FA-11, W-3, W-9, BR-12
-- What: one representation of a declared law, one identity encoding for a law and a plan, and one chain wire format (the plan's). Every operation derives its output declaration through `LawDeclaration::derived`; one provider identity type; every new assessment seals its scope.
+Status: `[ ]` · Depends on: C-66, C-15, C-18, C-37, W-24 · Blocks: C-65, M-2, FA-10, FA-11, W-3, W-9, BR-12, C-64
+- What: one representation of a declared law, one identity encoding for a law and a plan (including the source, enclosure, replicate and embedded node kinds), and one saved-study container schema (C-66). Every operation derives its output declaration through `LawDeclaration::derived`; one provider identity type; every new assessment seals its scope.
 - Why: D16, D28, D30. Every later item reads these; a change to any of them after operations are built on it moves identities, fixtures, bindings and tests of every operation already built.
 - Extends: `antecedent-stats/src/result_law/declared.rs` (`DeclaredLaw`, `LawDeclaration`), the plan graph of C-31 and its version-5 payload, `ProviderObjectIdentity`.
 - Where: the items named in Depends on.
-- Done when: those items are `[x]`; the identity encodings and the plan wire format are declared frozen in this file; the recorded chain fixtures convert and recompute the same values; the identity fixtures are regenerated once.
+- Done when: those items are `[x]`; the identity encodings and the container schema are declared frozen in this file; the identity fixtures are regenerated once. The chain fixtures convert under C-64, which builds on this milestone and on the shared path.
 - Notes: identity-depth work (FA-10, FA-11, W-3, W-9) waits for this milestone because it tests the encodings this milestone changes.
 
 ### M-2 The operation contract is fixed
@@ -645,7 +650,7 @@ Status: `[ ]` · Depends on: M-2, BE-2, BE-7, BE-10, BE-8, Y-16b, BE-9, C-55, C-
 - Notes: until this milestone, capability breadth in `law_plan/*` and the decision programs (DN) are paused except what BE-7 needs to demonstrate on. Work already written stays and is moved onto the path afterwards.
 
 ### M-4 Capabilities on the path
-Status: `[ ]` · Depends on: M-3, P-5, P-6, P-7, P-8, P-12, P-15, P-16, P-17, P-18, P-19, P-22, P-23, P-24, P-27, X-5, X-6, X-8, X-9, X-10, X-11, X-12, X-13, X-14, Y-10, Y-11, Y-12, Y-14, Y-16, C-41 · Blocks: M-5, C-43
+Status: `[ ]` · Depends on: M-3, C-64, C-67, P-5, P-6, P-7, P-8, P-12, P-15, P-16, P-17, P-18, P-19, P-22, P-23, P-24, P-27, X-5, X-6, X-8, X-9, X-10, X-11, X-12, X-13, X-14, Y-10, Y-11, Y-12, Y-14, Y-16, C-41 · Blocks: M-5, C-43
 - What: the predictive, external and Python capabilities land on the shared path, each accepting and emitting declared laws and entered in the table of operations; the generated compositions execute across them (C-41); one compiled study combines them (P-27, Y-14).
 - Why: the roadmap's predictive-laws and external-models exits; D4.
 - Extends: the shared path of M-3.
@@ -654,7 +659,7 @@ Status: `[ ]` · Depends on: M-3, P-5, P-6, P-7, P-8, P-12, P-15, P-16, P-17, P-
 - Notes: the group sketches in 5.2, 5.3 and 5.7 give the order inside this milestone.
 
 ### M-5 Composition closure and units
-Status: `[ ]` · Depends on: M-4, C-36, C-40, C-42, C-43, C-44, C-45, C-46, C-47, C-48, C-49, C-50, C-51, C-52, C-63, W-3, W-9, W-13 · Blocks: M-7
+Status: `[ ]` · Depends on: M-4, C-68, C-36, C-40, C-42, C-43, C-44, C-45, C-46, C-47, C-48, C-49, C-50, C-51, C-52, C-63, W-3, W-9, W-13 · Blocks: M-7
 - What: every law-producing capability rechecked against the fixed contracts and closure of carriage (C-42), pairing tables retired (C-36), zero engineering refusals on composition paths (C-40), identity sites for every encoder (W-3, W-9), no scientific route outside a unit (W-13), and the units derived once from the final compiler, with the earlier chain checks converted (C-43 to C-52, C-63; D26, D31).
 - Why: the composition exits; D18. Units restated before the operations reach their final shapes are restated again.
 - Extends: `assurance/support/compiled_path.toml`, the compiled-unit generators, the provenance records.
@@ -1810,7 +1815,7 @@ Status: `[b][r]` · Depends on: C-31 · Blocks: C-35, BE-7
 - Notes: none.
 
 ### C-31 Propagation chain extended to the plan graph
-Status: `[x]` · Depends on: C-2, C-5, C-7 · Blocks: C-30, C-32, C-35, Y-14, Y-16a, Y-16, BE-7, BE-9, C-64
+Status: `[x]` · Depends on: C-2, C-5, C-7 · Blocks: C-30, C-32, C-35, Y-14, Y-16a, Y-16, BE-7, BE-9, C-64, C-66
 - What: a declared law per node, a stage kind per operation, `class_fits` removed. The earlier chain formats are retired by D30 (C-64).
 - Why: roadmap "The plan as a graph of operations"; done 7.
 - Extends: the propagation chain and its record wire; the recalculation planner (one planner).
@@ -2140,13 +2145,16 @@ Status: `[ ]` · Depends on: C-43 to C-52, D26 · Blocks: C-62, M-5
 - Notes: audit compiled_units.toml, capability records, generated recipes and support keys for residual hand-authored route membership. The report cannot define admission or reachable units. Missing verification affects support. Measurement values never gate execution.
 
 ### C-64 Retire the earlier chain formats
-Status: `[ ]` · Depends on: C-31, D30 · Blocks: B-4, BR-12, C-44, C-45, C-46, C-47, C-48, C-49, C-50, M-1
-- What: make the plan's version-5 declared-law payload the only chain format. Remove the earlier retained-record, deferred-draft and lowered-program encoders and decoders and the projection back to them; a reader refuses an earlier chain format with a typed reason that names the conversion. Write the one-way conversion of an earlier record to a plan of declared laws (kept as a pure function the prior-release patch line can carry, BR-12), and convert the recorded chain fixtures with it.
-- Why: D30; ADR 0049 "Earlier chain formats"; ADR 0002 format version; D16 (two encodings of one chain are a parallel structure).
-- Extends: the plan graph of C-31 and its version-5 payload; `crates/antecedent-contract/src/propagation_chain.rs`, the chain record wire in `antecedent-io-core`, the facade chain entry points. Not new.
-- Where: the format boundary of C-31, the chain record and program encoders, `contract/reason_details.toml` (the refusal of an earlier format, class standing or scientific as the registry rule requires), the golden fixtures of appendix D.4 (become conversion fixtures).
-- Done when: no encoder or decoder of an earlier chain format remains; an earlier record is refused with the registered reason; every recorded chain fixture converts and recomputes the same values under the plan; the converted fixtures run as diagnostic cases of the generated compositions (ADR 0049 Acceptance 3); public API snapshots, release notes (the wire break and its migration path) and Python parity updated; records bound to changed identities flagged and carried forward under the format-change rule, not re-earned.
-- Notes: a semver and wire break inside 3.x, accepted by the owner (D30). The deprecation list names the removed chain entry points. Conversion keeps kernels, arithmetic and RNG order, so a converted plan reproduces the old values but not the old identity bytes.
+Status: `[ ]` · Depends on: C-31, D30, M-1, BE-7, C-66 · Blocks: B-4, BR-12, C-44, C-45, C-46, C-47, C-48, C-49, C-50, C-68, M-4
+- What: make the plan the only planner and its payload, inside the study container, the only chain format. Three stages, specified in `docs/architecture/plan-and-study-container.md`:
+  - C-64a, the plan gains the chain's capabilities on the shared runner: source nodes (point, interval, draws, estimate, family table, with evidence, factors and ledger authority), enclosure nodes (D33), the per-draw map, pool and utility operations, projection of joint outputs, replicate sub-plans (D34), dominance decisions over an enclosure, node status (current, reweighted, invalidated) and change receipts, and the reading rule of D29.
+  - C-64b, the producers move to plans, in the disjoint slices of the design: the chain core and lowering first; then cyclic, joint transport, bridge and graph imputation, trial weighting and preference, and assumption union in parallel; then the bundle, verifiers and `law_demand`; the Python and native slices behind their Rust slices.
+  - C-64c, removal: the chain record wire (versions 1 to 4), deferred drafts, the lowered chain program, `StoredChain`, the bundle's chain kinds, the chain constants, `python/antecedent/propagation_chain.py` and the chain natives (D36). A reader refuses an earlier format with `propagation_chain.retired_format`, which names the conversion. The one-way converter stays a development tool (a pure function, not public API) handed to BR-12; it emits the caller's reading declaration as an obligation for action-world fixtures.
+- Why: D30, D33, D34, D36; ADR 0049 "Earlier chain formats" and "The plan"; ADR 0002 format version; D16 (two planners of one chain are a parallel structure).
+- Extends: `crates/antecedent/src/analysis/law_plan.rs` and its runner, the plan graph of C-31, `crates/antecedent-contract/src/propagation_chain.rs` (the checker), the facade chain entry points. Not new.
+- Where: the files of each slice in the design; `contract/reason_details.toml`; the golden fixtures of appendix D.4 (become conversion fixtures). The ordered-response recovery (`kernel_programs/chain_recovery.rs`, `analysis/recovery_chain.rs`, `recovery_chain_artifact.rs`) shares only a name and is out of scope.
+- Done when: every chain capability runs as a plan from Rust and Python; no encoder or decoder of an earlier chain format remains; an earlier record is refused with the registered reason; every recorded chain fixture converts and recomputes the same values (values compared, identities regenerated once); the converted fixtures run as diagnostic cases of the generated compositions (ADR 0049 Acceptance 3); public API snapshots, release notes (the wire break and its migration path) and Python parity updated; records bound to changed identities flagged and carried forward under the format-change rule, not re-earned.
+- Notes: a semver and wire break inside 3.x, accepted by the owner (D30). Estimated at 12k to 16k lines of wire, identity, lowering and facade code plus 30 to 60 call sites. Conversion keeps kernels, arithmetic and RNG order, so a converted plan reproduces the old values but not the old identity bytes.
 
 ### C-65 Generated compositions executed from generated fixtures
 Status: `[ ]` · Depends on: C-41, M-1 · Blocks: M-2
@@ -2156,6 +2164,31 @@ Status: `[ ]` · Depends on: C-41, M-1 · Blocks: M-2
 - Where: a generator beside the specifications; the comparison in the engineering lane.
 - Done when: every generated composition whose operations are on the shared path runs from a generated fixture and agrees with its prediction; a composition whose operation is not yet on the path is reported as unexecuted, never as passed.
 - Notes: an engineering check; earns no record. C-41 completes when every composition executes (M-4).
+
+### C-66 One saved-study container schema
+Status: `[ ]` · Depends on: D35, C-31 · Blocks: M-1, C-64, C-67, C-68
+- What: fix the `study` container: the sections (`program.invariant`, `study.plan`, `study.seals`, `study.statements` outside identity, optional `study.node.<id>`, `study.source.<id>` with catalog placement, `study.embedded.<id>`, `program.claim`), the node record (shared with the composition bundle's), the embedded node kind holding a per-family artifact verbatim, the source, enclosure and replicate node kinds in the plan identity encoding, limits from the execution budgets, one `ant.load` result shape, and the refusal of `compiled_study_v1` naming the conversion. Wrap the plan's export (raw CBOR today, against ADR 0002) in it. Start from the kind inventory already shared by the two formats (`KIND_INVENTORY` in `crates/antecedent-io-core/src/catalog_role.rs`), extended with a category (study, input, carriage, bundle, infrastructure) and the bundle node kind; it stays the one source of truth.
+- Why: D35; ADR 0002 (export returns container bytes); ADR 0022 (saved studies). Fixing the schema before operations migrate means it never reopens; only node vocabulary grows.
+- Extends: the CAUSAL container (`crates/antecedent-io-core/src/container*.rs`), `compiled_study.rs` in `antecedent-io-core` and the facade, the bundle node record (`crates/antecedent-design/src/composition_bundle/`), `artifact_kinds.rs`. Not a new frame.
+- Where: `docs/architecture/plan-and-study-container.md` section 3.
+- Done when: a prepared plan exports as one study container and loads with the recorded outcome and with replay; an embedded per-family artifact round-trips and is verified by its own consumer; every public `export()` in Rust and Python returns a study container and `ant.load` reads only study containers (an earlier top-level kind is refused naming the conversion); a bundle is written as a study container; the inventory is generated and checked; the schema is declared frozen in M-1.
+- Notes: statements are covered by the container digest and re-evaluated at load for live standing.
+
+### C-67 Per-family artifacts become study nodes
+Status: `[ ]` · Depends on: C-66, BE-7 · Blocks: M-4
+- What: as each family's operation reaches the shared runner, its study artifact becomes a native node of the container (its declaration as the operation specification, its identity as the seal), an input family becomes a source section and a law carriage becomes a source or stored node values. Its embedded node and separate export are removed.
+- Why: D35. One saved file per prepared study; no export kind per family.
+- Extends: C-66 and the per-family artifact modules in `antecedent-io-core` and `antecedent-io` (about 55 studies, 20 inputs, 3 carriages by the first count; the inventory of C-66 is authoritative).
+- Where: each family with its operation's move onto the shared path.
+- Done when: every inventory row is native; no family remains embedded at release without an owner-approved reason; Python `ant.load` and `export()` read and write only the container.
+
+### C-68 Fold the composition bundle into the study container
+Status: `[ ]` · Depends on: C-66, C-64 · Blocks: M-5
+- What: the bundle is already written as a study container (C-66); here its node vocabulary is folded: the chain-decision and chain kinds become a plan with nodes; reference nodes become external catalog placement; leaf kinds (external claim, attestation, evidence relationship, quantity coordinates, support, trust, calibration) become source sections; the per-kind verifiers stay as the registry third parties extend.
+- Why: D35, D16. Two containers of one object are a parallel structure.
+- Extends: `crates/antecedent-design/src/composition_bundle/`, the container of C-66.
+- Where: after the producers move (C-64b), so no producer migrates twice.
+- Done when: no bundle-only node kind remains for a capability the plan carries; every bundle fixture's content is reachable from a study container; ADR 0049's plan section reads accordingly.
 
 ### 5.5 Formal work for composition (F)
 
@@ -4321,12 +4354,13 @@ Status: `[ ]` · Depends on: BE-2 · Blocks: BE-14
 
 
 ### BE-7 Share compiled operation execution
-Status: `[ ]` · Depends on: BE-2, C-14, C-30, C-31, C-38 · Required for completion: CC-3, CC-6 · Blocks: X-11, X-14, P-5, P-6, P-7, P-8, P-12, P-15, P-17, P-18, P-19, P-27, BE-9, BE-10, BE-12b, BE-13, M-3
+Status: `[ ]` · Depends on: BE-2, C-14, C-30, C-31, C-38 · Required for completion: CC-3, CC-6 · Blocks: C-64, C-67, X-11, X-14, P-5, P-6, P-7, P-8, P-12, P-15, P-17, P-18, P-19, P-27, BE-9, BE-10, BE-12b, BE-13, M-3
 - What: factor repeated input resolution, resource checks, retention, recalculation and result assembly out of operation bodies where contracts agree. Use the existing graph and pure admission functions.
 - Why: D4, D16, D21 and D22. A new combination should cost no new executor.
 - Extends: `crates/antecedent/src/analysis/{law_plan.rs,execute/,prepared/}` and the C-38 specifications.
 - Where: demonstrate on existing nowcast and reconciliation before integrating stacking. Use CC-3 and CC-6 cases for sealed choices and reuse.
-- Done when: two existing operations share the implementation, with equal identities, bytes, diagnostics, work quotes and live evidence checks. Exercise cancellation, changed inputs and deterministic replay. Measure the edit cost before requiring it of new integrations. P-27 tests the completed graph later.
+- Done when: every plan step and the standalone nowcast and law-reconciliation routes run on the shared runner (D37: the standalone routes take the plan's identities, quotes and refusal shape, and law reconciliation gains admission); plan steps keep equal identities, bytes, diagnostics and work quotes; admission of every step is one pure call outside its body; units are stamped one way. Exercise cancellation, changed inputs and deterministic replay. Measure the edit cost before requiring it of new integrations. P-27 tests the completed graph later.
+- Progress: the shared runner (`law_plan/runner.rs`) carries every plan step; stack and roll-forward admission, unit stamping, two stack lease mappings and the standalone routes remain.
 
 ### BE-8 Share retained native preparation
 Status: `[~]` · Depends on: BE-2, Y-16a · Blocks: Y-16b, BE-9, M-3

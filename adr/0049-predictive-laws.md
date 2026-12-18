@@ -636,12 +636,19 @@ A study plan is a graph. A node holds a declared law, a point or an enclosure. A
 operation of the Operations section applied to the nodes it reads. The propagation chain is
 extended to be the plan graph; no second graph is introduced, and the chain's compile step,
 single decision point for support, retained record, ledger binding, selective recalculation,
-shared-factor dependence and typed refusals with a next attempt are the plan's. The
-composition bundle stays the portable container of exported artifacts and their verifiers; a
-plan exports as one node of it, and no node kind is added per operation pair.
+shared-factor dependence and typed refusals with a next attempt are the plan's. A prepared
+plan exports as one study container (ADR 0002): the plan, its seals, its statements outside
+identity, optional node values and source content. A per-family artifact is a node of that
+container, held verbatim until its operation runs on the shared path. The composition bundle is
+written as that container; its node vocabulary folds into the plan's once the chain producers
+are plans. No node kind is added per operation pair.
 
-- A node is a declared law (any form, vector valued, per-column coordinates), a point or an
-  enclosure. A column of draws is the case of a draws law. A stage reads and writes whole
+- A node is a declared law (any form, vector valued, per-column coordinates), a point, an
+  enclosure or a replicate. An enclosure carries per-draw lower and upper values and is not a
+  set-form family: its members are a continuum, so its operations (range of a mean, bound on
+  a probability, dominance) are declared for it beside the set form. A replicate holds a
+  sub-plan run once per replicate seed on the same executor; the sub-plan's identity enters
+  the parent's, and its size is bounded by the execution budgets. A column of draws is the case of a draws law. A stage reads and writes whole
   laws, so the ancestry table counts nodes, not columns of a joint output. An operation
   carries ordered input references, parameters, an RNG derivation where applicable, and
   an output signature. Reading a column is an explicit projection of one node.

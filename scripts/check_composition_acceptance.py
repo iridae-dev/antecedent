@@ -18,6 +18,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+import lean_packages
+
 ROOT = Path(__file__).resolve().parents[1]
 TABLE = ROOT / "contract" / "composition_acceptance.json"
 LEAN = ROOT / "assurance" / "proofs" / "Antecedent" / "Composition.lean"
@@ -33,6 +35,7 @@ def lean_names() -> list[str]:
 def lean_standings() -> dict[str, str]:
     """Group id to standing effect, as the Lean model's trace program states it."""
     proofs = ROOT / "assurance" / "proofs"
+    lean_packages.require(["assurance/proofs"])
     with tempfile.TemporaryDirectory() as scratch:
         out = Path(scratch) / "composition_traces.json"
         subprocess.run(
