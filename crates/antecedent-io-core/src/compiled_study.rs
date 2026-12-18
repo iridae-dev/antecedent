@@ -651,7 +651,8 @@ pub fn open_family_artifact_expecting(
 ///
 /// # Errors
 /// `external_binding_mismatch` (converted into the loader's error) when the container is not
-/// the retained one; otherwise whatever `load` returns.
+/// the retained one, or bytes that are no container are not the retained bytes; otherwise
+/// whatever `load` returns, which refuses bytes that are no container as the retired format.
 pub fn load_family_expecting<T, E: From<IoError>>(
     bytes: &[u8],
     retained: &RetainedArtifactIdentity,
@@ -660,16 +661,18 @@ pub fn load_family_expecting<T, E: From<IoError>>(
     let limits = crate::container::ContainerLimits::for_byte_ceiling(
         crate::artifact_admission::artifact_byte_ceiling_ambient(),
     );
-    let artifact = EncodedArtifact::read_from_with_limits(bytes, &limits)
-        .map_err(|_| retired_family_refusal("these bytes are not a study container"))
-        .map_err(E::from)?;
-    if artifact.manifest.artifact_kind != ArtifactKind::Other(KIND.into()) {
-        return Err(E::from(retired_family_refusal("these bytes are not a study container")));
+    let container = EncodedArtifact::read_from_with_limits(bytes, &limits)
+        .ok()
+        .filter(|artifact| artifact.manifest.artifact_kind == ArtifactKind::Other(KIND.into()));
+    match container {
+        Some(artifact) => {
+            let invariant = invariant_section(&artifact).map_err(E::from)?;
+            bind_retained_artifact(invariant, retained).map_err(E::from)?;
+        }
+        // Not a study container: bind the bytes as they are, so the refusal of the retired
+        // format is reached only for the artifact the consumer retained.
+        None => bind_retained_artifact(bytes, retained).map_err(E::from)?,
     }
-    let invariant = invariant_section(&artifact).map_err(E::from)?;
-    bind_retained_artifact(invariant, retained)
-        .map_err(invariant_identity_refusal)
-        .map_err(E::from)?;
     load(bytes)
 }
 
