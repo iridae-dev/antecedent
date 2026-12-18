@@ -362,7 +362,7 @@ fn a_tampered_or_resealed_artifact_does_not_replay() {
     let mut wire = NowcastArtifactWire::of_result(&result).unwrap();
     wire.result.mean_bits[0] ^= 1;
     wire.seal = wire.expected_seal().unwrap();
-    let edited = wire.encode().unwrap();
+    let edited = contained(&wire);
     let refused = consume_in(&edited, &ctx()).err().unwrap();
     assert_eq!(refused.details(), [details::ARTIFACT_REFUSED]);
 
@@ -370,7 +370,7 @@ fn a_tampered_or_resealed_artifact_does_not_replay() {
     let mut wire = NowcastArtifactWire::of_result(&result).unwrap();
     wire.declaration.observed[0].values[0] = Some(7.0);
     wire.seal = wire.expected_seal().unwrap();
-    let edited = wire.encode().unwrap();
+    let edited = contained(&wire);
     let refused = consume_in(&edited, &ctx()).err().unwrap();
     assert_eq!(refused.details(), [details::ARTIFACT_REFUSED]);
 }
@@ -399,7 +399,7 @@ fn declared_draw_counts_are_bounded_by_the_byte_ceiling_before_allocation() {
         seed: 3,
     });
     wire.seal = wire.expected_seal().unwrap();
-    let edited = wire.encode().unwrap();
+    let edited = contained(&wire);
     let refused = consume_in(&edited, &ctx()).err().unwrap();
     assert_eq!(refused.details(), [details::RESOURCE_LIMIT]);
     assert_eq!(refused.code(), "execution_resource_limit");
@@ -1756,4 +1756,14 @@ fn law_plan_recalculates_only_changed_nodes_and_their_dependents() {
         recalculated.export().unwrap(),
         prepared.execute(&context).unwrap().export().unwrap()
     );
+}
+
+// An edited wire saved as the container a consumer reads.
+fn contained(wire: &NowcastArtifactWire) -> Vec<u8> {
+    antecedent_io::compiled_study::export_family_artifact(
+        "nowcast_v1",
+        &[wire.identity.as_str(), wire.seal.as_str()],
+        &wire.encode().unwrap(),
+    )
+    .unwrap()
 }

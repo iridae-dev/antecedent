@@ -150,7 +150,10 @@ impl NowcastArtifactWire {
                 bytes.len()
             )));
         }
-        let body = bytes
+        // The study container is the only file format: bare family bytes are refused.
+        let inner = crate::compiled_study::open_family_artifact(bytes, NOWCAST_ARTIFACT_FEATURE)
+            .map_err(|error| from_io(&error))?;
+        let body = inner
             .strip_prefix(NOWCAST_ARTIFACT_MAGIC)
             .ok_or_else(|| artifact_invalid("the bytes are not a nowcast artifact"))?;
         let mut reader = std::io::Cursor::new(body);
@@ -197,9 +200,15 @@ impl NowcastResult {
     /// # Errors
     /// A typed refusal when encoding fails.
     pub fn export(&self) -> Result<Vec<u8>, NowcastRefusal> {
-        NowcastArtifactWire::of_result(self)
-            .and_then(|wire| wire.encode())
-            .map_err(|error| artifact_invalid(error.to_string()))
+        let wire = NowcastArtifactWire::of_result(self)
+            .map_err(|error| artifact_invalid(error.to_string()))?;
+        let bytes = wire.encode().map_err(|error| artifact_invalid(error.to_string()))?;
+        crate::compiled_study::export_family_artifact(
+            NOWCAST_ARTIFACT_FEATURE,
+            &[wire.identity.as_str(), wire.seal.as_str()],
+            &bytes,
+        )
+        .map_err(|error| artifact_invalid(error.to_string()))
     }
 }
 

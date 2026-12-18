@@ -182,7 +182,7 @@ fn nowcast_then_reconcile_round_trips_through_one_artifact_and_replays_equal() {
     let mut wire = NowcastArtifactWire::of_result(&result).unwrap();
     wire.result.reconciliation.as_mut().unwrap().content_digest = "0".repeat(64);
     wire.seal = wire.expected_seal().unwrap();
-    let refused = consume_in(&wire.encode().unwrap(), &ctx()).err().unwrap();
+    let refused = consume_in(&contained(&wire), &ctx()).err().unwrap();
     assert_eq!(refused.details(), [details::ARTIFACT_REFUSED]);
 }
 
@@ -445,4 +445,14 @@ fn reconciliation_wire_binds_both_draw_matrices_and_replays() {
     }
     assert_ne!(cases[0].0, cases[1].0, "different seeds must exercise different retained draws");
     assert_ne!(cases[0].1, cases[1].1, "different draw matrices must change the content digest");
+}
+
+// An edited wire saved as the container a consumer reads.
+fn contained(wire: &NowcastArtifactWire) -> Vec<u8> {
+    antecedent_io::compiled_study::export_family_artifact(
+        "nowcast_v1",
+        &[wire.identity.as_str(), wire.seal.as_str()],
+        &wire.encode().unwrap(),
+    )
+    .unwrap()
 }
