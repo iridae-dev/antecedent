@@ -16,6 +16,7 @@ use std::sync::Arc;
 /// Interval-artifact format, independent of the existing range-artifact version.
 pub const JOINT_INTERVAL_ARTIFACT_VERSION: u32 = 1;
 const MAGIC: &[u8] = b"ANTE-JOINT-INTERVAL-1";
+const FAMILY_KIND: &str = "joint_interval_v1";
 const PROCEDURE: &str = "iid_count_endpoint_percentile_v1";
 const RNG: &str = "antecedent_rng_streams_v1";
 const DOMAIN: &str = "antecedent.joint_sensitivity.interval.v1";
@@ -211,7 +212,7 @@ impl JointSensitivityIntervalArtifact {
         let mut bytes = Vec::with_capacity(MAGIC.len() + body.len());
         bytes.extend_from_slice(MAGIC);
         bytes.extend_from_slice(&body);
-        Ok(bytes)
+        super::family_container::seal_io(FAMILY_KIND, &bytes)
     }
     /// Replay under default hard maxima, deriving current calibration independently.
     /// # Errors
@@ -232,6 +233,8 @@ impl JointSensitivityIntervalArtifact {
         limits: JointIntervalConsumeLimits,
         ctx: &ExecutionContext,
     ) -> Result<JointIntervalConsumption, IoError> {
+        let family = super::family_container::unseal_io(bytes, FAMILY_KIND)?;
+        let bytes = family.as_slice();
         if bytes.len() > limits.max_bytes {
             return Err(refused(
                 antecedent_core::reason_details::joint_sensitivity::CONSUMER_LIMITS,

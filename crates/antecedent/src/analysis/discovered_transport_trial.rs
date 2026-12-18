@@ -376,11 +376,12 @@ impl TrialCompatibleTransportEstimate {
     /// # Errors
     /// Artifact encoding failure.
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
-        antecedent_io::to_cbor(&TrialEstimateWire {
+        let family = antecedent_io::to_cbor(&TrialEstimateWire {
             format: ESTIMATE_FORMAT.into(),
             proof: self.proof.clone(),
-            estimate: self.estimate.export()?,
-        })
+            estimate: self.estimate.export_family()?,
+        })?;
+        super::family_container::seal_io(ESTIMATE_FORMAT, &family)
     }
 }
 
@@ -424,6 +425,8 @@ pub fn verify_trial_compatible_transport_estimate_within(
     budget: TrialArtifactBudget,
     ctx: &ExecutionContext,
 ) -> Result<(TrialCompatibilityProof, VerifiedEstimate), IoError> {
+    let family = super::family_container::unseal_io(bytes, ESTIMATE_FORMAT)?;
+    let bytes = family.as_slice();
     if bytes.len() > budget.max_bytes {
         return Err(IoError::Convert("trial compatibility artifact byte budget exceeded".into()));
     }
@@ -786,7 +789,7 @@ impl TrialCompatibleTransportConfidenceSet {
     /// Artifact encoding failure.
     pub fn identity(&self) -> Result<[u8; 32], IoError> {
         let mut writer = CanonicalWriter::new(CONFIDENCE_SET_FORMAT);
-        writer.bytes(&self.export()?);
+        writer.bytes(&self.export_family_within(TrialArtifactBudget::default())?);
         Ok(writer.finish())
     }
     /// Export a receipt for replay **against the original report, query and datasets**.
@@ -803,6 +806,10 @@ impl TrialCompatibleTransportConfidenceSet {
     /// # Errors
     /// Encoding failure or `budget.max_bytes` is exceeded.
     pub fn export_within(&self, budget: TrialArtifactBudget) -> Result<Vec<u8>, IoError> {
+        super::family_container::seal_io(CONFIDENCE_SET_FORMAT, &self.export_family_within(budget)?)
+    }
+
+    fn export_family_within(&self, budget: TrialArtifactBudget) -> Result<Vec<u8>, IoError> {
         let bytes = antecedent_io::to_cbor(&self.wire)?;
         if bytes.len() > budget.max_bytes {
             return Err(IoError::Convert(
@@ -1216,6 +1223,8 @@ pub fn verify_trial_compatible_transport_confidence_set_against_within(
             "trial confidence-set receipt does not replay against supplied inputs".into(),
         )
     };
+    let family = super::family_container::unseal_io(bytes, CONFIDENCE_SET_FORMAT)?;
+    let bytes = family.as_slice();
     if bytes.len() > budget.max_bytes {
         return Err(bad());
     }
@@ -1243,7 +1252,7 @@ pub fn verify_trial_compatible_transport_confidence_set_against_within(
     }
     let replay = evaluate_trial_confidence_set(report, query, evidence, options, support, ctx)
         .map_err(|_| bad())?;
-    if replay.wire != wire || replay.export_within(budget)?.as_slice() != bytes {
+    if replay.wire != wire || replay.export_family_within(budget)?.as_slice() != bytes {
         return Err(bad());
     }
     Ok(replay)
@@ -1284,6 +1293,14 @@ fn trial_identity(treatment: u32, outcome: u32, rows: &[[u8; 2]]) -> [u8; 32] {
     reason = "the class tests start from the deprecated direct discover-and-transport entry"
 )]
 mod tests {
+    fn family_of(container: &[u8], kind: &str) -> Vec<u8> {
+        crate::analysis::family_container::unseal_io(container, kind).unwrap()
+    }
+
+    fn sealed_as(kind: &str, family: &[u8]) -> Vec<u8> {
+        crate::analysis::family_container::seal_io(kind, family).unwrap()
+    }
+
     use super::*;
     use antecedent_core::{
         ContinuousDomain, GridSpec, ResponseFunctional, ResponseQuery, VariableId,
@@ -1580,7 +1597,8 @@ mod tests {
         )
         .unwrap();
         for which in 0..8 {
-            let mut altered: TrialConfidenceSetWire = antecedent_io::from_cbor(&bytes).unwrap();
+            let mut altered: TrialConfidenceSetWire =
+                antecedent_io::from_cbor(&family_of(&bytes, CONFIDENCE_SET_FORMAT)).unwrap();
             match which {
                 0 => altered.lower = -4.0,
                 1 => altered.reason = Some(TrialLogicalBoundReason::ClassNotIdentified),
@@ -1593,7 +1611,7 @@ mod tests {
             }
             assert!(
                 verify_trial_compatible_transport_confidence_set_against(
-                    &antecedent_io::to_cbor(&altered).unwrap(),
+                    &sealed_as(CONFIDENCE_SET_FORMAT, &antecedent_io::to_cbor(&altered).unwrap()),
                     &report,
                     &query,
                     &evidence,
@@ -2118,31 +2136,34 @@ mod tests {
         limits: ExactEvaluationLimits,
         ctx: &ExecutionContext,
     ) {
-        let mut tampered: TrialEstimateWire = antecedent_io::from_cbor(bytes).unwrap();
+        let mut tampered: TrialEstimateWire =
+            antecedent_io::from_cbor(&family_of(bytes, ESTIMATE_FORMAT)).unwrap();
         tampered.proof.counts = [u64::MAX; 4];
         assert!(
             verify_trial_compatible_transport_estimate(
-                &antecedent_io::to_cbor(&tampered).unwrap(),
+                &sealed_as(ESTIMATE_FORMAT, &antecedent_io::to_cbor(&tampered).unwrap()),
                 limits,
                 ctx,
             )
             .is_err()
         );
-        let mut tampered: TrialEstimateWire = antecedent_io::from_cbor(bytes).unwrap();
+        let mut tampered: TrialEstimateWire =
+            antecedent_io::from_cbor(&family_of(bytes, ESTIMATE_FORMAT)).unwrap();
         tampered.proof.source_trial_rows[0][1] ^= 1;
         assert!(
             verify_trial_compatible_transport_estimate(
-                &antecedent_io::to_cbor(&tampered).unwrap(),
+                &sealed_as(ESTIMATE_FORMAT, &antecedent_io::to_cbor(&tampered).unwrap()),
                 limits,
                 ctx
             )
             .is_err()
         );
-        let mut tampered: TrialEstimateWire = antecedent_io::from_cbor(bytes).unwrap();
+        let mut tampered: TrialEstimateWire =
+            antecedent_io::from_cbor(&family_of(bytes, ESTIMATE_FORMAT)).unwrap();
         tampered.proof.members[0].retained = !tampered.proof.members[0].retained;
         assert!(
             verify_trial_compatible_transport_estimate(
-                &antecedent_io::to_cbor(&tampered).unwrap(),
+                &sealed_as(ESTIMATE_FORMAT, &antecedent_io::to_cbor(&tampered).unwrap()),
                 limits,
                 ctx
             )
@@ -2150,11 +2171,12 @@ mod tests {
         );
         // Even a change to a rejected member's latent graph must remain bound to the
         // original report, rather than merely passing the directed-path decision again.
-        let mut tampered: TrialEstimateWire = antecedent_io::from_cbor(bytes).unwrap();
+        let mut tampered: TrialEstimateWire =
+            antecedent_io::from_cbor(&family_of(bytes, ESTIMATE_FORMAT)).unwrap();
         tampered.proof.members[0].bidirected_edges.push((0, 1));
         assert!(
             verify_trial_compatible_transport_estimate(
-                &antecedent_io::to_cbor(&tampered).unwrap(),
+                &sealed_as(ESTIMATE_FORMAT, &antecedent_io::to_cbor(&tampered).unwrap()),
                 limits,
                 ctx
             )
@@ -2174,12 +2196,13 @@ mod tests {
                 .to_string()
                 .contains("replay budget")
         );
-        let mut too_many: TrialEstimateWire = antecedent_io::from_cbor(bytes).unwrap();
+        let mut too_many: TrialEstimateWire =
+            antecedent_io::from_cbor(&family_of(bytes, ESTIMATE_FORMAT)).unwrap();
         too_many.proof.members =
             vec![too_many.proof.members[0].clone(); MAX_TRIAL_ARTIFACT_MEMBERS + 1];
         assert!(
             verify_trial_compatible_transport_estimate(
-                &antecedent_io::to_cbor(&too_many).unwrap(),
+                &sealed_as(ESTIMATE_FORMAT, &antecedent_io::to_cbor(&too_many).unwrap()),
                 limits,
                 ctx,
             )
