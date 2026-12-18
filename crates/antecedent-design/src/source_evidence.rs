@@ -715,7 +715,9 @@ impl SourceEvidence {
             invalid(antecedent_core::reason_details::source_evidence::INVALID_ARTIFACT)
         })?;
         // Writing what was computed is always allowed; readers admit.
-        Ok(bytes)
+        antecedent_io_core::compiled_study::export_family_artifact(FAMILY_KIND, &bytes).map_err(
+            |_| invalid(antecedent_core::reason_details::source_evidence::INVALID_ARTIFACT),
+        )
     }
     /// Independently consume original scientific result and rebuild semantic contributors.
     pub fn consume(bytes: &[u8]) -> Result<Self, SourceEvidenceError> {
@@ -743,13 +745,19 @@ impl SourceEvidence {
         retained: &antecedent_io_core::RetainedArtifactIdentity,
         ctx: &antecedent_core::ExecutionContext,
     ) -> Result<Self, SourceEvidenceError> {
-        antecedent_io_core::bind_retained_artifact(bytes, retained).map_err(|_| not_retained())?;
+        antecedent_io_core::compiled_study::bind_family_container(bytes, retained)
+            .map_err(|_| not_retained())?;
         Self::consume_within(bytes, ctx)
     }
     pub(crate) fn consume_bounded(bytes: &[u8], max: usize) -> Result<Self, SourceEvidenceError> {
         if bytes.len() > max {
             return Err(invalid(antecedent_core::reason_details::source_evidence::LIMITS_EXCEEDED));
         }
+        let family = antecedent_io_core::compiled_study::open_family_artifact(bytes, FAMILY_KIND)
+            .map_err(|_| {
+            invalid(antecedent_core::reason_details::source_evidence::INVALID_ARTIFACT)
+        })?;
+        let bytes = family.bytes.as_slice();
         if !bytes.starts_with(MAGIC) {
             return Err(invalid(
                 antecedent_core::reason_details::source_evidence::INVALID_ARTIFACT,
@@ -797,10 +805,14 @@ impl SourceEvidence {
         bytes: &[u8],
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<Self, SourceEvidenceError> {
-        antecedent_io_core::bind_retained_artifact(bytes, retained).map_err(|_| not_retained())?;
+        antecedent_io_core::compiled_study::bind_family_container(bytes, retained)
+            .map_err(|_| not_retained())?;
         Self::consume(bytes)
     }
 }
+
+/// Kind of the study-container node that holds the encoding.
+const FAMILY_KIND: &str = "source_evidence";
 
 #[cfg(test)]
 mod retained_tests {

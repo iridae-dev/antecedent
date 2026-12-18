@@ -127,7 +127,7 @@ impl SourceProjectionArtifact {
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
         let mut bytes = MAGIC.to_vec();
         bytes.extend(to_cbor(self).map_err(original_refusal)?);
-        Ok(bytes)
+        antecedent_io_core::compiled_study::export_family_artifact(FAMILY_KIND, &bytes)
     }
 
     /// Read under an independently retained identity and replay the original source.
@@ -153,7 +153,7 @@ impl SourceProjectionArtifact {
         expected_identity: &str,
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<Self, IoError> {
-        antecedent_io_core::load_expecting(bytes, retained, |bytes| {
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, |bytes| {
             Self::consume(bytes, expected_identity)
         })
     }
@@ -166,6 +166,8 @@ impl SourceProjectionArtifact {
                 antecedent_core::reason_details::source_projection::LIMITS_EXCEEDED,
             ));
         }
+        let family = antecedent_io_core::compiled_study::open_family_artifact(bytes, FAMILY_KIND)?;
+        let bytes = family.bytes.as_slice();
         let body = bytes.strip_prefix(MAGIC).ok_or_else(|| {
             invalid_projection(antecedent_core::reason_details::source_projection::INVALID_ARTIFACT)
         })?;
@@ -196,7 +198,7 @@ impl SourceProjectionArtifact {
         bytes: &[u8],
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<Self, IoError> {
-        antecedent_io_core::load_expecting(bytes, retained, Self::inspect)
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, Self::inspect)
     }
 
     /// Original source bytes for a separately supported execution resolver.
@@ -507,6 +509,9 @@ fn original_refusal(error: impl std::fmt::Display) -> IoError {
         message: format!("source_projection.original_consumer_refused: {error}"),
     }
 }
+
+/// Kind of the study-container node that holds the encoding.
+const FAMILY_KIND: &str = "source_projection";
 
 #[cfg(test)]
 mod retained_tests {

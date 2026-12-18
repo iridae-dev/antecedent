@@ -187,13 +187,14 @@ pub fn export_transported_decision(
         decision_identity: decision.identity.clone(),
         outcomes: outcome_wires(&decision),
     };
-    encode_section(
+    let bytes = encode_section(
         TRANSPORTED_DECISION_ARTIFACT_KIND,
         BODY_SECTION,
         artifact_id,
         "transported_decision",
         &to_cbor(&body)?,
-    )
+    )?;
+    antecedent_io_core::compiled_study::export_family_artifact(FAMILY_KIND, &bytes)
 }
 
 /// A consumed transported decision: the re-derived decision and the response
@@ -302,7 +303,7 @@ pub fn consume_transported_decision_expecting_within(
     retained: &antecedent_io_core::RetainedArtifactIdentity,
     ctx: &antecedent_core::ExecutionContext,
 ) -> Result<ConsumedTransportedDecision, IoError> {
-    antecedent_io_core::load_expecting(bytes, retained, |bytes| {
+    antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, |bytes| {
         consume_transported_decision_within(bytes, expected_identity, ctx)
     })
 }
@@ -312,8 +313,13 @@ fn consume_bounded(
     expected_identity: Option<&str>,
     max: usize,
 ) -> Result<ConsumedTransportedDecision, IoError> {
-    let body: Body =
-        decode_section_bounded(bytes, TRANSPORTED_DECISION_ARTIFACT_KIND, BODY_SECTION, max)?;
+    let family = antecedent_io_core::compiled_study::open_family_artifact(bytes, FAMILY_KIND)?;
+    let body: Body = decode_section_bounded(
+        &family.bytes,
+        TRANSPORTED_DECISION_ARTIFACT_KIND,
+        BODY_SECTION,
+        max,
+    )?;
     check_bounds(&body)?;
     if body.coordinates.len() != body.mean_bits.len() {
         return Err(invalid("one mean per coordinate"));
@@ -389,10 +395,13 @@ pub fn consume_transported_decision_expecting(
     expected_identity: Option<&str>,
     retained: &antecedent_io_core::RetainedArtifactIdentity,
 ) -> Result<ConsumedTransportedDecision, IoError> {
-    antecedent_io_core::load_expecting(bytes, retained, |bytes| {
+    antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, |bytes| {
         consume_transported_decision(bytes, expected_identity)
     })
 }
+
+/// Kind of the study-container node that holds the encoding.
+const FAMILY_KIND: &str = "transported_decision";
 
 #[cfg(test)]
 mod retained_tests {
