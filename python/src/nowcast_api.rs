@@ -39,7 +39,7 @@ use crate::transport_common::execution_context;
 /// nowcast's own `nowcast.resource_limit`, which a text-size check ahead of it would replace
 /// with an unnamed refusal.
 fn parse(text: &str, what: &str) -> PyResult<Json> {
-    crate::bridge::from_str_bounded(text)
+    crate::bridge::from_str_bounded(crate::bridge::admit_text(text)?)
         .map_err(|error| crate::value_err(format!("invalid {what} declaration: {error}")))
 }
 

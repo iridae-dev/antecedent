@@ -44,7 +44,8 @@ fn parse_request(json: &str) -> PyResult<CyclicExecutionRequest> {
     if json.len() > crate::bridge::artifact_ceiling() {
         return Err(crate::value_err("cyclic request exceeds byte limit"));
     }
-    crate::bridge::from_str_bounded(json).map_err(|e| crate::value_err(e.to_string()))
+    crate::bridge::from_str_bounded(crate::bridge::admit_text(json)?)
+        .map_err(|e| crate::value_err(e.to_string()))
 }
 
 #[pyfunction]
@@ -717,7 +718,7 @@ impl PyCyclicExecution {
         let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         let ctx = execution_context(max_bytes, cancel);
         let _input = input_admission(worlds_json, &ctx)?;
-        let worlds = crate::bridge::from_str_bounded(worlds_json)
+        let worlds = crate::bridge::from_str_bounded(crate::bridge::admit_text(worlds_json)?)
             .map_err(|error| operation_error(error, &ctx))?;
         let inner = match &self.owner.source {
             CyclicExecutionOwner::Family(owner) => {
@@ -998,9 +999,9 @@ impl PyCyclicExecution {
         let ctx = execution_context(max_bytes, cancel);
         let _schema = input_admission(schema_json, &ctx)?;
         let _selectors = input_admission(selectors_json, &ctx)?;
-        let schema = crate::bridge::from_str_bounded(schema_json)
+        let schema = crate::bridge::from_str_bounded(crate::bridge::admit_text(schema_json)?)
             .map_err(|error| operation_error(error, &ctx))?;
-        let selectors = crate::bridge::from_str_bounded(selectors_json)
+        let selectors = crate::bridge::from_str_bounded(crate::bridge::admit_text(selectors_json)?)
             .map_err(|error| operation_error(error, &ctx))?;
         let inner = match &self.owner.source {
             CyclicExecutionOwner::Family(owner) => {
@@ -1249,7 +1250,8 @@ impl PyPreparedCyclicSystem {
         let ctx = execution_context(max_bytes, cancel);
         let _metadata = input_admission(rows_json, &ctx)?;
         let mut rows: Vec<antecedent::gcm::nonlinear_equilibrium::RegimeRow> =
-            crate::bridge::from_str_bounded(rows_json).map_err(|e| operation_error(e, &ctx))?;
+            crate::bridge::from_str_bounded(crate::bridge::admit_text(rows_json)?)
+                .map_err(|e| operation_error(e, &ctx))?;
         let values = observations.as_array();
         let base = self.inner.request();
         if values.nrows() != rows.len()
@@ -1342,7 +1344,7 @@ impl PyPreparedCyclicSystem {
         if worlds_json.len() > crate::bridge::artifact_ceiling() {
             return Err(crate::value_err("cyclic retarget input limit"));
         }
-        let worlds = crate::bridge::from_str_bounded(worlds_json)
+        let worlds = crate::bridge::from_str_bounded(crate::bridge::admit_text(worlds_json)?)
             .map_err(|e| crate::value_err(e.to_string()))?;
         let noise = noise.as_array();
         if noise.ncols() != self.inner.request().model.order()
@@ -1364,11 +1366,11 @@ impl PyPreparedCyclicSystem {
                 return Err(crate::value_err("cyclic retarget input limit"));
             }
         }
-        let worlds = crate::bridge::from_str_bounded(worlds_json)
+        let worlds = crate::bridge::from_str_bounded(crate::bridge::admit_text(worlds_json)?)
             .map_err(|e| crate::value_err(e.to_string()))?;
-        let noise = crate::bridge::from_str_bounded(noise_json)
+        let noise = crate::bridge::from_str_bounded(crate::bridge::admit_text(noise_json)?)
             .map_err(|e| crate::value_err(e.to_string()))?;
-        let initial = crate::bridge::from_str_bounded(initial_json)
+        let initial = crate::bridge::from_str_bounded(crate::bridge::admit_text(initial_json)?)
             .map_err(|e| crate::value_err(e.to_string()))?;
         let inner = self
             .inner
@@ -1475,8 +1477,8 @@ impl PyPreparedCyclicFamily {
         let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         let ctx = execution_context(max_bytes, cancel);
         let _input = input_admission(request_json, &ctx)?;
-        let request =
-            crate::bridge::from_str_bounded(request_json).map_err(|e| operation_error(e, &ctx))?;
+        let request = crate::bridge::from_str_bounded(crate::bridge::admit_text(request_json)?)
+            .map_err(|e| operation_error(e, &ctx))?;
         let inner = py
             .detach(|| self.inner.rebind(&request, &ctx))
             .map_err(|e| operation_error(e, &ctx))?;
@@ -1526,9 +1528,9 @@ impl PyPreparedCyclicFamily {
         {
             return Err(crate::value_err("cyclic evidence input byte limit"));
         }
-        let schema =
-            crate::bridge::from_str_bounded(schema_json).map_err(|e| operation_error(e, &ctx))?;
-        let selectors = crate::bridge::from_str_bounded(selectors_json)
+        let schema = crate::bridge::from_str_bounded(crate::bridge::admit_text(schema_json)?)
+            .map_err(|e| operation_error(e, &ctx))?;
+        let selectors = crate::bridge::from_str_bounded(crate::bridge::admit_text(selectors_json)?)
             .map_err(|e| operation_error(e, &ctx))?;
         let inner = py
             .detach(|| self.inner.cyclic_evidence(schema, selectors, &ctx))
@@ -1590,8 +1592,8 @@ fn prepare_cyclic_experimental_recovery(
     let ctx = execution_context(max_bytes, cancel);
     let attempt = antecedent::execution::observe(&ctx, || {
         let _input = input_admission(request_json, &ctx)?;
-        let request =
-            crate::bridge::from_str_bounded(request_json).map_err(|e| operation_error(e, &ctx))?;
+        let request = crate::bridge::from_str_bounded(crate::bridge::admit_text(request_json)?)
+            .map_err(|e| operation_error(e, &ctx))?;
         let inner = py
             .detach(|| antecedent::analysis::Study::prepare_experimental_recovery(&request, &ctx))
             .map_err(|e| operation_error(e, &ctx))?;
@@ -1615,8 +1617,8 @@ fn prepare_cyclic_family(
         if request_json.len() > crate::bridge::artifact_ceiling() {
             return Err(crate::value_err("cyclic family request limit"));
         }
-        let request =
-            crate::bridge::from_str_bounded(request_json).map_err(|e| operation_error(e, &ctx))?;
+        let request = crate::bridge::from_str_bounded(crate::bridge::admit_text(request_json)?)
+            .map_err(|e| operation_error(e, &ctx))?;
         let inner = py
             .detach(|| antecedent::analysis::Study::prepare_cyclic_family(&request, &ctx))
             .map_err(|e| operation_error(e, &ctx))?;

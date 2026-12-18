@@ -574,7 +574,8 @@ impl ZTransportStage {
         })?;
         let snapshot = if let Some(bytes) = failure_snapshot {
             let wire: ZTransportFailureSnapshotWire =
-                crate::bridge::from_slice_bounded(&bytes).map_err(serialization_error)?;
+                crate::bridge::from_slice_bounded(crate::bridge::admit_bytes(&bytes)?)
+                    .map_err(serialization_error)?;
             let supplied = ZTransportFailureSnapshot::from_wire(&wire, self.limits.sid(), &ctx)
                 .map_err(error)?;
             let expected_wire = expected_snapshot.to_wire().map_err(error)?;
@@ -1397,7 +1398,8 @@ fn replay_z_transport_proposal(
     let max_steps = crate::bridge::default_steps(max_steps);
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let wire: antecedent::design::ZTransportProposalWire =
-        crate::bridge::from_slice_bounded(artifact).map_err(serialization_error)?;
+        crate::bridge::from_slice_bounded(crate::bridge::admit_bytes(artifact)?)
+            .map_err(serialization_error)?;
     crate::detach_catch(py, move || {
         let ctx = execution_context(0, memory_bytes, cancel);
         wire.replay(SidLimits { steps: max_steps, depth: max_depth }, &ctx).map_err(error)?;
@@ -1422,7 +1424,8 @@ fn consume_z_transport_failure_snapshot(
     let max_steps = crate::bridge::default_steps(max_steps);
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let wire: ZTransportFailureSnapshotWire =
-        crate::bridge::from_slice_bounded(artifact).map_err(serialization_error)?;
+        crate::bridge::from_slice_bounded(crate::bridge::admit_bytes(artifact)?)
+            .map_err(serialization_error)?;
     let checked = wire.clone();
     crate::detach_catch(py, move || {
         let ctx = execution_context(0, memory_bytes, cancel);

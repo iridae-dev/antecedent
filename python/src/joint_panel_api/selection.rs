@@ -152,8 +152,9 @@ fn prepare_randomized_program_selection(
     let _input =
         antecedent::execution::retain(&ctx, (declaration_json.len() as u64).saturating_mul(8))
             .map_err(|e| super::panel_error(engine::PanelError::Resource(e.to_string()).into()))?;
-    let d: Declaration = crate::bridge::from_str_bounded(declaration_json)
-        .map_err(|e| crate::value_err(e.to_string()))?;
+    let d: Declaration =
+        crate::bridge::from_str_bounded(crate::bridge::admit_text(declaration_json)?)
+            .map_err(|e| crate::value_err(e.to_string()))?;
     crate::detach_catch(py, || {
         PreparedRandomizedSelection::compile(d.design, d.training, d.validation, d.policy)
             .map(|inner| PyPreparedRandomizedSelection { inner })

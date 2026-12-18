@@ -73,7 +73,7 @@ type Reply = (Option<String>, Option<String>);
 
 fn parse<T: DeserializeOwned>(text: &str, what: &str) -> PyResult<T> {
     check_declared_size(text, what)?;
-    crate::bridge::from_str_bounded(text)
+    crate::bridge::from_str_bounded(crate::bridge::admit_text(text)?)
         .map_err(|e| crate::value_err(format!("invalid {what}: {e}")))
 }
 
@@ -1086,7 +1086,7 @@ fn preference_relation_terms(
     expression_json: &str,
     parameter_names: Vec<String>,
 ) -> PyResult<(Vec<(usize, f64)>, f64)> {
-    let node: Value = crate::bridge::from_str_bounded(expression_json)
+    let node: Value = crate::bridge::from_str_bounded(crate::bridge::admit_text(expression_json)?)
         .map_err(|error| crate::value_err(format!("malformed relation expression: {error}")))?;
     let resolved = resolve_names(&node, &|op: &str, name: &Value| match op {
         "parameter" => {
@@ -1119,7 +1119,7 @@ fn constraint_expression_wire(
     expression_json: &str,
     attribute_ids: Vec<String>,
 ) -> PyResult<String> {
-    let node: Value = crate::bridge::from_str_bounded(expression_json)
+    let node: Value = crate::bridge::from_str_bounded(crate::bridge::admit_text(expression_json)?)
         .map_err(|error| crate::value_err(format!("malformed constraint expression: {error}")))?;
     let resolved = resolve_names(&node, &|op: &str, name: &Value| match op {
         "attribute" => {
@@ -2079,8 +2079,8 @@ fn ordinary_json(
         }
     }
     .map_err(crate::bridge::serialization)?;
-    let mut body: Value =
-        crate::bridge::from_str_bounded(&text).map_err(crate::bridge::serialization)?;
+    let mut body: Value = crate::bridge::from_str_bounded(crate::bridge::admit_text(&text)?)
+        .map_err(crate::bridge::serialization)?;
     body["standing"] = json!(result.standing().as_str());
     body["statement"] = json!(result.statement());
     body["form"] = json!("ordinary");

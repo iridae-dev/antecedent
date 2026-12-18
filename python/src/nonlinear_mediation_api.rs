@@ -29,7 +29,7 @@ fn check_size(text: &str) -> PyResult<()> {
 
 fn parse<T: serde::de::DeserializeOwned>(text: &str, what: &str) -> PyResult<T> {
     check_size(text)?;
-    crate::bridge::from_str_bounded(text).map_err(|e| {
+    crate::bridge::from_str_bounded(crate::bridge::admit_text(text)?).map_err(|e| {
         with_reason_code(
             value_err(format!("nonlinear_mediation.invalid_request: {what}: {e}")),
             antecedent::reason::reason_code!("invalid_argument"),

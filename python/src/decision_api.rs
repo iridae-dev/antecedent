@@ -102,7 +102,7 @@ fn evaluate_compiled_contract(
 /// level.
 pub(crate) fn with_outcome(json: &str, outcome: &DecisionResult) -> PyResult<String> {
     let mut value: serde_json::Value =
-        crate::bridge::from_str_bounded(json).map_err(serialization)?;
+        crate::bridge::from_str_bounded(crate::bridge::admit_text(json)?).map_err(serialization)?;
     value["standing"] = outcome.standing().as_str().into();
     value["statement"] = outcome.statement().into();
     value["measurement"] = crate::measurement_api::measurement_value(&outcome.measurement());
@@ -218,8 +218,9 @@ fn prepare_decision_means(
             Ok(contract) => contract,
             Err(refusal) => return Ok((None, Some(external_refusal_json(&refusal)))),
         };
-        let wires: Vec<ScientificQuantityWire> = crate::bridge::from_str_bounded(coordinates_json)
-            .map_err(|e| crate::value_err(format!("invalid coordinates: {e}")))?;
+        let wires: Vec<ScientificQuantityWire> =
+            crate::bridge::from_str_bounded(crate::bridge::admit_text(coordinates_json)?)
+                .map_err(|e| crate::value_err(format!("invalid coordinates: {e}")))?;
         let coordinates = wires
             .into_iter()
             .map(|wire| {
@@ -465,7 +466,8 @@ fn composition_lineage(links_json: &str) -> PyResult<String> {
     crate::catch_ffi(|| {
         check_size(links_json)?;
         let rows: Vec<(String, String, Vec<String>)> =
-            crate::bridge::from_str_bounded(links_json).map_err(serialization)?;
+            crate::bridge::from_str_bounded(crate::bridge::admit_text(links_json)?)
+                .map_err(serialization)?;
         let parents: Vec<Vec<&str>> = rows
             .iter()
             .map(|(_, _, parents)| parents.iter().map(String::as_str).collect())
@@ -1079,12 +1081,13 @@ fn prepare_identified_set_decision(
             )
             .map_err(|refusal| external_refusal_json(&refusal))?;
             let wires: Vec<UtilityWire> =
-                crate::bridge::from_str_bounded(utilities_json).map_err(|e| {
-                    invalid_json(
+                crate::bridge::from_str_bounded(crate::bridge::admit_text(utilities_json)?)
+                    .map_err(|e| {
+                        invalid_json(
                         antecedent::reason::reason_details::decision_adapters::INVALID_UTILITIES,
                         Some(e.to_string()),
                     )
-                })?;
+                    })?;
             let utilities = wires
                 .into_iter()
                 .map(|w| {

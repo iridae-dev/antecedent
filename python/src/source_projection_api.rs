@@ -47,9 +47,9 @@ fn produce_source_projection(
     bounded(source)?;
     crate::bridge::check_declared_size(projection_json, "source projection")?;
     let projection: SourceProjection =
-        crate::bridge::from_str_bounded(projection_json).map_err(|e| {
-            invalid(antecedent::reason::reason_details::source_projection::INVALID_REQUEST, e)
-        })?;
+        crate::bridge::from_str_bounded(crate::bridge::admit_text(projection_json)?).map_err(
+            |e| invalid(antecedent::reason::reason_details::source_projection::INVALID_REQUEST, e),
+        )?;
     let source = if native {
         ProjectionSource::NativeResponse(source.to_vec())
     } else {

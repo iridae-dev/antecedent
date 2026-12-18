@@ -372,13 +372,13 @@ impl PyCrossWorldExecutor {
             Ok(request) => request,
             Err(e) => return Ok((None, Some(artifact_refusal(&e)))),
         };
-        let scms: Vec<serde_json::Value> = match crate::bridge::from_str_bounded(alternatives_json)
-        {
-            Ok(scms) => scms,
-            Err(e) => {
-                return Ok((None, Some(invalid_json(INVALID_ALTERNATIVES, e.to_string()))));
-            }
-        };
+        let scms: Vec<serde_json::Value> =
+            match crate::bridge::from_str_bounded(crate::bridge::admit_text(alternatives_json)?) {
+                Ok(scms) => scms,
+                Err(e) => {
+                    return Ok((None, Some(invalid_json(INVALID_ALTERNATIVES, e.to_string()))));
+                }
+            };
         let mut alternatives = Vec::with_capacity(scms.len());
         for scm in scms {
             let mut member = serde_json::to_value(&wire).unwrap_or(Json::Null);
@@ -463,7 +463,9 @@ impl PyCrossWorldExecutor {
     ) -> PyResult<Refused<(Py<PyCrossWorldExecutor>, String)>> {
         let expected = match expected_identity_json {
             Some(text) => {
-                match crate::bridge::from_str_bounded::<CrossWorldExecutionIdentity>(text) {
+                match crate::bridge::from_str_bounded::<CrossWorldExecutionIdentity>(
+                    crate::bridge::admit_text(text)?,
+                ) {
                     Ok(v) => Some(v),
                     Err(e) => {
                         return Ok((
@@ -557,7 +559,9 @@ fn cross_world_consume(
 ) -> PyResult<Refused<String>> {
     let expected = match expected_identity_json {
         Some(text) => {
-            match crate::bridge::from_str_bounded::<CrossWorldExecutionIdentity>(text) {
+            match crate::bridge::from_str_bounded::<CrossWorldExecutionIdentity>(
+                crate::bridge::admit_text(text)?,
+            ) {
                 Ok(v) => Some(v),
                 Err(e) => {
                     return Ok((
@@ -641,7 +645,9 @@ fn consume_for_account(
     cancel: Option<PyCancellationToken>,
 ) -> PyResult<Result<(CrossWorldExecution, antecedent::prelude::ExecutionContext), String>> {
     let expected = match expected_identity_json {
-        Some(text) => match crate::bridge::from_str_bounded::<CrossWorldExecutionIdentity>(text) {
+        Some(text) => match crate::bridge::from_str_bounded::<CrossWorldExecutionIdentity>(
+            crate::bridge::admit_text(text)?,
+        ) {
             Ok(v) => Some(v),
             Err(e) => {
                 return Ok(Err(invalid_json(

@@ -633,10 +633,11 @@ fn scenario_covariance_step(
         }
         Err(e) => return Err(crate::CausalResourceError::new_err(e.to_string())),
     };
-    let spec: CovarianceSpec = match crate::bridge::from_str_bounded(spec_json) {
-        Ok(spec) => spec,
-        Err(e) => {
-            return Ok((
+    let spec: CovarianceSpec =
+        match crate::bridge::from_str_bounded(crate::bridge::admit_text(spec_json)?) {
+            Ok(spec) => spec,
+            Err(e) => {
+                return Ok((
                 None,
                 None,
                 None,
@@ -646,8 +647,8 @@ fn scenario_covariance_step(
                     &e.to_string(),
                 )),
             ));
-        }
-    };
+            }
+        };
     let held: Vec<(Vec<u8>, String)> = deliveries
         .unwrap_or_default()
         .into_iter()

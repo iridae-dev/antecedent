@@ -88,7 +88,7 @@ pub(crate) fn parse_json<T: serde::de::DeserializeOwned>(text: &str, what: &str)
         &format!("recalc {what}"),
         antecedent::reason::reason_details::recalc::MEMORY_BUDGET_EXCEEDED,
     )?;
-    crate::bridge::from_str_bounded(text).map_err(|e| {
+    crate::bridge::from_str_bounded(crate::bridge::admit_text(text)?).map_err(|e| {
         invalid(
             antecedent::reason::reason_details::recalc::INVALID_DECLARATION,
             format!("{what}: {e}"),

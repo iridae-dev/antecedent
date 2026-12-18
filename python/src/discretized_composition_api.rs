@@ -95,7 +95,7 @@ struct PlanIn {
 
 fn plan_of(text: &str) -> PyResult<DiscretizationPlan> {
     check_size(text, "discretization plan")?;
-    let wire: PlanIn = crate::bridge::from_str_bounded(text)
+    let wire: PlanIn = crate::bridge::from_str_bounded(crate::bridge::admit_text(text)?)
         .map_err(|e| crate::value_err(format!("invalid discretization plan: {e}")))?;
     let method = match wire.method.as_str() {
         "equal_probability_quantile" => DiscretizationMethod::EqualProbabilityQuantile,
@@ -122,7 +122,7 @@ struct ContrastIn {
 
 fn contrast_of(text: &str) -> PyResult<DiscreteContrast> {
     check_size(text, "discrete contrast")?;
-    let wire: ContrastIn = crate::bridge::from_str_bounded(text)
+    let wire: ContrastIn = crate::bridge::from_str_bounded(crate::bridge::admit_text(text)?)
         .map_err(|e| crate::value_err(format!("invalid discrete contrast: {e}")))?;
     Ok(DiscreteContrast {
         outcome: wire.outcome,

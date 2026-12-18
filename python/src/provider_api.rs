@@ -27,7 +27,8 @@ fn seal_provider_result<'py>(
 ) -> PyResult<Bound<'py, PyBytes>> {
     crate::catch_ffi(|| {
         let header: ProviderEnvelopeHeader =
-            crate::bridge::from_str_bounded(header_json).map_err(value_error)?;
+            crate::bridge::from_str_bounded(crate::bridge::admit_text(header_json)?)
+                .map_err(value_error)?;
         let envelope =
             ProviderEnvelope { header, external_artifact: external_artifact.map(<[u8]>::to_vec) };
         let bytes = seal_provider_envelope(envelope).map_err(value_error)?;
@@ -105,7 +106,8 @@ impl PyProviderVerificationReceipt {
         crate::catch_ffi(|| {
             check_declared_size(requests_json, "provider verification requests")?;
             let wire: ExecutionVerificationWire =
-                crate::bridge::from_str_bounded(requests_json).map_err(value_error)?;
+                crate::bridge::from_str_bounded(crate::bridge::admit_text(requests_json)?)
+                    .map_err(value_error)?;
             match verify_execution_requests(&wire) {
                 Ok(inner) => Ok((Some(Self { inner }), None)),
                 Err(refusal) => {

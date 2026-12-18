@@ -563,7 +563,8 @@ fn adaptive_policy_search(
     crate::detach_catch(py, move || {
         crate::bridge::check_declared_size(config_json, "policy search config")?;
         let config: Value =
-            crate::bridge::from_str_bounded(config_json).map_err(|e| bad(e.to_string()))?;
+            crate::bridge::from_str_bounded(crate::bridge::admit_text(config_json)?)
+                .map_err(|e| bad(e.to_string()))?;
         run_config(&config, &[], &PySource::bind(source)?, cancel)
     })
 }
@@ -592,7 +593,8 @@ impl crate::gcm_api::PyFittedGcm {
         crate::detach_catch(py, move || {
             crate::bridge::check_declared_size(&config_json, "policy search config")?;
             let config: Value =
-                crate::bridge::from_str_bounded(&config_json).map_err(|e| bad(e.to_string()))?;
+                crate::bridge::from_str_bounded(crate::bridge::admit_text(&config_json)?)
+                    .map_err(|e| bad(e.to_string()))?;
             let spec = config.get("model_source").ok_or_else(|| bad("model_source is required"))?;
             let var = |key: &str| variable_of(spec, key, &names);
             let utility = spec.get("utility").cloned().unwrap_or(Value::Null);

@@ -269,7 +269,8 @@ fn compose_claims(
     let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     crate::bridge::check_declared_size(declaration_json, "checked claim composition declaration")?;
     let declaration: Declaration =
-        crate::bridge::from_str_bounded(declaration_json).map_err(invalid)?;
+        crate::bridge::from_str_bounded(crate::bridge::admit_text(declaration_json)?)
+            .map_err(invalid)?;
     let operation = operation(&declaration.operation)?;
     if parents.is_empty()
         || declaration.coefficients.len() != parents.len()

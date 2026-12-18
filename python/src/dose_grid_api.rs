@@ -130,8 +130,9 @@ fn evaluate_dose_grid_functional(
 ) -> PyResult<EvaluatePayload> {
     let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     check_declared_size(request_json, "dose grid")?;
-    let mut request: DoseGridRequestWire = crate::bridge::from_str_bounded(request_json)
-        .map_err(|e| value_err(format!("dose_grid.invalid_request: {e}")))?;
+    let mut request: DoseGridRequestWire =
+        crate::bridge::from_str_bounded(crate::bridge::admit_text(request_json)?)
+            .map_err(|e| value_err(format!("dose_grid.invalid_request: {e}")))?;
     request.dose = dose;
     request.outcome = outcome;
     request.sampling_weights = sampling_weights;
@@ -176,8 +177,9 @@ fn prepare_dose_grid_functional(
     serial_lag: Option<u64>,
 ) -> PyResult<(Option<PreparedDoseGridFunctional>, Option<String>)> {
     check_declared_size(request_json, "dose grid")?;
-    let mut request: DoseGridRequestWire = crate::bridge::from_str_bounded(request_json)
-        .map_err(|e| value_err(format!("dose_grid.invalid_request: {e}")))?;
+    let mut request: DoseGridRequestWire =
+        crate::bridge::from_str_bounded(crate::bridge::admit_text(request_json)?)
+            .map_err(|e| value_err(format!("dose_grid.invalid_request: {e}")))?;
     request.dose = dose;
     request.outcome = outcome;
     request.sampling_weights = sampling_weights;
@@ -353,8 +355,9 @@ fn evaluate_dose_grid_posterior(
 ) -> PyResult<ObservedEvaluatePayload> {
     let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     check_declared_size(request_json, "dose grid posterior")?;
-    let mut request: PosteriorRowRequestWire = crate::bridge::from_str_bounded(request_json)
-        .map_err(|e| value_err(format!("dose_grid.invalid_request: {e}")))?;
+    let mut request: PosteriorRowRequestWire =
+        crate::bridge::from_str_bounded(crate::bridge::admit_text(request_json)?)
+            .map_err(|e| value_err(format!("dose_grid.invalid_request: {e}")))?;
     let PosteriorRowRequestWire::DoseGrid(wire) = &mut request;
     wire.dose = dose;
     wire.outcome = outcome;

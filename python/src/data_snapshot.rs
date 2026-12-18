@@ -263,8 +263,9 @@ impl TableSnapshot {
         covariates: Vec<String>,
     ) -> PyResult<Self> {
         crate::bridge::check_declared_size(request, "panel request")?;
-        let raw: serde_json::Value = crate::bridge::from_str_bounded(request)
-            .map_err(|e| crate::value_err(e.to_string()))?;
+        let raw: serde_json::Value =
+            crate::bridge::from_str_bounded(crate::bridge::admit_text(request)?)
+                .map_err(|e| crate::value_err(e.to_string()))?;
         let lineage = antecedent::analysis::temporal_panel::bind_numeric_projection(
             &raw,
             period,
@@ -283,10 +284,12 @@ impl TableSnapshot {
     /// Bind checked event preparation to exactly the projection `spec` names.
     fn with_temporal_projection(&self, request: &str, spec: &str) -> PyResult<Self> {
         crate::bridge::check_declared_size(request, "panel request")?;
-        let raw: serde_json::Value = crate::bridge::from_str_bounded(request)
-            .map_err(|e| crate::value_err(e.to_string()))?;
+        let raw: serde_json::Value =
+            crate::bridge::from_str_bounded(crate::bridge::admit_text(request)?)
+                .map_err(|e| crate::value_err(e.to_string()))?;
         let spec: serde_json::Value =
-            crate::bridge::from_str_bounded(spec).map_err(|e| crate::value_err(e.to_string()))?;
+            crate::bridge::from_str_bounded(crate::bridge::admit_text(spec)?)
+                .map_err(|e| crate::value_err(e.to_string()))?;
         let lineage =
             antecedent::analysis::temporal_panel::bind_projection(&raw, &spec, &self.data)
                 .map_err(crate::value_err)?;

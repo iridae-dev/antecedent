@@ -150,7 +150,7 @@ fn mechanism_discrepancy_prepare(
     artifact_id: &str,
 ) -> PyResult<(Option<PreparedDiscrepancy>, Option<String>)> {
     let request: MechanismDiscrepancyRequestWire =
-        match crate::bridge::from_str_bounded(request_json) {
+        match crate::bridge::from_str_bounded(crate::bridge::admit_text(request_json)?) {
             Ok(request) => request,
             Err(error) => {
                 return Ok((
@@ -204,7 +204,7 @@ fn mechanism_discrepancy_consume(
 ) -> PyResult<(Option<String>, Option<String>)> {
     crate::bridge::check_declared_len(data.len(), "mechanism discrepancy artifact")?;
     let expected: Option<MechanismDiscrepancyIdentity> = match expected_identity_json {
-        Some(text) => match crate::bridge::from_str_bounded(text) {
+        Some(text) => match crate::bridge::from_str_bounded(crate::bridge::admit_text(text)?) {
             Ok(identity) => Some(identity),
             Err(error) => {
                 return Ok((

@@ -85,8 +85,9 @@ fn prepare_vector_treatment(
     artifact_id: &str,
 ) -> PyResult<PreparedVectorTreatment> {
     check_size(declaration_json)?;
-    let declared: Declaration = crate::bridge::from_str_bounded(declaration_json)
-        .map_err(|e| value_err(format!("vector_treatment.invalid_request: {e}")))?;
+    let declared: Declaration =
+        crate::bridge::from_str_bounded(crate::bridge::admit_text(declaration_json)?)
+            .map_err(|e| value_err(format!("vector_treatment.invalid_request: {e}")))?;
     if declared.adjustment.len() != adjustment_columns.len()
         || declared.treatments.len() != treatment_columns.len()
     {

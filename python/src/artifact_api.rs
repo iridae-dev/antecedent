@@ -33,7 +33,7 @@ struct DecodedCausalArtifact {
 }
 
 fn parse<T: DeserializeOwned>(json: &str) -> PyResult<T> {
-    crate::bridge::from_str_bounded(json).map_err(serialization_error)
+    crate::bridge::from_str_bounded(crate::bridge::admit_text(json)?).map_err(serialization_error)
 }
 
 fn json<T: Serialize>(value: &T) -> PyResult<String> {

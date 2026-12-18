@@ -67,3 +67,13 @@ def test_inspect_refuses_oversize_json_and_deep_nesting():
     deep = b"{" + b'"a":{' * 100000 + b"}" * 100001
     with pytest.raises(CausalSerializationError):
         inspect_artifact(deep)
+
+
+def test_native_json_over_the_ceiling_is_an_execution_resource_refusal():
+    from antecedent import _native
+
+    execution = Execution(limits=ResourceLimits(memory_bytes=1024))
+    text = json.dumps({"pad": "x" * 4096})
+    with pytest.raises(CausalResourceError, match=r"bytes needed, ceiling 1024 bytes") as raised:
+        execution._call(_native.planning_program_identity_py, text)
+    assert raised.value.reason_code == "execution_resource_limit"

@@ -72,7 +72,8 @@ pub(crate) fn build(
     selections: &[String],
     spec: &str,
 ) -> PyResult<(antecedent::graph::SelectionDiagram, SmoothedDoseTransportQuery)> {
-    let spec: QuerySpec = crate::bridge::from_str_bounded(spec).map_err(value_error)?;
+    let spec: QuerySpec =
+        crate::bridge::from_str_bounded(crate::bridge::admit_text(spec)?).map_err(value_error)?;
     let kernel =
         antecedent::estimate::smoothed_dose::parse_smoothing_kernel(&spec.kernel).map_err(error)?;
     let query = SmoothedDoseTransportQuery {
@@ -177,7 +178,7 @@ impl PreparedSmoothedDoseNative {
     #[pyo3(signature=(model))]
     fn posterior(&self, py: Python<'_>, model: &str) -> PyResult<(String, Py<PyBytes>)> {
         let model: antecedent::io::smoothed_dose_posterior_artifact::SmoothedDosePosteriorModelWire =
-            crate::bridge::from_str_bounded(model).map_err(value_error)?;
+            crate::bridge::from_str_bounded(crate::bridge::admit_text(model)?).map_err(value_error)?;
         let inner = self.inner.clone();
         // Built on the calling thread: the Execution's policy is thread-local.
         let ctx = execution_context(self.seed, self.memory_bytes, None);
@@ -283,7 +284,8 @@ fn prepare_smoothed_dose(
     let (diagram, query) = build(graph, &selections, query)?;
     let input = parse_input(data, &graph.names)?;
     let options: SmoothedDoseOptions =
-        crate::bridge::from_str_bounded(options).map_err(value_error)?;
+        crate::bridge::from_str_bounded(crate::bridge::admit_text(options)?)
+            .map_err(value_error)?;
     let ctx = execution_context(seed, memory_bytes, cancel);
     let inner = antecedent::StudyBuilder::smoothed_dose_transport(
         diagram,

@@ -515,9 +515,10 @@ struct AssessmentIn {
 
 fn assessment_request(text: &str) -> PyResult<BridgeTransportPremiseAssessmentRequest> {
     check_declared_size(text, "premise assessment")?;
-    let wire: AssessmentIn = crate::bridge::from_str_bounded(text).map_err(|error| {
-        crate::value_err(format!("invalid premise assessment declaration: {error}"))
-    })?;
+    let wire: AssessmentIn = crate::bridge::from_str_bounded(crate::bridge::admit_text(text)?)
+        .map_err(|error| {
+            crate::value_err(format!("invalid premise assessment declaration: {error}"))
+        })?;
     let premise = wire.premise;
     Ok(BridgeTransportPremiseAssessmentRequest {
         premise: TransportabilityPremise {
@@ -1017,10 +1018,12 @@ fn bridge_transport_decision_compile(
             Some(text) => {
                 check_declared_size(text, "target posterior premises")?;
                 Some(
-                    crate::bridge::from_str_bounded::<BridgeTargetPosteriorPremises>(text)
-                        .map_err(|error| {
-                            crate::value_err(format!("invalid target posterior premises: {error}"))
-                        })?,
+                    crate::bridge::from_str_bounded::<BridgeTargetPosteriorPremises>(
+                        crate::bridge::admit_text(text)?,
+                    )
+                    .map_err(|error| {
+                        crate::value_err(format!("invalid target posterior premises: {error}"))
+                    })?,
                 )
             }
         };

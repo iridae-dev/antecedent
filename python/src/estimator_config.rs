@@ -975,7 +975,7 @@ pub(crate) fn get_learner(dict: &Bound<'_, PyDict>, key: &str) -> PyResult<Optio
         let wire =
             if value.is_instance_of::<PyDict>() { value } else { value.call_method0("_wire")? };
         let json: String = dict.py().import("json")?.call_method1("dumps", (wire,))?.extract()?;
-        crate::bridge::from_str_bounded::<LearnerSpec>(&json)
+        crate::bridge::from_str_bounded::<LearnerSpec>(crate::bridge::admit_text(&json)?)
             .map_err(|e| invalid(format!("{key}: {e}")))?
     };
     spec.validate().map_err(|e| {

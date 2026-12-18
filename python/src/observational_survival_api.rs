@@ -62,13 +62,15 @@ fn prepare_observational_survival(
     declaration_json: &str,
 ) -> PyResult<PreparedObservationalSurvivalEffect> {
     check_declared_size(declaration_json, "observational survival")?;
-    let spec: ObservationalSurvivalSpecWire = crate::bridge::from_str_bounded(declaration_json)
-        .map_err(|e| {
-            with_reason_code(
-                value_err(format!("survival_effect.invalid_request: {e}")),
-                antecedent::reason::reason_code!("invalid_argument"),
-            )
-        })?;
+    let spec: ObservationalSurvivalSpecWire = crate::bridge::from_str_bounded(
+        crate::bridge::admit_text(declaration_json)?,
+    )
+    .map_err(|e| {
+        with_reason_code(
+            value_err(format!("survival_effect.invalid_request: {e}")),
+            antecedent::reason::reason_code!("invalid_argument"),
+        )
+    })?;
     if adjustment_names.len() != adjustment_columns.len() {
         return Err(with_reason_code(
             value_err("survival_effect.invalid_request: a column is missing for a name"),

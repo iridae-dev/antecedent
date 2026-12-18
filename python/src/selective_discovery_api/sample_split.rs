@@ -686,7 +686,7 @@ fn sample_split_parent_set_effect(
     crate::bridge::check_work("max_degree", u64::from(max_degree), 0)?;
     let knowledge: Option<Knowledge> = knowledge
         .map(|text| {
-            crate::bridge::from_str_bounded(text)
+            crate::bridge::from_str_bounded(crate::bridge::admit_text(text)?)
                 .map_err(|e| input_err(format!("knowledge is not a valid declaration: {e}")))
         })
         .transpose()?;

@@ -464,8 +464,9 @@ fn chain_bundle_recomputation_compile(
             Some(text) if crate::bridge::check_declared_size(text, "chain record").is_err() => {
                 return Ok((None, Some(request_json("the chain record exceeds the memory limit"))));
             }
-            Some(text) => match crate::bridge::from_str_bounded::<PropagationChainRecordWire>(text)
-            {
+            Some(text) => match crate::bridge::from_str_bounded::<PropagationChainRecordWire>(
+                crate::bridge::admit_text(text)?,
+            ) {
                 Ok(record) => record,
                 Err(error) => return Ok((None, Some(request_json(&error.to_string())))),
             },
@@ -654,8 +655,9 @@ fn composition_select_ledger_pool(
     let result = ResultId::from_hex(result)
         .ok_or_else(|| crate::value_err("invalid ledger result identity"))?;
     check_declared_size(quantity_json, "pooled quantity")?;
-    let wire: ScientificQuantityWire = crate::bridge::from_str_bounded(quantity_json)
-        .map_err(|error| crate::value_err(error.to_string()))?;
+    let wire: ScientificQuantityWire =
+        crate::bridge::from_str_bounded(crate::bridge::admit_text(quantity_json)?)
+            .map_err(|error| crate::value_err(error.to_string()))?;
     let quantity = wire.try_into().map_err(crate::value_err)?;
     let ctx = context(seed, threads, cancel, memory_bytes);
     let (selected, stopped) = crate::detach_catch(py, move || {

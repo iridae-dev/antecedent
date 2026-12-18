@@ -297,13 +297,15 @@ impl PyCompositeSession {
                 "policy exceeds byte bound",
             ));
         }
-        let policy: ConditionalStudyPolicy =
-            crate::bridge::from_str_bounded(policy_json).map_err(|_| {
-                invalid(
-                    antecedent::reason::reason_details::conditional_study_ranking::INVALID_POLICY,
-                    "invalid policy schema",
-                )
-            })?;
+        let policy: ConditionalStudyPolicy = crate::bridge::from_str_bounded(
+            crate::bridge::admit_text(policy_json)?,
+        )
+        .map_err(|_| {
+            invalid(
+                antecedent::reason::reason_details::conditional_study_ranking::INVALID_POLICY,
+                "invalid policy schema",
+            )
+        })?;
         Ok(PreparedConditionalPolicy { policy })
     }
     fn rank_conditional_studies(&self, policy_json: &str) -> PyResult<ConditionalPayload> {

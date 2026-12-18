@@ -6,7 +6,8 @@ use pyo3::prelude::*;
 
 pub(crate) fn policy_setting(text: &str) -> PyResult<Option<DataDiagnostics>> {
     let policy: Option<DataDiagnostics> =
-        crate::bridge::from_str_bounded(text).map_err(|e| crate::value_err(e.to_string()))?;
+        crate::bridge::from_str_bounded(crate::bridge::admit_text(text)?)
+            .map_err(|e| crate::value_err(e.to_string()))?;
     if let Some(policy) = &policy {
         policy.validate().map_err(|e| crate::value_err(e.to_string()))?;
     }
@@ -56,11 +57,13 @@ fn diagnose_data_json(
     column_types_json: Option<String>,
 ) -> PyResult<String> {
     let policy = policy_setting(&policy_json)?.unwrap_or_default();
-    let context: DataDiagnosticContext = crate::bridge::from_str_bounded(&context_json)
-        .map_err(|e| crate::value_err(e.to_string()))?;
+    let context: DataDiagnosticContext =
+        crate::bridge::from_str_bounded(crate::bridge::admit_text(&context_json)?)
+            .map_err(|e| crate::value_err(e.to_string()))?;
     let column_types = column_types_json
         .map(|text| {
-            crate::bridge::from_str_bounded(&text).map_err(|e| crate::value_err(e.to_string()))
+            crate::bridge::from_str_bounded(crate::bridge::admit_text(&text)?)
+                .map_err(|e| crate::value_err(e.to_string()))
         })
         .transpose()?
         .unwrap_or_default();

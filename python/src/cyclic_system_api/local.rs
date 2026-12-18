@@ -100,7 +100,8 @@ fn execute_local_cyclic(
         return Err(crate::value_err("local cyclic request limit"));
     }
     let request: LocalRequest =
-        crate::bridge::from_str_bounded(request_json).map_err(|e| operation_error(e, &ctx))?;
+        crate::bridge::from_str_bounded(crate::bridge::admit_text(request_json)?)
+            .map_err(|e| operation_error(e, &ctx))?;
     if callbacks.len() != request.mechanisms.len() {
         return Err(crate::value_err("local callback count"));
     }

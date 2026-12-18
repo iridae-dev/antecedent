@@ -241,7 +241,7 @@ pub(crate) fn to_json(
         Identification::CpdagEnvelope { envelope: e, .. } => {
             let mut payload = envelope(e, &[], names, registry, |g| {
                 let text = antecedent::io::dag_to_json(g, Some(names)).map_err(error)?;
-                crate::bridge::from_str_bounded(&text).map_err(error)
+                crate::bridge::from_str_bounded(crate::bridge::admit_text(&text)?).map_err(error)
             })?;
             payload["kind"] = json!("cpdag_envelope");
             payload
@@ -249,7 +249,7 @@ pub(crate) fn to_json(
         Identification::Envelope { envelope: e, .. } => {
             let mut payload = envelope(e, &[], names, registry, |g| {
                 let text = antecedent::io::pag_to_json(g, Some(names)).map_err(error)?;
-                crate::bridge::from_str_bounded(&text).map_err(error)
+                crate::bridge::from_str_bounded(crate::bridge::admit_text(&text)?).map_err(error)
             })?;
             payload["kind"] = json!("envelope");
             payload

@@ -73,7 +73,7 @@ struct DeclarationIn {
 
 fn declaration_of(text: &str) -> PyResult<TransportDeclaration> {
     check_size(text, "transport declaration")?;
-    let wire: DeclarationIn = crate::bridge::from_str_bounded(text)
+    let wire: DeclarationIn = crate::bridge::from_str_bounded(crate::bridge::admit_text(text)?)
         .map_err(|e| crate::value_err(format!("invalid transport declaration: {e}")))?;
     let support = SupportStatus::from_name(&wire.support)
         .ok_or_else(|| crate::value_err(format!("unknown support status {:?}", wire.support)))?;
@@ -94,8 +94,9 @@ fn declaration_of(text: &str) -> PyResult<TransportDeclaration> {
 
 pub(crate) fn quantities_of(text: &str, what: &str) -> PyResult<Vec<ScientificQuantity>> {
     check_size(text, what)?;
-    let wires: Vec<ScientificQuantityWire> = crate::bridge::from_str_bounded(text)
-        .map_err(|e| crate::value_err(format!("invalid {what}: {e}")))?;
+    let wires: Vec<ScientificQuantityWire> =
+        crate::bridge::from_str_bounded(crate::bridge::admit_text(text)?)
+            .map_err(|e| crate::value_err(format!("invalid {what}: {e}")))?;
     wires
         .into_iter()
         .map(|wire| ScientificQuantity::try_from(wire).map_err(crate::value_err))
@@ -104,8 +105,9 @@ pub(crate) fn quantities_of(text: &str, what: &str) -> PyResult<Vec<ScientificQu
 
 pub(crate) fn quantity_of(text: &str, what: &str) -> PyResult<ScientificQuantity> {
     check_size(text, what)?;
-    let wire: ScientificQuantityWire = crate::bridge::from_str_bounded(text)
-        .map_err(|e| crate::value_err(format!("invalid {what}: {e}")))?;
+    let wire: ScientificQuantityWire =
+        crate::bridge::from_str_bounded(crate::bridge::admit_text(text)?)
+            .map_err(|e| crate::value_err(format!("invalid {what}: {e}")))?;
     ScientificQuantity::try_from(wire).map_err(crate::value_err)
 }
 

@@ -488,7 +488,7 @@ fn evidence_json(native: &NativeResult) -> Vec<Json> {
 /// The discovery report and outcome texts as one JSON value, each parsed or an error.
 pub(crate) fn discovery_value(report: &str, outcome: &str) -> PyResult<Json> {
     let parse = |text: &str, what: &str| {
-        crate::bridge::from_str_bounded::<Json>(text)
+        crate::bridge::from_str_bounded::<Json>(crate::bridge::admit_text(text)?)
             .map_err(|error| crate::serialization_err(format!("discovery {what}: {error}")))
     };
     Ok(serde_json::json!({
@@ -628,7 +628,7 @@ pub(crate) fn contract_map<'a>(parsed: &'a Json, kind: &str) -> PyResult<&'a Map
 }
 
 pub(crate) fn parse_json(text: &str) -> PyResult<Json> {
-    crate::bridge::from_str_bounded(text)
+    crate::bridge::from_str_bounded(crate::bridge::admit_text(text)?)
         .map_err(|e| input_err(format!("contract is not valid JSON: {e}")))
 }
 
@@ -1308,7 +1308,7 @@ fn parsed_graph(graph_json: Option<&str>) -> PyResult<Result<CompositionGraph, G
     match graph_json {
         None => Ok(Ok(CompositionGraph::new())),
         Some(text) => {
-            let value: Json = crate::bridge::from_str_bounded(text)
+            let value: Json = crate::bridge::from_str_bounded(crate::bridge::admit_text(text)?)
                 .map_err(|e| input_err(format!("graph is not valid JSON: {e}")))?;
             crate::composition_verification_api::parse_graph(&value, "graph")
         }

@@ -22,7 +22,7 @@ use crate::{
 };
 
 fn parse_declaration(text: &str) -> PyResult<DerivedTreatmentDeclaration> {
-    crate::bridge::from_str_bounded(text)
+    crate::bridge::from_str_bounded(crate::bridge::admit_text(text)?)
         .map_err(|e| value_err(format!("derived-treatment declaration: {e}")))
 }
 

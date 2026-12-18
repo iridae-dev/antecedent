@@ -253,7 +253,7 @@ pub(crate) fn declared_identity<T: serde::de::DeserializeOwned>(
         return Ok(None);
     };
     check_declared_size(&text, noun)?;
-    crate::bridge::from_str_bounded(&text).map(Some).map_err(|e| {
+    crate::bridge::from_str_bounded(crate::bridge::admit_text(&text)?).map(Some).map_err(|e| {
         with_reason_code(
             value_err(format!("{family}.invalid_identity: {e}")),
             antecedent::reason::reason_code!("invalid_argument"),

@@ -147,7 +147,8 @@ impl PreparedLearnedTrial {
         }
         let (diagram, query) =
             trial_request(graph, selections, source, target, treatment, outcome)?;
-        let options: TrialAipwOptions = crate::bridge::from_str_bounded(&options).map_err(err)?;
+        let options: TrialAipwOptions =
+            crate::bridge::from_str_bounded(crate::bridge::admit_text(&options)?).map_err(err)?;
         let ctx = crate::transport_common::execution_context(seed, memory_bytes, cancel);
         let inner = self
             .inner
@@ -290,7 +291,8 @@ fn prepare_learned_trial(
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let (diagram, query) = trial_request(graph, selections, source, target, treatment, outcome)?;
     let input = parse_input(data, &graph.names)?;
-    let options: TrialAipwOptions = crate::bridge::from_str_bounded(&options).map_err(err)?;
+    let options: TrialAipwOptions =
+        crate::bridge::from_str_bounded(crate::bridge::admit_text(&options)?).map_err(err)?;
     let ctx = crate::transport_common::execution_context(seed, memory_bytes, cancel);
     let inner =
         antecedent::StudyBuilder::learned_trial_transport(diagram, query, input, options, &ctx)

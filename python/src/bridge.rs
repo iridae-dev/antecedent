@@ -71,29 +71,60 @@ pub(crate) fn check_declared_size_for(text: &str, what: &str, detail: &str) -> P
     check_declared_len_for(text.len(), &format!("{what} declaration"), Some(detail))
 }
 
-/// Refuse caller-supplied JSON of `len` encoded bytes before it is parsed: over the artifact
-/// ceiling of the active execution context (its memory limit, else the untrusted-artifact
-/// default), or too large for the decoded tree to fit that memory limit.
-fn refuse_oversize_json(len: usize) -> Result<(), String> {
+/// The oversize refusal for caller-supplied JSON of `len` encoded bytes: `(needed, limit)` when
+/// it is over the artifact ceiling of the active execution context (its memory limit, else the
+/// untrusted-artifact default), or when the decoded tree cannot fit that memory limit.
+fn oversize_json(len: usize) -> Option<(u64, u64, &'static str)> {
     let ctx = crate::execution_api::context(0);
-    let ceiling = antecedent::io::artifact_admission::artifact_byte_ceiling(&ctx);
-    if len > ceiling {
-        return Err(format!("JSON text exceeds the untrusted artifact ceiling of {ceiling} bytes"));
+    let ceiling = antecedent::io::artifact_admission::artifact_byte_ceiling(&ctx) as u64;
+    if len as u64 > ceiling {
+        return Some((len as u64, ceiling, "encoded JSON text exceeds the artifact ceiling"));
     }
     let tree = (len as u64).saturating_mul(DECLARED_COPY_FACTOR);
-    if let Some(limit) = ctx.memory_limit_bytes().filter(|limit| tree > *limit) {
-        return Err(format!(
-            "JSON text is too large: {tree} bytes of working copies exceed the execution memory \
-             limit of {limit} bytes"
-        ));
+    ctx.memory_limit_bytes()
+        .filter(|limit| tree > *limit)
+        .map(|limit| (tree, limit, "decoded JSON would exceed the execution memory limit"))
+}
+
+fn refuse_oversize_json(len: usize) -> Result<(), String> {
+    match oversize_json(len) {
+        Some((needed, limit, why)) => {
+            Err(format!("{why}: {needed} bytes needed, ceiling {limit} bytes"))
+        }
+        None => Ok(()),
     }
-    Ok(())
+}
+
+/// Admit caller-supplied JSON text before it is parsed. Oversize text is a resource refusal
+/// (`execution_resource_limit`) naming the bytes needed and the ceiling, not a parse error.
+pub(crate) fn admit_text(text: &str) -> PyResult<&str> {
+    admit_len(text.len())?;
+    Ok(text)
+}
+
+/// [`admit_text`] for caller-supplied bytes.
+pub(crate) fn admit_bytes(bytes: &[u8]) -> PyResult<&[u8]> {
+    admit_len(bytes.len())?;
+    Ok(bytes)
+}
+
+fn admit_len(len: usize) -> PyResult<()> {
+    match oversize_json(len) {
+        Some((needed, limit, why)) => Err(crate::with_reason_code(
+            crate::CausalResourceError::new_err(format!(
+                "{why}: {needed} bytes needed, ceiling {limit} bytes"
+            )),
+            antecedent::reason::reason_code!("execution_resource_limit"),
+        )),
+        None => Ok(()),
+    }
 }
 
 /// `serde_json::from_str` for caller-supplied text: the encoded length is admitted against the
 /// execution context before parsing, and `serde_json`'s default 128-level recursion limit
-/// bounds the nesting (the `unbounded_depth` feature is not enabled). The refusal is a
-/// `serde_json::Error`, so the call site's own error mapping reports it.
+/// bounds the nesting (the `unbounded_depth` feature is not enabled). Sites that can return a
+/// `PyErr` call [`admit_text`] first so oversize text is a resource refusal; this check is the
+/// fallback for sites that cannot, and its refusal is a `serde_json::Error`.
 pub(crate) fn from_str_bounded<'a, T: serde::Deserialize<'a>>(
     text: &'a str,
 ) -> serde_json::Result<T> {

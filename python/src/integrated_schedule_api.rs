@@ -169,13 +169,13 @@ fn integrated_schedule_decision_compile(
             )
             .json()
         };
-        let source: Vec<ScheduleSourceSubject> = match crate::bridge::from_str_bounded(source_json)
-        {
-            Ok(value) => value,
-            Err(error) => return Ok((None, Some(invalid(error)))),
-        };
+        let source: Vec<ScheduleSourceSubject> =
+            match crate::bridge::from_str_bounded(crate::bridge::admit_text(source_json)?) {
+                Ok(value) => value,
+                Err(error) => return Ok((None, Some(invalid(error)))),
+            };
         let declaration: ScheduleDecisionDeclaration =
-            match crate::bridge::from_str_bounded(declaration_json) {
+            match crate::bridge::from_str_bounded(crate::bridge::admit_text(declaration_json)?) {
                 Ok(value) => value,
                 Err(error) => return Ok((None, Some(invalid(error)))),
             };

@@ -47,8 +47,9 @@ fn prepare_effect_constancy(
     artifact_id: &str,
 ) -> PyResult<PreparedEffectConstancy> {
     check_size(request_json)?;
-    let request: EffectConstancyRequestWire = crate::bridge::from_str_bounded(request_json)
-        .map_err(|e| value_err(format!("effect_constancy.invalid_request: {e}")))?;
+    let request: EffectConstancyRequestWire =
+        crate::bridge::from_str_bounded(crate::bridge::admit_text(request_json)?)
+            .map_err(|e| value_err(format!("effect_constancy.invalid_request: {e}")))?;
     let artifact_id = artifact_id.to_owned();
 
     let program = prepare_program(py, move |ctx| {

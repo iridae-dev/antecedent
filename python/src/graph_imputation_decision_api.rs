@@ -258,7 +258,7 @@ struct DeclaredTarget {
 
 fn parse<T: DeserializeOwned>(text: &str, what: &str) -> PyResult<T> {
     check_declared_size(text, what)?;
-    crate::bridge::from_str_bounded(text)
+    crate::bridge::from_str_bounded(crate::bridge::admit_text(text)?)
         .map_err(|error| crate::value_err(format!("invalid {what}: {error}")))
 }
 

@@ -406,7 +406,7 @@ impl PyPreparedAnalysis {
         let quantities: Option<Vec<antecedent::scientific::ScientificQuantity>> = quantities_json
             .map(|json| {
                 let wires: Vec<antecedent::io::quantity_wire::ScientificQuantityWire> =
-                    crate::bridge::from_str_bounded(json)
+                    crate::bridge::from_str_bounded(crate::bridge::admit_text(json)?)
                         .map_err(|error| crate::value_err(error.to_string()))?;
                 wires
                     .into_iter()

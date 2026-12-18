@@ -161,8 +161,9 @@ struct AtomWire {
 #[pyfunction]
 fn composition_check_atoms(atoms_json: &str, combination: &str) -> PyResult<Pair> {
     check_size(atoms_json)?;
-    let wires: Vec<AtomWire> = crate::bridge::from_str_bounded(atoms_json)
-        .map_err(|e| crate::value_err(format!("invalid atoms: {e}")))?;
+    let wires: Vec<AtomWire> =
+        crate::bridge::from_str_bounded(crate::bridge::admit_text(atoms_json)?)
+            .map_err(|e| crate::value_err(format!("invalid atoms: {e}")))?;
     let combination = match combination {
         "report_each" => AtomCombination::ReportEach,
         "worst_case" => AtomCombination::WorstCase,

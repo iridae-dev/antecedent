@@ -171,7 +171,7 @@ pub(crate) fn supplied_from(text: Option<&str>) -> PyResult<SuppliedSources> {
         return Ok(SuppliedSources::default());
     };
     check_size(text)?;
-    let parsed: SuppliedIn = crate::bridge::from_str_bounded(text)
+    let parsed: SuppliedIn = crate::bridge::from_str_bounded(crate::bridge::admit_text(text)?)
         .map_err(|e| crate::value_err(format!("invalid supplied sources: {e}")))?;
     let mut supplied = SuppliedSources::default();
     for p in &parsed.providers {
@@ -238,12 +238,13 @@ impl PyBundleBuilder {
             let Some(parsed) = NodeKind::from_name(kind) else {
                 return Ok(Some(kind_refusal(kind)));
             };
-            let requires: ProviderOrData = crate::bridge::from_str_bounded(requires_json)
-                .map_err(|e| crate::value_err(format!("invalid requirement: {e}")))?;
+            let requires: ProviderOrData =
+                crate::bridge::from_str_bounded(crate::bridge::admit_text(requires_json)?)
+                    .map_err(|e| crate::value_err(format!("invalid requirement: {e}")))?;
             let facts: BTreeMap<String, String> = match facts_json {
                 Some(text) => {
                     check_size(text)?;
-                    crate::bridge::from_str_bounded(text)
+                    crate::bridge::from_str_bounded(crate::bridge::admit_text(text)?)
                         .map_err(|e| crate::value_err(format!("invalid facts: {e}")))?
                 }
                 None => BTreeMap::new(),
@@ -251,7 +252,7 @@ impl PyBundleBuilder {
             let inspected: Vec<(String, f64)> = match inspected_json {
                 Some(text) => {
                     check_size(text)?;
-                    crate::bridge::from_str_bounded(text)
+                    crate::bridge::from_str_bounded(crate::bridge::admit_text(text)?)
                         .map_err(|e| crate::value_err(format!("invalid inspected values: {e}")))?
                 }
                 None => Vec::new(),

@@ -62,8 +62,9 @@ impl PyJointPanelResult {
                         crate::CausalResourceError::new_err(e.to_string())
                     }
                 })?;
-        let d: Declaration = crate::bridge::from_str_bounded(declaration_json)
-            .map_err(|e| crate::value_err(e.to_string()))?;
+        let d: Declaration =
+            crate::bridge::from_str_bounded(crate::bridge::admit_text(declaration_json)?)
+                .map_err(|e| crate::value_err(e.to_string()))?;
         let c = d.certificate;
         let options = c.options;
         let controls = c

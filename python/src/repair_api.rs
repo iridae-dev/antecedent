@@ -317,8 +317,9 @@ pub(crate) fn parse_candidates(
     names: &[String],
     json: &str,
 ) -> PyResult<Vec<DurableStudyCandidate>> {
-    let decls: Vec<CandidateDecl> = crate::bridge::from_str_bounded(json)
-        .map_err(|e| crate::value_err(format!("invalid candidate declaration: {e}")))?;
+    let decls: Vec<CandidateDecl> =
+        crate::bridge::from_str_bounded(crate::bridge::admit_text(json)?)
+            .map_err(|e| crate::value_err(format!("invalid candidate declaration: {e}")))?;
     decls.into_iter().map(|decl| candidate_from_decl(names, decl)).collect()
 }
 
@@ -577,7 +578,8 @@ fn repair_z_transport_contract(
     let max_steps = crate::bridge::default_steps(max_steps);
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let wire: antecedent::design::ZTransportFailureSnapshotWire =
-        crate::bridge::from_slice_bounded(failure_snapshot).map_err(serialization_error)?;
+        crate::bridge::from_slice_bounded(crate::bridge::admit_bytes(failure_snapshot)?)
+            .map_err(serialization_error)?;
     check_names(&names, wire.graph.node_count)?;
     let family = crate::detach_catch(py, move || {
         let ctx = execution_context(0, memory_bytes, cancel);

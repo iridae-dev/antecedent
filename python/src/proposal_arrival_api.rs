@@ -151,7 +151,8 @@ fn estimate_proposal_arrival(
 ) -> PyResult<(String, Vec<u8>)> {
     let ctx = crate::execution_api::context(seed);
     let mut request: ArrivalRequest =
-        crate::bridge::from_str_bounded(request_json).map_err(invalid)?;
+        crate::bridge::from_str_bounded(crate::bridge::admit_text(request_json)?)
+            .map_err(invalid)?;
     if !request.repair_artifact.is_empty() || !request.ranking_artifact.is_empty() {
         return Err(with_reason_code(
             value_err(
@@ -329,7 +330,7 @@ fn adaptive_arrival_plan_identity(plan_json: &str) -> PyResult<String> {
     use antecedent::analysis::checked_arrival_decision::AdaptiveArrivalPlanWire;
     admit_bytes(&[plan_json.len()], 0)?;
     let plan: AdaptiveArrivalPlanWire =
-        crate::bridge::from_str_bounded(plan_json).map_err(invalid)?;
+        crate::bridge::from_str_bounded(crate::bridge::admit_text(plan_json)?).map_err(invalid)?;
     plan.identity().map_err(checked_failure)
 }
 
@@ -337,7 +338,7 @@ fn adaptive_arrival_plan_identity(plan_json: &str) -> PyResult<String> {
 fn longitudinal_arrival_plan_identity(plan_json: &str) -> PyResult<String> {
     admit_bytes(&[plan_json.len()], 0)?;
     let plan: antecedent::analysis::longitudinal_arrival_adapter::LongitudinalArrivalPlan =
-        crate::bridge::from_str_bounded(plan_json).map_err(invalid)?;
+        crate::bridge::from_str_bounded(crate::bridge::admit_text(plan_json)?).map_err(invalid)?;
     plan.identity().map_err(value_err)
 }
 
@@ -396,7 +397,9 @@ fn checked_longitudinal_proposal_arrival_decision(
     let stored = antecedent::analysis::repair::RepairReportArtifact::from_bytes(&repair_artifact)
         .map_err(|e| value_err(e.to_string()))?;
     crate::repair_api::check_schema_names(&stored, &names)?;
-    let delivery: Delivery = crate::bridge::from_str_bounded(delivery_json).map_err(invalid)?;
+    let delivery: Delivery =
+        crate::bridge::from_str_bounded(crate::bridge::admit_text(delivery_json)?)
+            .map_err(invalid)?;
     let contract = antecedent::design::decision_artifact::contract_from_json_within(
         contract_json,
         &crate::transport_common::execution_context(0, None, None),
@@ -491,7 +494,9 @@ fn checked_adaptive_proposal_arrival_decision(
     let stored = antecedent::analysis::repair::RepairReportArtifact::from_bytes(&repair_artifact)
         .map_err(|error| value_err(error.to_string()))?;
     crate::repair_api::check_schema_names(&stored, &names)?;
-    let delivery: Delivery = crate::bridge::from_str_bounded(delivery_json).map_err(invalid)?;
+    let delivery: Delivery =
+        crate::bridge::from_str_bounded(crate::bridge::admit_text(delivery_json)?)
+            .map_err(invalid)?;
     let contract = antecedent::design::decision_artifact::contract_from_json_within(
         contract_json,
         &crate::transport_common::execution_context(0, None, None),
@@ -528,7 +533,7 @@ fn checked_adaptive_proposal_arrival_decision(
 #[pyfunction]
 fn adaptive_choice_plan_identity(plan_json: &str) -> PyResult<String> {
     let plan: antecedent::analysis::adaptive_choice_arrival::AdaptiveChoicePlan =
-        crate::bridge::from_str_bounded(plan_json).map_err(invalid)?;
+        crate::bridge::from_str_bounded(crate::bridge::admit_text(plan_json)?).map_err(invalid)?;
     plan.identity().map_err(|error| {
         use antecedent::analysis::adaptive_choice_arrival::AdaptiveChoiceReplayError as Replay;
         match error {
@@ -576,7 +581,9 @@ fn checked_adaptive_choice_proposal_arrival_decision(
     let stored = antecedent::analysis::repair::RepairReportArtifact::from_bytes(&repair_artifact)
         .map_err(|error| value_err(error.to_string()))?;
     crate::repair_api::check_schema_names(&stored, &names)?;
-    let delivery: Delivery = crate::bridge::from_str_bounded(delivery_json).map_err(invalid)?;
+    let delivery: Delivery =
+        crate::bridge::from_str_bounded(crate::bridge::admit_text(delivery_json)?)
+            .map_err(invalid)?;
     let contract = antecedent::design::decision_artifact::contract_from_json_within(
         contract_json,
         &crate::transport_common::execution_context(0, None, None),
