@@ -35,6 +35,9 @@ use antecedent_io::nowcast_artifact::{CompiledNowcast, CompiledReconciliation};
 use antecedent_io::propagation_chain_record::GraphSlots;
 use antecedent_io_core::MechanismCompositionPremisesWire;
 use antecedent_io_core::artifact_admission::{admit_artifact_bytes, artifact_byte_ceiling};
+use antecedent_io_core::compiled_study::{
+    self, SealWire, StatementWire, StudyExtras, StudyInvariant, StudyParts,
+};
 use antecedent_model::aggregate::AggregateOperator;
 use antecedent_model::compose::ComposedModelSpec;
 use antecedent_stats::result_law::{
@@ -66,6 +69,8 @@ const MULTI_INPUT_FEATURE: &str = "declared_law_plan_stacking_attribution_v1";
 const GAUSSIAN_FEATURE: &str = "declared_law_plan_fitted_gaussian_v1";
 const TAG: &str = "antecedent.declared_law_plan.v1";
 const EVALUATOR: &str = "law_plan::execute";
+/// The magic every study container opens with.
+const CONTAINER_MAGIC: &[u8] = b"CAUSAL\0\0";
 
 /// A declared operation with its inputs named by node ID.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -1146,13 +1151,15 @@ impl CompiledLawPlan {
     }
 }
 
-#[derive(Eq, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+/// A node's law identity and content digest, as the study container's seals carry them.
+#[derive(Eq, PartialEq)]
 struct NodeSeal {
     identity: String,
     content: String,
 }
 
+/// The canonical payload of the study container's plan section: the graph and the identity it
+/// compiles to. The node seals travel in the container's own seal section.
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct PlanWire {
@@ -1160,7 +1167,21 @@ struct PlanWire {
     required_features: Vec<String>,
     plan: LawPlan,
     identity: String,
-    results: Vec<NodeSeal>,
+}
+
+/// What the container's invariant records beside the program identity.
+const CONTINUATION: &[u8] = b"declared_law_plan";
+
+/// The invariant of the study container of a plan: its program identity is the plan's.
+fn plan_invariant(identity: SemanticDigest) -> Result<Vec<u8>, NowcastRefusal> {
+    StudyInvariant {
+        program: *identity.as_bytes(),
+        data_snapshot: [0; 32],
+        continuation: CONTINUATION.to_vec(),
+        plan_schema: u16::try_from(VERSION).unwrap_or(u16::MAX),
+    }
+    .encode()
+    .map_err(NowcastRefusal::from)
 }
 
 impl LawPlanResult {
@@ -1241,19 +1262,63 @@ impl LawPlanResult {
             .collect()
     }
 
-    /// Export the graph, identity, and every node's law and content commitment in one artifact.
+    // The same seals, named by node, for the container's seal section.
+    fn seal_wires(&self) -> Vec<SealWire> {
+        let nodes = self.nodes.iter().map(|node| (node.id.as_str(), false));
+        let terminal = self.terminal.iter().map(|report| (report.node().0, true));
+        nodes
+            .chain(terminal)
+            .zip(self.seals())
+            .map(|((id, terminal), seal)| SealWire {
+                node: id.to_owned(),
+                law_identity: seal.identity,
+                content_digest: seal.content,
+                terminal,
+            })
+            .collect()
+    }
+
+    // What each node states about itself, outside the identity: the unit it published under,
+    // whose standing is evaluated when the study is used.
+    fn statements(&self) -> Vec<StatementWire> {
+        self.nodes
+            .iter()
+            .map(|node| StatementWire {
+                node: node.id.clone(),
+                standing: "unevaluated".to_owned(),
+                text: format!("published under unit {}", node.unit),
+            })
+            .collect()
+    }
+
+    /// Export the graph as a study container: the graph is its plan section, every node's law
+    /// and content commitment its seals, the node statements stay outside the identity, and the
+    /// program invariant carries the plan identity the caller retains apart from the bytes.
     /// Replay regenerates the values from the declarations and seeds.
     ///
     /// # Errors
     /// The graph cannot be encoded.
     pub fn export(&self) -> Result<Vec<u8>, NowcastRefusal> {
-        antecedent_io::to_cbor(&PlanWire {
+        let payload = antecedent_io::to_cbor(&PlanWire {
             version: VERSION,
             required_features: self.plan.required_features(),
             plan: self.plan.clone(),
             identity: self.identity.to_hex(),
-            results: self.seals(),
         })
+        .map_err(NowcastRefusal::from)?;
+        let invariant = plan_invariant(self.identity)?;
+        let seals = self.seal_wires();
+        let statements = self.statements();
+        compiled_study::write_study(
+            StudyParts { invariant: &invariant, bodies: &[], claim: None },
+            StudyExtras {
+                plan: Some(&payload),
+                seals: &seals,
+                statements: &statements,
+                ..StudyExtras::default()
+            },
+        )
+        .map(|written| written.bytes)
         .map_err(NowcastRefusal::from)
     }
 }
@@ -1276,17 +1341,43 @@ pub fn consume_law_plan_artifact(
         ));
     }
     let _lease = admit_artifact_bytes(ctx, bytes.len()).map_err(NowcastRefusal::from)?;
-    let wire: PlanWire = antecedent_io::from_cbor(bytes).map_err(NowcastRefusal::from)?;
+    if !bytes.starts_with(CONTAINER_MAGIC) {
+        return Err(artifact_refusal(
+            "a bare law plan payload is no longer read: a plan is saved as a study container; \
+             run the plan again and export it",
+        ));
+    }
+    let retained = match expected_identity {
+        Some(identity) => RetainedArtifactIdentity::of_bytes(&plan_invariant(identity)?),
+        None => compiled_study::unbound_invariant_identity(bytes).map_err(NowcastRefusal::from)?,
+    };
+    let opened =
+        compiled_study::open_expecting_in(bytes, &retained, &|_| None, false, ctx, &|_, _, _| None)
+            .map_err(NowcastRefusal::from)?;
+    let payload =
+        opened.plan.as_deref().ok_or_else(|| artifact_refusal("the study holds no law plan"))?;
+    let wire: PlanWire = antecedent_io::from_cbor(payload).map_err(NowcastRefusal::from)?;
     if wire.version != VERSION || wire.required_features != wire.plan.required_features() {
         return Err(artifact_refusal("unsupported law plan artifact version or feature"));
     }
+    let invariant = StudyInvariant::decode(&opened.invariant)
+        .map_err(NowcastRefusal::from)?
+        .ok_or_else(|| artifact_refusal("the study holds no plan invariant"))?;
     let prepared = wire.plan.compile(ctx)?;
     if prepared.identity().to_hex() != wire.identity
-        || expected_identity.is_some_and(|expected| prepared.identity() != expected)
+        || prepared.identity().as_bytes() != &invariant.program
     {
         return Err(artifact_refusal("law plan identity differs from the expected graph"));
     }
-    prepared.run(ctx, Some(&wire.results), &[], None)
+    let seals: Vec<NodeSeal> = opened
+        .seals
+        .iter()
+        .map(|seal| NodeSeal {
+            identity: seal.law_identity.clone(),
+            content: seal.content_digest.clone(),
+        })
+        .collect();
+    prepared.run(ctx, Some(&seals), &[], None)
 }
 
 /// Replay an artifact whose original bytes were bound independently by the caller.

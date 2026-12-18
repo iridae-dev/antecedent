@@ -54,6 +54,7 @@ use antecedent_contract::evidence_ledger::{
 };
 use antecedent_core::{ExecutionContext, SemanticDigest, reason_details};
 use antecedent_io::RetainedArtifactIdentity;
+use antecedent_io::compiled_study;
 use antecedent_io_core::evidence_ledger_artifact::EvidenceLedgerArtifact;
 use antecedent_io_core::mechanism_composition_artifact::MechanismFormWire;
 use antecedent_stats::result_law::{LawDeclaration, MomentsLaw, ResultLaw};
@@ -1617,13 +1618,35 @@ fn law_plan_runs_two_producers_and_replays_one_artifact() {
         assert_eq!(produced.law(), replayed.law());
     }
     assert!(consume_law_plan_artifact(&bytes, Some(output.law().identity()), &context).is_err());
+    // A container whose own integrity holds but whose stored commitment is not the replay's is
+    // refused as a replay mismatch, not as a damaged container.
     let content = output.law().content_digest().to_hex();
-    let offset =
-        bytes.windows(content.len()).position(|window| window == content.as_bytes()).unwrap();
-    let mut edited = bytes;
-    edited[offset] = if edited[offset] == b'0' { b'1' } else { b'0' };
+    let retained = compiled_study::unbound_invariant_identity(&bytes).unwrap();
+    let opened = compiled_study::open_expecting_in(
+        &bytes,
+        &retained,
+        &|_| None,
+        false,
+        &context,
+        &|_, _, _| None,
+    )
+    .unwrap();
+    let mut seals = opened.seals.clone();
+    let sealed = seals.iter_mut().find(|seal| seal.content_digest == content).unwrap();
+    sealed.content_digest = "0".repeat(content.len());
+    let plan_section = opened.plan.clone().unwrap();
+    let edited = compiled_study::write_study(
+        compiled_study::StudyParts { invariant: &opened.invariant, bodies: &[], claim: None },
+        compiled_study::StudyExtras {
+            plan: Some(&plan_section),
+            seals: &seals,
+            statements: &opened.statements,
+            ..compiled_study::StudyExtras::default()
+        },
+    )
+    .unwrap();
     assert_eq!(
-        consume_law_plan_artifact(&edited, None, &context).err().unwrap().details(),
+        consume_law_plan_artifact(&edited.bytes, None, &context).err().unwrap().details(),
         [details::ARTIFACT_REFUSED]
     );
 
