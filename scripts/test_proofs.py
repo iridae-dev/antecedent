@@ -4,8 +4,10 @@
 import copy
 import os
 import sys
+import tempfile
 import threading
 import unittest
+from pathlib import Path
 from unittest import mock
 
 import _paths  # noqa: F401
@@ -13,21 +15,51 @@ import formal_receipts
 import proofs
 from _repo import REPO_ROOT, load_toml
 
+THEOREM = "Demo.beta_spec"
+LEAN_PIN = "leanprover/lean4:v4.1.0"
+PINS = {"lean": LEAN_PIN, "aeneas": "1", "charon": "2", "kani": "0.68.0"}
+PROOF_FILES = {
+    "assurance/proofs/Antecedent/Demo.lean": "theorem Demo.beta_spec : True := trivial\n",
+    "assurance/proofs/toolchain.toml": "",
+    "assurance/proofs/lean-toolchain": LEAN_PIN + "\n",
+    "assurance/proofs/lakefile.toml": "",
+    "assurance/proofs/lake-manifest.json": "{}\n",
+    "assurance/proofs/rust/lean-toolchain": LEAN_PIN + "\n",
+    "assurance/proofs/rust/extract.sh": 'CHARON_VERSION="2"\nAENEAS_RELEASE="1"\n',
+}
+
+
+def proof_record() -> dict:
+    return {"id": "demo.beta", "proposition": "beta is specified", "scope": "the model",
+            "trusted": ["lean"], "limitations": [], "operations": ["antecedent_demo::beta"],
+            "checks": [{"kind": "machine_checked_proof", "tool": "lean",
+                        "files": ["assurance/proofs/Antecedent/Demo.lean"], "theorems": [THEOREM]}]}
+
 
 class ProofRecordsTest(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.root = REPO_ROOT
-        cls.data = proofs.load_records(cls.root / proofs.RECORDS)
-        cls.toolchain = load_toml(cls.root / proofs.TOOLCHAIN)
+    """Proof records are validated against a tree and records built here, never the repository's."""
 
-    def test_the_committed_records_are_well_formed(self):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        for rel, text in PROOF_FILES.items():
+            (self.root / rel).parent.mkdir(parents=True, exist_ok=True)
+            (self.root / rel).write_text(text, encoding="utf-8")
+        self.data = {"records": [proof_record()]}
+        self.toolchain = dict(PINS)
+        replays = mock.patch.dict(formal_receipts.REPLAYS, clear=True)
+        replays.start()
+        self.addCleanup(replays.stop)
+
+    def test_well_formed_records_validate(self):
         self.assertEqual(proofs.validate(self.root, self.data, self.toolchain), [])
 
     def test_a_result_block_is_not_read(self):
-        committed = load_toml(self.root / proofs.RECORDS)
-        self.assertTrue(any("result" in record for record in committed["records"]))
-        self.assertFalse(any("result" in record for record in self.data["records"]))
+        path = self.root / "records.toml"
+        path.write_text('[[records]]\nid = "demo.beta"\n\n[records.result]\ninputs_digest = "0"\n', encoding="utf-8")
+        self.assertIn("result", load_toml(path)["records"][0])
+        self.assertNotIn("result", proofs.load_records(path)["records"][0])
 
     def test_a_record_carries_no_result(self):
         self.assertNotIn("result", proofs.RECORD_KEYS)
@@ -65,7 +97,9 @@ class ProofRecordsTest(unittest.TestCase):
         self.assertEqual(proofs.owed_report({}, 4, "run"), [])
 
     def test_a_record_without_a_receipt_is_owed(self):
-        owing = formal_receipts.owed(self.root, [{"id": "no.such.record", "checks": [{"kind": "machine_checked_proof"}]}])
+        with tempfile.TemporaryDirectory() as folder:
+            owing = formal_receipts.owed(
+                Path(folder), [{"id": "no.such.record", "checks": [{"kind": "machine_checked_proof"}]}])
         self.assertIn("no.such.record", owing)
 
 
@@ -178,7 +212,61 @@ class BindingScopeTest(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.records = {r["id"]: r for r in proofs.load_records(REPO_ROOT / proofs.RECORDS)["records"]}
+        cls.records = {r["id"]: r for r in cls.proof_records()}
+
+    @staticmethod
+    def proof_records() -> list[dict]:
+        """Records of each kind over the repository's sources, written here."""
+        lean = "assurance/proofs/Antecedent/"
+        aeneas = "assurance/proofs/rust/AntecedentRust/"
+        framing = "crates/antecedent-core/src/framing.rs"
+
+        def record(rid, *checks):
+            return {"id": rid, "proposition": "p", "scope": "s", "trusted": ["t"], "limitations": [],
+                    "operations": ["o"], "checks": list(checks)}
+
+        def check(kind, tool, **fields):
+            return {"kind": kind, "tool": tool, **fields}
+
+        graph = "crates/antecedent-io-core/src/identity/graph.rs"
+        records = [
+            record("identity.static_graph_and_law_identities",
+                   check("bounded_model_check", "kani", harnesses=[{"file": "assurance/proofs/kani/src/graph_identity.rs",
+                                                                    "name": "dag_identity_ignores_dense_order"}],
+                         rust_items=[{"file": graph, "items": ["fn:dag_identity#0"]}])),
+            record("ledger.machine_invariants",
+                   check("machine_checked_proof", "lean", files=[lean + "LedgerMachine.lean"],
+                         theorems=["Antecedent.LedgerMachine.inv_empty"],
+                         model_items=[{"file": "crates/antecedent-contract/src/evidence_ledger/ledger.rs",
+                                       "items": ["impl:EvidenceLedger#0/fn:apply#0"]}])),
+            record("acceptance.retained_artifact",
+                   check("bounded_model_check", "kani",
+                         harnesses=[{"file": "assurance/proofs/kani/src/retained_artifact.rs",
+                                     "name": "artifact_binds_only_the_retained_digest"}],
+                         rust_items=[{"file": "crates/antecedent-io-core/src/retained_artifact.rs",
+                                      "items": ["fn:bind_artifact_identity#0"]}])),
+            record("composition.admission_kernel",
+                   check("verified_implementation", "lean+aeneas",
+                         files=[aeneas + "Admission.lean", aeneas + "Extracted/Admission/Types.lean",
+                                aeneas + "Extracted/Admission/Funs.lean"],
+                         theorems=["AntecedentRust.Admission.admits_spec"],
+                         rust_items=[{"file": "crates/antecedent-stats/src/result_law/admission.rs",
+                                      "items": ["fn:admits#0"]}])),
+            record("identity.canonical_framing_injective",
+                   check("machine_checked_proof", "lean", files=[lean + "Framing.lean", lean + "Identity.lean"],
+                         theorems=["Antecedent.Framing.prefixFree_of_width"]),
+                   check("verified_implementation", "lean+aeneas",
+                         files=[aeneas + "Framing.lean", aeneas + "Extracted/Framing/Types.lean",
+                                aeneas + "Extracted/Framing/Funs.lean",
+                                aeneas + "Extracted/Framing/FunsExternal.lean"],
+                         theorems=["AntecedentRust.Framing.frame_word_spec"],
+                         rust_items=[{"file": framing, "items": ["fn:frame_word#0"]}])),
+        ]
+        for rid, replay in formal_receipts.REPLAYS.items():
+            records.append(record(rid, check("trace_replay", "replay",
+                                             files=[f"assurance/proofs/{replay.generator}", replay.fixture, *replay.adapters],
+                                             replay_test=replay.runner)))
+        return records
 
     def digests(self, record_id, changed=()):
         return {(i["kind"], i["path"]): i["digest"]

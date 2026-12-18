@@ -164,14 +164,15 @@ class GroupCarried(unittest.TestCase):
 
     def test_carried_only_when_every_point_passed_and_is_bound(self):
         none = {SHA: frozenset()}
-        self.assertTrue(carry.group_carried([row("a.p0"), row("a.p1")], none)[0])
-        self.assertFalse(carry.group_carried([row("a.p0"), None], none)[0])
-        self.assertFalse(carry.group_carried([row("a.p0", passed=0)], none)[0])
-        why = carry.group_carried([row("a.p0", files=None)], none)[1]
-        self.assertIn("commit only", why)
-        stale = carry.group_carried([row("a")], {SHA: frozenset({FILES[1]})})
-        self.assertFalse(stale[0])
-        self.assertIn(FILES[1], stale[1])
+        with patch.object(carry, "gate_definitions", return_value={}):
+            self.assertTrue(carry.group_carried([row("a.p0"), row("a.p1")], none)[0])
+            self.assertFalse(carry.group_carried([row("a.p0"), None], none)[0])
+            self.assertFalse(carry.group_carried([row("a.p0", passed=0)], none)[0])
+            why = carry.group_carried([row("a.p0", files=None)], none)[1]
+            self.assertIn("commit only", why)
+            stale = carry.group_carried([row("a")], {SHA: frozenset({FILES[1]})})
+            self.assertFalse(stale[0])
+            self.assertIn(FILES[1], stale[1])
 
 
     def test_review_carries_only_the_original_receipts_and_reviewed_inputs(self):
@@ -210,6 +211,7 @@ class SelectSkipsCarriedGates(unittest.TestCase):
             with (
                 patch.object(groups, "GATE_REGISTRY", ledger),
                 patch.object(carry, "changed_since", return_value=frozenset()),
+                patch.object(carry, "gate_definitions", return_value={}),
             ):
                 items = groups.group_items([suite, unbound, carried], [])
         self.assertEqual([i["groups"] for i in items], [[suite.label], [unbound.label]])

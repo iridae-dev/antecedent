@@ -266,5 +266,29 @@ class OpenCapabilities(unittest.TestCase):
         self.assertIn("unit claims: estimator e: claim is owed", err.getvalue())
 
 
+class IntervalMethodCoverage(unittest.TestCase):
+    SOURCE = """
+        pub const fn as_str(self) -> &'static str {
+            match self {
+                Self::AnalyticSe => "analytic_se",
+                Self::BootstrapSe => "bootstrap_se",
+                Self::None => "none",
+            }
+        }
+        #[cfg(test)]
+        mod tests { Self::Hidden => "hidden" }
+    """
+
+    def test_a_method_needs_a_record_or_a_reason(self):
+        table = {"records": [{"interval_method": "analytic_se"}],
+                 "interval_method_reasons": [{"method": "BootstrapSe", "reason": None},
+                                             {"method": "None", "reason": "no interval"}]}
+        self.assertEqual(closure.interval_method_problems(self.SOURCE, table), [
+            "IntervalMethod::BootstrapSe: needs a coverage record or an interval_method_reasons "
+            "reason"])
+        table["interval_method_reasons"][0]["reason"] = "not measured"
+        self.assertEqual(closure.interval_method_problems(self.SOURCE, table), [])
+
+
 if __name__ == "__main__":
     unittest.main()

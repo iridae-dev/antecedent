@@ -13,11 +13,26 @@ import _paths  # noqa: F401
 import evidence_manifests as em
 import evidence_platforms as platforms
 import measurement_probe as probe
+import nix_audit_fixture as fixture
 import nix_evidence_policy as darwin_policy
 
 REPO = Path(__file__).resolve().parent.parent
 MAC, LINUX, LINUX_ARM = "aarch64-apple-darwin", "x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu"
 NAR = "sha256-" + "A" * 43 + "="
+
+
+def policy_tree(root: Path, targets=None) -> Path:
+    """`root` holding every platform's recipes and policy code, a synthetic lock and synthetic registries."""
+    for platform in platforms.PLATFORMS.values():
+        for rel in (*platform.recipes, *platform.release_recipes, *platform.policy_sources,
+                    *([platform.toolchain_pins] if platform.toolchain_pins else [])):
+            (root / rel).parent.mkdir(parents=True, exist_ok=True)
+            (root / rel).write_bytes((REPO / rel).read_bytes())
+    for rel in (platforms.INPUTS_RECIPE, "tools/evidence-analyzer/pin.toml", "tools/evidence-analyzer/driver.rs"):
+        (root / rel).parent.mkdir(parents=True, exist_ok=True)
+        (root / rel).write_bytes((REPO / rel).read_bytes())
+    fixture.write(root, targets)
+    return root
 
 
 def receipt(target: str, *, policy: str | None = None, host: str | None = None, recipes=None) -> tuple[dict, list]:
@@ -85,11 +100,13 @@ class SelectionTests(unittest.TestCase):
 
     def test_the_tree_holds_every_platforms_policy(self):
         # Nothing a record needs is left to be produced on a particular host.
-        for target, platform in platforms.PLATFORMS.items():
-            with self.subTest(target=target):
-                self.assertEqual(platforms.bring_up_gaps(REPO, platform), [])
-                with patch.object(platforms, "host_target", return_value=target):
-                    self.assertIs(platforms.earning_platform(REPO), platform)
+        with tempfile.TemporaryDirectory() as directory:
+            root = policy_tree(Path(directory))
+            for target, platform in platforms.PLATFORMS.items():
+                with self.subTest(target=target):
+                    self.assertEqual(platforms.bring_up_gaps(root, platform), [])
+                    with patch.object(platforms, "host_target", return_value=target):
+                        self.assertIs(platforms.earning_platform(root), platform)
 
     def test_a_tree_without_a_platforms_policy_refuses(self):
         linux = platforms.PLATFORMS[LINUX]
@@ -162,10 +179,8 @@ class RegistryTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
-        (self.root / "assurance/nix").mkdir(parents=True)
-        (self.root / "Cargo.lock").write_bytes((REPO / "Cargo.lock").read_bytes())
-        (self.root / darwin_policy.REGISTRY).write_bytes((REPO / darwin_policy.REGISTRY).read_bytes())
-        self.reviewed = json.loads((REPO / darwin_policy.REGISTRY).read_bytes())
+        fixture.write(self.root, [MAC])
+        self.reviewed = json.loads((self.root / darwin_policy.REGISTRY).read_bytes())
         self.linux = platforms.PLATFORMS[LINUX]
         rows = [r for r in self.reviewed["units"] if r["source_projection"] == "reviewed-safe"]
         script = next(r for r in rows if r["mode"] == "run-custom-build")
@@ -470,10 +485,15 @@ class CommittedLinuxPolicyTests(unittest.TestCase):
             self.assertNotIn("linux", (REPO / rel).read_text(encoding="utf-8").lower())
 
     def test_each_linux_registry_is_reviewed_and_bound_to_the_lock(self):
-        lock = (REPO / "Cargo.lock").read_bytes()
+        with tempfile.TemporaryDirectory() as directory:
+            self.check_registries(Path(directory))
+
+    def check_registries(self, root: Path):
+        fixture.write(root)
+        lock = (root / "Cargo.lock").read_bytes()
         for target in (LINUX, LINUX_ARM):
             platform = platforms.PLATFORMS[target]
-            registry, _ = platforms._registry(REPO, platform)
+            registry, _ = platforms._registry(root, platform)
             with self.subTest(target=target):
                 self.assertEqual(registry["cargo_lock_sha256"], darwin_policy._sha(lock))
                 self.assertEqual(registry["scope"], platform.scope)
@@ -483,25 +503,29 @@ class CommittedLinuxPolicyTests(unittest.TestCase):
                     self.assertEqual(row["repo_source_review"]["projection"], row["source_projection"])
                     self.assertNotIn("arwin", row["repo_source_review"]["reason"])
                 # Every row licenses a build that selects it, and the receipt rechecks.
-                self.assertEqual(platforms.uncovered_units(REPO, platform, [unit_graph(registry["units"])]), [])
+                self.assertEqual(platforms.uncovered_units(root, platform, [unit_graph(registry["units"])]), [])
                 safe = [row for row in registry["units"] if row["source_projection"] == "reviewed-safe"]
-                policy = platforms.validate_units(REPO, unit_graph(safe), platform=platform)
+                policy = platforms.validate_units(root, unit_graph(safe), platform=platform)
                 self.assertTrue(policy["source_projection_allowed"])
                 self.assertEqual((policy["id"], policy["target"]), (platform.policy, target))
-                platforms.recheck_selection(REPO, policy)
+                platforms.recheck_selection(root, policy)
 
-    def test_a_unit_reviewed_on_two_platforms_agrees(self):
-        # One package, checksum and feature set is one source: its review state is one finding.
-        reviewed = {darwin_policy._signature(row): row
-                    for row in json.loads((REPO / darwin_policy.REGISTRY).read_bytes())["units"]}
-        for target in (LINUX, LINUX_ARM):
-            shared = 0
-            for row in json.loads((REPO / platforms.PLATFORMS[target].registry).read_bytes())["units"]:
-                other = reviewed.get(darwin_policy._signature(row))
-                if other is not None and other["checksum"] == row["checksum"]:
-                    shared += 1
-                    self.assertEqual(row["source_projection"], other["source_projection"], row["name"])
-            self.assertGreater(shared, 100)
+    def test_a_unit_reviewed_on_two_platforms_must_agree(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture.write(root)
+            self.assertEqual(platforms.registry_agreement_problems(root), [])
+            path = root / platforms.PLATFORMS[LINUX].registry
+            registry = json.loads(path.read_bytes())
+            row = next(r for r in registry["units"] if r["source_projection"] == "reviewed-safe")
+            row["source_projection"] = "complete-source"
+            path.write_text(json.dumps(registry), encoding="utf-8")
+            problems = platforms.registry_agreement_problems(root)
+            self.assertEqual(len(problems), 1)
+            self.assertIn(row["name"], problems[0])
+            row["checksum"] = "0" * 64  # a different source is a different finding
+            path.write_text(json.dumps(registry), encoding="utf-8")
+            self.assertEqual(platforms.registry_agreement_problems(root), [])
 
 
 class PrepareTests(unittest.TestCase):
@@ -516,9 +540,8 @@ class PrepareTests(unittest.TestCase):
                     "tools/evidence-analyzer/pin.toml"):
             (self.root / rel).parent.mkdir(parents=True, exist_ok=True)
             (self.root / rel).write_bytes((REPO / rel).read_bytes())
-        (self.root / "Cargo.lock").write_bytes((REPO / "Cargo.lock").read_bytes())
-        self.registry = json.loads((REPO / self.linux.registry).read_bytes())
-        self.write(self.registry)
+        fixture.write(self.root)
+        self.registry = json.loads((self.root / self.linux.registry).read_bytes())
         self.graph = unit_graph(self.registry["units"][:3])
         self.ran: list[list[str]] = []
         host = patch.object(platforms, "host_target", return_value=LINUX)
@@ -566,8 +589,9 @@ class PrepareTests(unittest.TestCase):
         self.assertTrue(self.linux.prepares and platforms.PLATFORMS[LINUX_ARM].prepares)
         self.assertFalse(platforms.DARWIN.prepares)
         with patch.object(platforms, "host_target", return_value=MAC), \
-             patch.object(platforms, "prepare_host") as never:
-            self.assertIs(platforms.earning_platform(REPO, prepare=True), platforms.DARWIN)
+             patch.object(platforms, "prepare_host") as never, \
+             tempfile.TemporaryDirectory() as directory:
+            self.assertIs(platforms.earning_platform(policy_tree(Path(directory)), prepare=True), platforms.DARWIN)
         never.assert_not_called()
 
     def test_a_changed_lock_recipe_or_registry_prepares_again(self):
@@ -631,9 +655,13 @@ class PrepareTests(unittest.TestCase):
 
 class RegistryMaintenanceTests(unittest.TestCase):
     def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        fixture.write(self.root)
         self.linux = platforms.PLATFORMS[LINUX]
-        self.lock = (REPO / "Cargo.lock").read_bytes()
-        self.registry = json.loads((REPO / self.linux.registry).read_bytes())
+        self.lock = (self.root / "Cargo.lock").read_bytes()
+        self.registry = json.loads((self.root / self.linux.registry).read_bytes())
 
     def test_a_redraft_keeps_reviewed_rows_and_adds_new_units_unresolved(self):
         rows = [row for row in self.registry["units"] if compile_time(row)]
@@ -654,10 +682,10 @@ class RegistryMaintenanceTests(unittest.TestCase):
         gone = platforms.draft_registry(self.linux, self.lock, [unit_graph(rows[:5])], known)
         self.assertEqual(gone["units"], sorted(rows[:5], key=lambda r: json.dumps(darwin_policy._signature(r))))
 
-    def test_the_committed_registries_are_fixed_points(self):
+    def test_a_registry_bound_to_the_lock_is_a_fixed_point_of_a_redraft(self):
         for target in (LINUX, LINUX_ARM):
             platform = platforms.PLATFORMS[target]
-            registry = json.loads((REPO / platform.registry).read_bytes())
+            registry = json.loads((self.root / platform.registry).read_bytes())
             again = platforms.draft_registry(platform, self.lock, [unit_graph(registry["units"])], registry)
             self.assertEqual(again, registry)
 
@@ -686,16 +714,19 @@ class CrossPlatformCurrencyTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.checker = em.Checker(REPO)
+        tmp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(tmp.cleanup)
+        cls.root = policy_tree(Path(tmp.name))
+        cls.checker = em.Checker(cls.root)
         # Three records earned on Apple silicon against this tree: each binds the
         # Apple-silicon recipes, registry and policy code as they are now, and selects
         # compile-time units that every reviewed platform builds.
         rows = {}
         for platform in platforms.PLATFORMS.values():
-            registry = json.loads((REPO / platform.registry).read_bytes())
+            registry = json.loads((cls.root / platform.registry).read_bytes())
             rows[platform.target] = {darwin_policy._sha(darwin_policy._canonical(darwin_policy._signature(row))): row
                                      for row in registry["units"]}
-        darwin = json.loads((REPO / platforms.DARWIN.registry).read_bytes())
+        darwin = json.loads((cls.root / platforms.DARWIN.registry).read_bytes())
         shared = sorted(identity for identity, row in rows[MAC].items()
                         if row.get("source_projection") == "reviewed-safe"
                         and all(identity in found for found in rows.values()))[:3]
@@ -725,7 +756,7 @@ class CrossPlatformCurrencyTests(unittest.TestCase):
     def as_earned_on(self, manifest: dict, target: str) -> dict:
         """`manifest` as the same pass earned on `target`: its policy, compiler host and recipes."""
         platform = platforms.PLATFORMS[target]
-        registry = json.loads((REPO / platform.registry).read_bytes())
+        registry = json.loads((self.root / platform.registry).read_bytes())
         rows = {darwin_policy._sha(darwin_policy._canonical(darwin_policy._signature(row))): row
                 for row in registry["units"]}
         manifest = json.loads(json.dumps(manifest))
@@ -784,7 +815,7 @@ class CrossPlatformCurrencyTests(unittest.TestCase):
                 with patch.dict(self.checker.manifests, {fake: moved}):
                     self.assertFalse(self.check(binding, fake, target)["current"])
                 # A changed review of a unit it selected owes it, on every host.
-                registry = json.loads((REPO / platforms.PLATFORMS[target].registry).read_bytes())
+                registry = json.loads((self.root / platforms.PLATFORMS[target].registry).read_bytes())
                 chosen = set(manifest["nix_build"]["policy"]["selected_unit_ids"])
                 for row in registry["units"]:
                     identity = darwin_policy._sha(darwin_policy._canonical(darwin_policy._signature(row)))
@@ -797,7 +828,7 @@ class CrossPlatformCurrencyTests(unittest.TestCase):
                     found, lock = real(root, platform)
                     return (registry if platform.target == target else found), lock
                 # A checker reads one state of the tree: the changed review is a new one.
-                fresh = em.Checker(REPO)
+                fresh = em.Checker(self.root)
                 fresh.manifests[fake] = manifest
                 with patch.object(platforms, "_registry", side_effect=changed):
                     for host in (MAC, target):
@@ -822,8 +853,8 @@ class CrossPlatformCurrencyTests(unittest.TestCase):
             # A probe attests a measurement of its own platform only, whichever host asks.
             for host in (MAC, LINUX):
                 with patch.object(platforms, "host_target", return_value=host):
-                    self.assertTrue(status._same_platform(REPO, records[1], {"dependency_manifest": "linux-record"}))
-                    self.assertFalse(status._same_platform(REPO, records[1], {"dependency_manifest": "mac-record"}))
+                    self.assertTrue(status._same_platform(self.root, records[1], {"dependency_manifest": "linux-record"}))
+                    self.assertFalse(status._same_platform(self.root, records[1], {"dependency_manifest": "mac-record"}))
 
 
 if __name__ == "__main__":

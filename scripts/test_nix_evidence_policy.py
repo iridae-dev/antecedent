@@ -6,6 +6,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import nix_audit_fixture as fixture
 import nix_evidence_policy as policy
 
 
@@ -14,11 +15,7 @@ class PolicyTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
-        source = Path(__file__).resolve().parent.parent
-        for name in ("Cargo.lock", policy.REGISTRY):
-            dest = self.root / name
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            dest.write_bytes((source / name).read_bytes())
+        fixture.write(self.root, ["aarch64-apple-darwin"])
         self.registry = json.loads((self.root / policy.REGISTRY).read_text(encoding="utf-8"))
         row = next(x for x in self.registry["units"] if x["mode"] == "run-custom-build" and x["source_projection"] == "complete-source")
         self.unit = {k: row[k] for k in ("name", "version", "mode", "target_kind", "target_path", "features", "platform")}
@@ -67,8 +64,7 @@ class PolicyTests(unittest.TestCase):
         (self.root / "Cargo.lock").write_text("version = 4\n", encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "stale"):
             policy.validate_build(self.root, self.built)
-        source = Path(__file__).resolve().parent.parent / "Cargo.lock"
-        (self.root / "Cargo.lock").write_bytes(source.read_bytes())
+        (self.root / "Cargo.lock").write_text(fixture.lock_text(), encoding="utf-8")
         self.unit["dependencies"] = [{"index": 20}]
         with self.assertRaisesRegex(ValueError, "dependency index"):
             policy.validate_build(self.root, self.built)

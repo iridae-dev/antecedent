@@ -152,6 +152,9 @@ impl<R: Seek> Seek for SeekableInput<R> {
     }
 }
 
+/// Bounds for one untrusted artifact whose caller passed no explicit limit.
+pub(crate) const UNTRUSTED_LIMITS: ContainerLimits = ContainerLimits::untrusted();
+
 pub(crate) fn read_bounded_artifact_input(
     input: impl Read,
     limits: &ContainerLimits,
@@ -225,7 +228,7 @@ impl<R: Read + Seek> ArtifactReader<R> {
         inner: R,
         retained: &crate::retained_artifact::RetainedArtifactIdentity,
     ) -> Result<Self, IoError> {
-        Self::open_seek_with_limits_expecting(inner, ContainerLimits::untrusted(), retained)
+        Self::open_seek_with_limits_expecting(inner, UNTRUSTED_LIMITS, retained)
     }
 
     /// As [`Self::open_seek_with_limits`], admitting only the artifact the consumer retained.
@@ -414,7 +417,7 @@ impl MappedArtifactReader {
         path: impl AsRef<Path>,
         retained: &crate::retained_artifact::RetainedArtifactIdentity,
     ) -> Result<Self, IoError> {
-        Self::open_path_with_limits_expecting(path, ContainerLimits::untrusted(), retained)
+        Self::open_path_with_limits_expecting(path, UNTRUSTED_LIMITS, retained)
     }
 
     /// As [`Self::open_path_with_limits`], admitting only the artifact the consumer retained.
@@ -504,11 +507,7 @@ impl MappedArtifactReader {
     ) -> Result<Self, IoError> {
         // SAFETY: the caller upholds the file-immutability contract of this function.
         unsafe {
-            Self::open_path_mapped_with_limits_expecting(
-                path,
-                ContainerLimits::untrusted(),
-                retained,
-            )
+            Self::open_path_mapped_with_limits_expecting(path, UNTRUSTED_LIMITS, retained)
         }
     }
 
@@ -576,7 +575,7 @@ impl MappedArtifactReader {
         bytes: Arc<[u8]>,
         retained: &crate::retained_artifact::RetainedArtifactIdentity,
     ) -> Result<Self, IoError> {
-        Self::from_bytes_with_limits_expecting(bytes, ContainerLimits::untrusted(), retained)
+        Self::from_bytes_with_limits_expecting(bytes, UNTRUSTED_LIMITS, retained)
     }
 
     /// As [`Self::from_bytes_with_limits`], admitting only the artifact the consumer retained.
@@ -659,7 +658,7 @@ impl MappedArtifactReader {
     ) -> Result<Self, IoError> {
         // SAFETY: forwarded; the caller upholds the same contract.
         unsafe {
-            Self::from_mmap_with_limits_expecting(mmap, ContainerLimits::untrusted(), retained)
+            Self::from_mmap_with_limits_expecting(mmap, UNTRUSTED_LIMITS, retained)
         }
     }
 
