@@ -8,7 +8,8 @@ use antecedent_stats::result_law::{
 };
 use serde::{Deserialize, Serialize};
 
-use super::{NowcastRefusal, details, invalid, refusal};
+use super::runner::ensure_active;
+use super::{NowcastRefusal, invalid, refusal};
 
 /// Request an equal-tailed model-based interval for one column.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -115,13 +116,7 @@ impl CompiledModelInterval {
                 unmet.iter().map(ToString::to_string).collect::<Vec<_>>().join(", "),
             )
         })?;
-        if ctx.cancellation.is_cancelled() {
-            return Err(refusal(
-                antecedent_core::reason_code!("cancelled_no_claim"),
-                details::CANCELLED,
-                "model interval was cancelled",
-            ));
-        }
+        ensure_active(ctx, "model interval was cancelled")?;
         let functional = LinearFunctional::coordinate(base.law().dimension(), self.column)
             .map_err(|error| invalid(error.to_string()))?;
         let tail = (1.0 - self.declaration.level) * 0.5;

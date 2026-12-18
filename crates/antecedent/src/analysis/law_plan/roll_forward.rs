@@ -11,11 +11,12 @@ use antecedent_model::statespace::{
 };
 use antecedent_stats::result_law::{
     ColumnCoordinate, Coordinates, DeclaredLaw, GaussianLaw, LawDeclaration, ObligationRef,
-    OperationOrigin, Reading, Regime, ResultLaw, StateIndexedLaw, TableOperation,
+    Reading, Regime, ResultLaw, StateIndexedLaw, TableOperation,
 };
 use serde::{Deserialize, Serialize};
 
-use super::{NowcastRefusal, admit_operation, details, invalid, refusal};
+use super::runner::{admit_operation, cancelled, derive_law, ensure_work, resource_limit};
+use super::{NowcastRefusal, details, invalid, refusal};
 use crate::analysis::supplied_identity::{Declaration, Wire};
 
 /// A linear-Gaussian transition out of a named initial state law.
@@ -108,13 +109,7 @@ impl RollForwardDeclaration {
             self.steps.checked_add(1).ok_or_else(|| invalid("forecast clock overflow"))?;
         let width = n.checked_mul(horizon).ok_or_else(|| invalid("forecast dimension overflow"))?;
         let work = (horizon as u64).saturating_mul((n as u64).saturating_pow(3));
-        if work > ctx.composition_work_limit() {
-            return Err(refusal(
-                antecedent_core::reason_code!("execution_resource_limit"),
-                details::RESOURCE_LIMIT,
-                "forecast exceeds the composition work limit",
-            ));
-        }
+        ensure_work(ctx, work, "forecast exceeds the composition work limit")?;
         let mut identity = vec![0.0; self.transition.len()];
         for col in 0..n {
             identity[col * n + col] = 1.0;
@@ -228,8 +223,7 @@ impl RollForwardDeclaration {
                 .map_err(|error| invalid(error.to_string()))?
                 .with_provider(*result.declaration().provider())
                 .with_source(*result.declaration().source());
-        DeclaredLaw::new(result.law(), declaration, OperationOrigin::Form)
-            .map_err(|error| invalid(error.to_string()))
+        derive_law(result.law(), declaration)
     }
 
     /// The forecast when no initial state is supplied: the family `s -> N(c + A s, V)`.
@@ -309,16 +303,10 @@ fn matrix_power(matrix: &[f64], n: usize, steps: usize) -> Vec<f64> {
 
 fn model_error(error: &ModelError) -> NowcastRefusal {
     match error {
-        ModelError::Cancelled => refusal(
-            antecedent_core::reason_code!("cancelled_no_claim"),
-            details::CANCELLED,
-            error.to_string(),
-        ),
-        ModelError::ResourceLimit { .. } | ModelError::WorkLimit { .. } => refusal(
-            antecedent_core::reason_code!("execution_resource_limit"),
-            details::RESOURCE_LIMIT,
-            error.to_string(),
-        ),
+        ModelError::Cancelled => cancelled(error.to_string()),
+        ModelError::ResourceLimit { .. } | ModelError::WorkLimit { .. } => {
+            resource_limit(error.to_string())
+        }
         _ => invalid(error.to_string()),
     }
 }

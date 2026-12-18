@@ -117,6 +117,13 @@ path = "crates/antecedent-validate/src/sensitivity_smoother.rs"
 gates = ["inventory", "named"]
 
 [[test]]
+id = "audit-crates-antecedent-src-analysis-law-plan-runner-tests-rs"
+crate = "antecedent"
+cargo_target = "lib"
+path = "crates/antecedent/src/analysis/law_plan/runner_tests.rs"
+gates = ["inventory", "named"]
+
+[[test]]
 id = "audit-crates-antecedent-src-analysis-law-plan-stack-rs"
 crate = "antecedent"
 cargo_target = "lib"

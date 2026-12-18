@@ -10,10 +10,11 @@ use antecedent_attribution::variance_budget::{
     VarianceBudget, variance_budget,
 };
 use antecedent_core::{CanonicalWriter, ExecutionContext, SemanticDigest, reason_details};
-use antecedent_stats::result_law::{DeclaredLaw, DrawsLaw, TableOperation};
+use antecedent_stats::result_law::{DeclaredLaw, DrawsLaw};
 use serde::{Deserialize, Serialize};
 
-use super::{NowcastRefusal, admit_operation, details, invalid, refusal};
+use super::runner::{cancelled, reserve_cells, resource_limit};
+use super::{NowcastRefusal, invalid, refusal};
 
 /// A named layer and the columns of the joint draw law that represent it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -94,23 +95,11 @@ impl CompiledAttribution {
         base: &DeclaredLaw,
         ctx: &ExecutionContext,
     ) -> Result<VarianceBudget, NowcastRefusal> {
-        admit_operation(TableOperation::Attribute, base)?;
         let joint = base.law().as_draws().ok_or_else(|| {
             absent_layer("the input law must retain aligned output and layer draws")
         })?;
         let cells = joint.values().len() as u64;
-        let _lease = ctx.acquire_admission_product(0, cells, 24).map_err(|error| match error {
-            antecedent_core::execution::AdmissionError::Cancelled => refusal(
-                antecedent_core::reason_code!("cancelled_no_claim"),
-                details::CANCELLED,
-                error.to_string(),
-            ),
-            _ => refusal(
-                antecedent_core::reason_code!("execution_resource_limit"),
-                details::RESOURCE_LIMIT,
-                error.to_string(),
-            ),
-        })?;
+        let _lease = reserve_cells(ctx, cells, 24)?;
         let select = |columns: &[usize]| {
             let dimension = joint.dimension();
             let values = joint
@@ -187,18 +176,10 @@ fn absent_layer(message: impl Into<String>) -> NowcastRefusal {
 
 fn budget_error(error: &BudgetError) -> NowcastRefusal {
     match error {
-        BudgetError::Attribution(AttributionError::Cancelled) => refusal(
-            antecedent_core::reason_code!("cancelled_no_claim"),
-            details::CANCELLED,
-            error.to_string(),
-        ),
+        BudgetError::Attribution(AttributionError::Cancelled) => cancelled(error.to_string()),
         BudgetError::Attribution(
             AttributionError::Budget { .. } | AttributionError::SizeLimit { .. },
-        ) => refusal(
-            antecedent_core::reason_code!("execution_resource_limit"),
-            details::RESOURCE_LIMIT,
-            error.to_string(),
-        ),
+        ) => resource_limit(error.to_string()),
         BudgetError::WeightedDraws { .. } | BudgetError::NotJointlyUsable { .. } => {
             absent_layer(error.to_string())
         }

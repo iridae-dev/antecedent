@@ -8,6 +8,9 @@ mod decision;
 mod gaussian;
 mod interval;
 mod roll_forward;
+mod runner;
+#[cfg(test)]
+mod runner_tests;
 mod stack;
 
 pub use self::attribute::{AttributionDeclaration, AttributionLayer};
@@ -16,15 +19,14 @@ pub use self::interval::{ModelIntervalBounds, ModelIntervalDeclaration};
 pub use self::roll_forward::RollForwardDeclaration;
 pub use self::stack::{StackDeclaration, StackFitDependence, StackValidationRow};
 
-use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use antecedent_attribution::variance_budget::VarianceBudget;
 use antecedent_contract::ExternalRefusal;
 use antecedent_core::execution::AdmissionLease;
 use antecedent_core::physical_operator::PhysicalEffect;
+use antecedent_core::recalc::StageIdentity;
 pub use antecedent_core::recalc::{NodeRecalcEntry, NodeRecalcStatus};
-use antecedent_core::recalc::{NodeStage, RecalcPlan, StageIdentity};
 use antecedent_core::{ExecutionContext, SemanticDigest};
 use antecedent_design::decision_eval::DecisionResult;
 use antecedent_io::RetainedArtifactIdentity;
@@ -35,7 +37,7 @@ use antecedent_io_core::artifact_admission::{admit_artifact_bytes, artifact_byte
 use antecedent_model::aggregate::AggregateOperator;
 use antecedent_model::compose::ComposedModelSpec;
 use antecedent_stats::result_law::{
-    Coordinates, DeclaredLaw, LawDeclaration, Operation, OperationOrigin, TableOperation, admit,
+    Coordinates, DeclaredLaw, LawDeclaration, Operation, TableOperation,
 };
 use serde::{Deserialize, Serialize};
 
@@ -43,11 +45,16 @@ use self::attribute::CompiledAttribution;
 use self::decision::CompiledDecision;
 use self::gaussian::GaussianModel;
 use self::interval::CompiledModelInterval;
+use self::runner::{
+    Inputs, PlanOperation, admit_operation, derive_law, ensure_active, ensure_work,
+    finish_publications, node_bytes, open_publications, plan_recalculation, reserve_plan,
+    run_operation, stack_bytes,
+};
 use super::nowcast::{
     NowcastDeclaration, NowcastRefusal, ReconciliationDeclaration, StructureRow, details,
 };
 use super::supplied_identity::{Declaration, Wire};
-use super::supplied_terminal::{compiled_terminal, family_unit, lower_family_graph, nested_family};
+use super::supplied_terminal::{compiled_terminal, family_unit, lower_family_graph};
 use crate::planner::lowered::ProgramCell;
 
 const VERSION: u32 = 5;
@@ -310,96 +317,139 @@ impl Step {
         }
     }
 
-    fn execute(
+    // The family detail a step's unsupported unit is refused under. Steps that publish under
+    // the nowcast and reconciliation families keep those families' details.
+    fn unit_detail(&self, gate_detail: &'static str) -> &'static str {
+        match self {
+            Self::Nowcast(_) | Self::RollForward { .. } => {
+                antecedent_core::reason_details::nowcast::UNIT_NOT_SUPPORTED
+            }
+            Self::Reconcile { .. } => {
+                antecedent_core::reason_details::reconciliation::UNIT_NOT_SUPPORTED
+            }
+            Self::FittedGaussian { .. }
+            | Self::Transport { .. }
+            | Self::Condition { .. }
+            | Self::Intervene { .. }
+            | Self::Stack { .. }
+            | Self::Terminal { .. }
+            | Self::Aggregate { .. } => gate_detail,
+        }
+    }
+}
+
+impl PlanOperation for Step {
+    fn parents(&self) -> &[usize] {
+        match self {
+            Self::FittedGaussian { .. } | Self::Nowcast(_) => &[],
+            Self::Transport { parent, .. }
+            | Self::Condition { parent, .. }
+            | Self::Intervene { parent, .. }
+            | Self::Aggregate { parent, .. }
+            | Self::RollForward { parent, .. }
+            | Self::Reconcile { parent, .. } => std::slice::from_ref(parent),
+            Self::Stack { parents, .. } | Self::Terminal { parents, .. } => parents,
+        }
+    }
+
+    // Roll-forward and stacking admit inside their own bodies: the indexed-state route and the
+    // candidate coordinate checks reach them without a graph.
+    fn admission(&self) -> Option<TableOperation> {
+        match self {
+            Self::Transport { .. } => Some(TableOperation::Transport),
+            Self::Condition { .. } => Some(TableOperation::Condition),
+            Self::Intervene { .. } => Some(TableOperation::Intervene),
+            Self::Aggregate { .. } => Some(TableOperation::Aggregate),
+            Self::Reconcile { .. } => Some(TableOperation::Reconcile),
+            Self::FittedGaussian { .. }
+            | Self::Nowcast(_)
+            | Self::RollForward { .. }
+            | Self::Stack { .. }
+            | Self::Terminal { .. } => None,
+        }
+    }
+
+    fn resolve(&self, inputs: &Inputs<'_>) -> Result<(), NowcastRefusal> {
+        match self {
+            Self::Transport { .. } if inputs.model(0).is_none() => Err(refusal(
+                antecedent_core::reason_code!("route_not_supported"),
+                antecedent_core::reason_details::mechanism_transport::ORIGIN_NOT_FITTED,
+                "transport requires the input law's fitted mechanisms",
+            )),
+            _ => Ok(()),
+        }
+    }
+
+    fn compute(
         &self,
-        results: &[LawPlanNodeResult],
+        inputs: &Inputs<'_>,
         ctx: &ExecutionContext,
     ) -> Result<NodeValue, NowcastRefusal> {
-        let (law, declaration) = match self {
+        match self {
             Self::FittedGaussian { spec, .. } => {
                 let (law, model) = gaussian::source(spec, ctx)?;
-                return Ok((law, Backing::Gaussian(Arc::new(model))));
+                Ok((law, Backing::Gaussian(Arc::new(model))))
             }
-            Self::Transport { parent, target, .. } => {
-                let parent = &results[*parent];
-                let model = parent.model().ok_or_else(|| {
-                    refusal(
-                        antecedent_core::reason_code!("route_not_supported"),
-                        antecedent_core::reason_details::mechanism_transport::ORIGIN_NOT_FITTED,
-                        "transport requires the input law's fitted mechanisms",
-                    )
-                })?;
-                let (law, model) = gaussian::transport(model, parent.law(), target, ctx)?;
-                return Ok((law, Backing::Gaussian(Arc::new(model))));
+            Self::Transport { target, .. } => {
+                let model = inputs.model(0).ok_or_else(|| invalid("missing transport model"))?;
+                let (law, model) = gaussian::transport(model, inputs.law(0), target, ctx)?;
+                Ok((law, Backing::Gaussian(Arc::new(model))))
             }
-            Self::Condition { parent, evidence, .. } => {
-                let parent = &results[*parent];
-                admit_operation(TableOperation::Condition, parent.law())?;
-                let model = parent.model().ok_or_else(|| invalid("missing conditional model"))?;
-                return Ok((
-                    gaussian::condition(parent.law(), model, evidence, ctx)?,
-                    Backing::None,
-                ));
+            Self::Condition { evidence, .. } => {
+                let model = inputs.model(0).ok_or_else(|| invalid("missing conditional model"))?;
+                Ok((gaussian::condition(inputs.law(0), model, evidence, ctx)?, Backing::None))
             }
-            Self::Intervene { parent, values, .. } => {
-                let parent = &results[*parent];
-                admit_operation(TableOperation::Intervene, parent.law())?;
-                let model = parent.model().ok_or_else(|| invalid("missing intervention model"))?;
-                let (law, model) = gaussian::intervene(parent.law(), model, values, ctx)?;
-                return Ok((law, Backing::Gaussian(Arc::new(model))));
+            Self::Intervene { values, .. } => {
+                let model = inputs.model(0).ok_or_else(|| invalid("missing intervention model"))?;
+                let (law, model) = gaussian::intervene(inputs.law(0), model, values, ctx)?;
+                Ok((law, Backing::Gaussian(Arc::new(model))))
             }
             Self::Nowcast(nowcast) => {
                 let result = nowcast.execute(ctx)?;
-                (result.law(), result.declaration().clone())
+                Ok((derive_law(result.law(), result.declaration().clone())?, Backing::None))
             }
-            Self::RollForward { parent, declaration } => {
-                return Ok((declaration.execute(results[*parent].law(), ctx)?, Backing::None));
+            Self::RollForward { declaration, .. } => {
+                Ok((declaration.execute(inputs.law(0), ctx)?, Backing::None))
             }
-            Self::Stack { parents, declaration, order, sampling, .. } => {
-                let inputs =
-                    parents.iter().map(|&parent| results[parent].law()).collect::<Vec<_>>();
-                let transfer = match &results[parents[0]].backing {
+            Self::Stack { declaration, order, sampling, .. } => {
+                let laws = inputs.laws();
+                let transfer = match inputs.backing(0) {
                     Backing::Stack(weights) => Some((weights.as_ref(), order.as_slice())),
                     _ => None,
                 };
-                let (law, weights) = declaration.execute(&inputs, transfer, *sampling, ctx)?;
-                return Ok((law, Backing::Stack(weights.into())));
+                let (law, weights) = declaration.execute(&laws, transfer, *sampling, ctx)?;
+                Ok((law, Backing::Stack(weights.into())))
             }
-            Self::Aggregate { parent, operator } => {
-                return Ok((
-                    aggregate::execute(operator, results[*parent].law(), ctx)?,
-                    Backing::None,
-                ));
+            Self::Aggregate { operator, .. } => {
+                Ok((aggregate::execute(operator, inputs.law(0), ctx)?, Backing::None))
             }
-            Self::Terminal { .. } => {
-                return Err(invalid("the operation publishes a terminal report"));
-            }
-            Self::Reconcile { parent, operation } => {
-                let parent = &results[*parent];
+            Self::Terminal { .. } => Err(invalid("the operation publishes a terminal report")),
+            Self::Reconcile { operation, .. } => {
+                let parent = inputs.node(0);
                 let base = parent.law();
-                admit_operation(TableOperation::Reconcile, base)?;
-                if base.law().as_draws().is_none() {
-                    base.requires(Operation::Sample).map_err(|error| {
-                        refusal(
-                            antecedent_core::reason_code!(
-                                "uncertainty_representation_insufficient"
-                            ),
-                            details::OPERATION_UNDECLARED,
-                            error.to_string(),
-                        )
-                    })?;
-                }
+                require_sampling(base)?;
                 let result =
                     operation.execute_law(base.law(), base.declaration(), parent.names(), ctx)?;
                 let declaration =
                     reconcile_declaration(self.names(), parent, base, result.declaration())?;
-                (result.law(), declaration)
+                Ok((derive_law(result.law(), declaration)?, Backing::None))
             }
-        };
-        DeclaredLaw::new(law, declaration, OperationOrigin::Form)
-            .map(|law| (law, Backing::None))
-            .map_err(|error| invalid(error.to_string()))
+        }
     }
+}
+
+// A law of retained draws is reconciled as it is. Any other law must declare sampling.
+fn require_sampling(base: &DeclaredLaw) -> Result<(), NowcastRefusal> {
+    if base.law().as_draws().is_none() {
+        base.requires(Operation::Sample).map_err(|error| {
+            refusal(
+                antecedent_core::reason_code!("uncertainty_representation_insufficient"),
+                details::OPERATION_UNDECLARED,
+                error.to_string(),
+            )
+        })?;
+    }
+    Ok(())
 }
 
 fn reconcile_declaration(
@@ -429,17 +479,6 @@ fn reconcile_declaration(
             .map_err(|error| invalid(error.to_string()))?;
     }
     Ok(declaration)
-}
-
-fn admit_operation(operation: TableOperation, law: &DeclaredLaw) -> Result<(), NowcastRefusal> {
-    admit(operation, law).map_err(|unmet| {
-        let reasons = unmet.iter().map(ToString::to_string).collect::<Vec<_>>();
-        refusal(
-            antecedent_core::reason_code!("uncertainty_representation_insufficient"),
-            details::OPERATION_UNDECLARED,
-            reasons.join(", "),
-        )
-    })
 }
 
 fn refusal(code: &'static str, detail: &'static str, message: impl Into<String>) -> NowcastRefusal {
@@ -518,13 +557,7 @@ impl LawPlan {
     )]
     pub fn compile(&self, ctx: &ExecutionContext) -> Result<CompiledLawPlan, NowcastRefusal> {
         super::lowering::refuse_reentry(ctx).map_err(|error| invalid(error.to_string()))?;
-        if self.nodes.len() as u64 > ctx.composition_work_limit() {
-            return Err(refusal(
-                antecedent_core::reason_code!("execution_resource_limit"),
-                details::RESOURCE_LIMIT,
-                "the graph exceeds the composition work limit",
-            ));
-        }
+        ensure_work(ctx, self.nodes.len() as u64, "the graph exceeds the composition work limit")?;
         let slots = GraphSlots::new(self.nodes.iter().map(|node| node.id.as_str()))
             .map_err(|name| invalid(format!("duplicate or empty node id {name:?}")))?;
         let output = slots.get(&self.output).ok_or_else(|| invalid("unknown graph output"))?;
@@ -533,13 +566,7 @@ impl LawPlan {
         let mut node_inputs = Vec::with_capacity(self.nodes.len());
         let mut retained_bytes = 0u64;
         for (index, node) in self.nodes.iter().enumerate() {
-            if ctx.cancellation.is_cancelled() {
-                return Err(refusal(
-                    antecedent_core::reason_code!("cancelled_no_claim"),
-                    details::CANCELLED,
-                    "law plan compilation cancelled",
-                ));
-            }
+            ensure_active(ctx, "law plan compilation cancelled")?;
             let earlier = |input: &str| {
                 slots.get(input).filter(|parent| *parent < index).ok_or_else(|| {
                     invalid(format!("node {} needs an earlier input {input}", node.id))
@@ -618,13 +645,8 @@ impl LawPlan {
                             "stack requires identical candidate column names and order",
                         ));
                     }
-                    let width = names.len() as u64;
-                    retained_bytes = retained_bytes.saturating_add(
-                        width
-                            .saturating_mul(width.saturating_add(1))
-                            .saturating_mul(candidates.len() as u64)
-                            .saturating_mul(8),
-                    );
+                    retained_bytes = retained_bytes
+                        .saturating_add(stack_bytes(names.len() as u64, candidates.len() as u64));
                     let order = if matches!(declaration.as_ref(), StackDeclaration::Fit { .. }) {
                         Vec::new()
                     } else {
@@ -652,8 +674,6 @@ impl LawPlan {
                             .collect::<Vec<_>>();
                         declaration.source_order(&sources, &targets)?
                     };
-                    retained_bytes =
-                        retained_bytes.saturating_add((candidates.len() as u64).saturating_mul(8));
                     (
                         Step::Stack {
                             parents,
@@ -725,9 +745,7 @@ impl LawPlan {
                 }
             };
             let width = step.names().len() as u64;
-            retained_bytes = retained_bytes.saturating_add(
-                width.saturating_mul(draws.unwrap_or(width).saturating_add(1)).saturating_mul(8),
-            );
+            retained_bytes = retained_bytes.saturating_add(node_bytes(width, draws));
             draw_counts.push(draws);
             node_inputs.push(node.operation.input_identity());
             steps.push(step);
@@ -910,12 +928,15 @@ impl TerminalOperation {
         let law_identity = law.identity();
         let id = id.to_owned();
         Ok(match self {
-            Self::Attribute(operation) => TerminalReport::Attribution(LawPlanAttribution {
-                id,
-                law_identity,
-                input_identity,
-                budget: operation.execute(law, ctx)?,
-            }),
+            Self::Attribute(operation) => {
+                admit_operation(TableOperation::Attribute, law)?;
+                TerminalReport::Attribution(LawPlanAttribution {
+                    id,
+                    law_identity,
+                    input_identity,
+                    budget: operation.execute(law, ctx)?,
+                })
+            }
             Self::ModelInterval(operation) => TerminalReport::ModelInterval(LawPlanModelInterval {
                 id,
                 law_identity,
@@ -1007,35 +1028,9 @@ impl CompiledLawPlan {
         previous: &LawPlanResult,
         ctx: &ExecutionContext,
     ) -> Result<LawPlanResult, NowcastRefusal> {
-        let retained: BTreeMap<_, _> =
-            previous.nodes.iter().map(|node| (node.id(), node)).collect();
-        let identities = retained
-            .iter()
-            .map(|(&id, node)| (id, node.inputs))
-            .chain(previous.terminal.iter().map(TerminalReport::node))
-            .collect();
-        let requested = self.plan.nodes.iter().zip(&self.node_inputs).map(|(node, &own)| {
-            NodeStage { id: &node.id, own, dependencies: node.operation.inputs() }
-        });
-        let receipt = RecalcPlan::plan_nodes(&identities, requested)
-            .map_err(|id| invalid(format!("invalid recalculation dependency {id:?}")))?;
-        let reuse: Vec<_> = receipt
-            .iter()
-            .map(|entry| {
-                if entry.status == NodeRecalcStatus::Reused {
-                    retained.get(entry.id.as_str()).copied()
-                } else {
-                    None
-                }
-            })
-            .collect();
-        let terminal = previous.terminal.as_ref().filter(|report| {
-            receipt.iter().any(|entry| {
-                entry.id == report.node().0 && entry.status == NodeRecalcStatus::Reused
-            })
-        });
-        let mut result = self.run(ctx, None, &reuse, terminal)?;
-        result.recalculation = Some(receipt);
+        let recalculation = plan_recalculation(&self.plan, &self.node_inputs, previous)?;
+        let mut result = self.run(ctx, None, &recalculation.reuse, recalculation.terminal)?;
+        result.recalculation = Some(recalculation.receipt);
         Ok(result)
     }
 
@@ -1047,46 +1042,8 @@ impl CompiledLawPlan {
         retained_terminal: Option<&TerminalReport>,
     ) -> Result<LawPlanResult, NowcastRefusal> {
         let scoped = ctx.enter_lowered_dispatch(self.identity());
-        let lease =
-            scoped.acquire_admission(0, self.retained_bytes).map_err(|error| match error {
-                antecedent_core::execution::AdmissionError::Cancelled => refusal(
-                    antecedent_core::reason_code!("cancelled_no_claim"),
-                    details::CANCELLED,
-                    error.to_string(),
-                ),
-                _ => refusal(
-                    antecedent_core::reason_code!("execution_resource_limit"),
-                    details::RESOURCE_LIMIT,
-                    error.to_string(),
-                ),
-            })?;
-        let publications = self
-            .steps
-            .iter()
-            .map(|step| {
-                nested_family(Some(&scoped), step.cell()).map_err(|error| {
-                    refusal(
-                        error.code(),
-                        match step {
-                            Step::Nowcast(_) | Step::RollForward { .. } => {
-                                antecedent_core::reason_details::nowcast::UNIT_NOT_SUPPORTED
-                            }
-                            Step::FittedGaussian { .. }
-                            | Step::Transport { .. }
-                            | Step::Condition { .. }
-                            | Step::Intervene { .. }
-                            | Step::Stack { .. }
-                            | Step::Terminal { .. }
-                            | Step::Aggregate { .. } => error.detail,
-                            Step::Reconcile { .. } => {
-                                antecedent_core::reason_details::reconciliation::UNIT_NOT_SUPPORTED
-                            }
-                        },
-                        error.to_string(),
-                    )
-                })
-            })
-            .collect::<Result<Vec<_>, _>>()?;
+        let lease = reserve_plan(&scoped, self.retained_bytes)?;
+        let publications = open_publications(&self.steps, &scoped)?;
         let mut nodes = Vec::<LawPlanNodeResult>::with_capacity(self.steps.len());
         let mut output = self.output;
         let mut terminal = None;
@@ -1110,7 +1067,7 @@ impl CompiledLawPlan {
                 nodes.push(retained.clone());
                 continue;
             }
-            let (law, backing) = step.execute(&nodes, &scoped)?;
+            let (law, backing) = run_operation(step, &nodes, &scoped)?;
             nodes.push(LawPlanNodeResult {
                 id: node.id.clone(),
                 names: step.names().to_vec(),
@@ -1134,12 +1091,7 @@ impl CompiledLawPlan {
                 "law plan replay differs from the stored node commitments",
             ));
         }
-        for (index, publication) in publications.into_iter().enumerate() {
-            let reused_terminal = index == self.output && retained_terminal.is_some();
-            if !reused_terminal && reuse.get(index).is_none_or(Option::is_none) {
-                publication.finish(Ok::<_, NowcastRefusal>(()))?;
-            }
-        }
+        finish_publications(publications, self.output, reuse, retained_terminal.is_some())?;
         Ok(result)
     }
 }
