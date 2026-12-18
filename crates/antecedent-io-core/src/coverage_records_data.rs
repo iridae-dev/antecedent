@@ -231,28 +231,31 @@ struct Registry {
 
 fn registry() -> &'static Registry {
     static CELL: OnceLock<Registry> = OnceLock::new();
-    CELL.get_or_init(|| {
-        let raw: RawRegistry = serde_json::from_str(SNAPSHOT).expect("coverage records snapshot");
-        let scoring = raw.records.iter().map(RecordScoring::from_raw).collect();
-        let records = leak_slice(raw.records.into_iter().map(CoverageRecord::from_raw).collect());
-        let by_id = records.iter().enumerate().map(|(index, record)| (record.id, index)).collect();
-        Registry {
-            records,
-            scoring,
-            by_id,
-            aliases: leak_slice(
-                raw.functional_identity_aliases
-                    .into_iter()
-                    .map(FunctionalIdentityAlias::from_raw)
-                    .collect(),
-            ),
-            attesting: leak_strs(raw.attesting_record_ids),
-            owners: raw.publication_owners,
-            reasons: leak_slice(
-                raw.interval_method_reasons.into_iter().map(RawReason::into_pair).collect(),
-            ),
-        }
-    })
+    CELL.get_or_init(|| parse_registry(SNAPSHOT))
+}
+
+/// Parses a coverage snapshot; the shipped registry is this applied to [`SNAPSHOT`].
+fn parse_registry(text: &str) -> Registry {
+    let raw: RawRegistry = serde_json::from_str(text).expect("coverage records snapshot");
+    let scoring = raw.records.iter().map(RecordScoring::from_raw).collect();
+    let records = leak_slice(raw.records.into_iter().map(CoverageRecord::from_raw).collect());
+    let by_id = records.iter().enumerate().map(|(index, record)| (record.id, index)).collect();
+    Registry {
+        records,
+        scoring,
+        by_id,
+        aliases: leak_slice(
+            raw.functional_identity_aliases
+                .into_iter()
+                .map(FunctionalIdentityAlias::from_raw)
+                .collect(),
+        ),
+        attesting: leak_strs(raw.attesting_record_ids),
+        owners: raw.publication_owners,
+        reasons: leak_slice(
+            raw.interval_method_reasons.into_iter().map(RawReason::into_pair).collect(),
+        ),
+    }
 }
 
 #[derive(Deserialize)]
@@ -472,4 +475,64 @@ fn leak_strs(items: Vec<String>) -> &'static [&'static str] {
         return &[];
     }
     leak_slice(items.into_iter().map(leak_str).collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const FIXTURE: &str = r#"{
+        "records": [{
+            "id": "cov.fixture", "validation_schema": 2, "validation": "v",
+            "query": "Q", "graph_class": "g", "structure": "s", "modality": "m",
+            "inference": "i", "estimator": "e", "interval_method": "analytic_se",
+            "se_kind": "k", "dependence": "d", "posterior": "p", "functional": "f",
+            "identification": "id", "nominal": "0.95", "n_min": 40, "n_max": 80,
+            "replicates_min": 100, "posterior_draws_min": 0, "unidentified_mass_max": "0.5",
+            "observed": "0.94", "mcse": "0.01", "replicates": 200, "boundary": false,
+            "grid": [{
+                "interval_counts": {"attempted": 10, "returned": 9, "covered": 8},
+                "overlap_refusals": null, "point": 1, "n_min": 40, "n_max": 80,
+                "observed": "0.9", "mcse": "0.02", "replicates": 10, "boundary": true
+            }],
+            "confirmed_passing_range": [40, 60], "dgp": "dgp", "test": "t",
+            "measurement_sha": "abc", "role": "r",
+            "one_sided": {"side": "lower", "target": "0.975"}
+        }],
+        "functional_identity_aliases": [],
+        "attesting_record_ids": ["cov.fixture"],
+        "interval_method_reasons": [
+            {"method": "AnalyticSe", "reason": null},
+            {"method": "None", "reason": "no interval"}
+        ]
+    }"#;
+
+    #[test]
+    fn a_snapshot_parses_into_records_attesting_ids_and_reasons() {
+        let parsed = parse_registry(FIXTURE);
+        assert_eq!(parsed.records.len(), 1);
+        let record = &parsed.records[0];
+        assert_eq!(record.id, "cov.fixture");
+        assert_eq!(parsed.by_id["cov.fixture"], 0);
+        assert_eq!(record.query, "Q");
+        assert_eq!(record.interval_method, "analytic_se");
+        assert_eq!(record.nominal.to_bits(), 0.95_f64.to_bits());
+        assert_eq!(record.mcse.to_bits(), 0.01_f64.to_bits());
+        assert_eq!((record.n_min, record.n_max, record.replicates), (40, 80, 200));
+        assert_eq!(record.confirmed_passing_range, Some((40, 60)));
+        assert_eq!(record.calibration_sha, "abc");
+        assert_eq!(record.grid.len(), 1);
+        assert_eq!(record.grid[0].observed.to_bits(), 0.9_f64.to_bits());
+        assert_eq!(
+            record.grid[0].interval_counts,
+            Some(IntervalCounts { attempted: 10, returned: 9, covered: 8 })
+        );
+        assert_eq!(parsed.scoring[0].role, "r");
+        assert_eq!(parsed.scoring[0].one_sided, Some(("lower", 0.975)));
+        assert_eq!(parsed.attesting, ["cov.fixture"]);
+        assert_eq!(
+            parsed.reasons,
+            [(IntervalMethod::AnalyticSe, None), (IntervalMethod::None, Some("no interval"))]
+        );
+    }
 }
