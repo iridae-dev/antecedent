@@ -645,19 +645,16 @@ pub fn open_family_artifact_expecting(
     open_family(bytes, kind, Some(retained))
 }
 
-/// Run `load` on the container `bytes` only after its invariant binds to the retained identity;
-/// the `*_expecting` loaders of exported family bytes share this body, as the loaders of bare
-/// bytes shared `load_expecting`. `load` takes the container bytes and opens them itself.
+/// Admit `bytes` only as the container the consumer retained: the container's invariant binds
+/// to `retained`. Bytes that are no study container bind as bytes, so the refusal of the
+/// retired format is reached only for the artifact the consumer retained.
 ///
 /// # Errors
-/// `external_binding_mismatch` (converted into the loader's error) when the container is not
-/// the retained one, or bytes that are no container are not the retained bytes; otherwise
-/// whatever `load` returns, which refuses bytes that are no container as the retired format.
-pub fn load_family_expecting<T, E: From<IoError>>(
+/// `external_binding_mismatch` when the bytes are not the retained artifact.
+pub fn bind_family_container(
     bytes: &[u8],
     retained: &RetainedArtifactIdentity,
-    load: impl FnOnce(&[u8]) -> Result<T, E>,
-) -> Result<T, E> {
+) -> Result<(), IoError> {
     let limits = crate::container::ContainerLimits::for_byte_ceiling(
         crate::artifact_admission::artifact_byte_ceiling_ambient(),
     );
@@ -665,14 +662,25 @@ pub fn load_family_expecting<T, E: From<IoError>>(
         .ok()
         .filter(|artifact| artifact.manifest.artifact_kind == ArtifactKind::Other(KIND.into()));
     match container {
-        Some(artifact) => {
-            let invariant = invariant_section(&artifact).map_err(E::from)?;
-            bind_retained_artifact(invariant, retained).map_err(E::from)?;
-        }
-        // Not a study container: bind the bytes as they are, so the refusal of the retired
-        // format is reached only for the artifact the consumer retained.
-        None => bind_retained_artifact(bytes, retained).map_err(E::from)?,
+        Some(artifact) => bind_retained_artifact(invariant_section(&artifact)?, retained),
+        None => bind_retained_artifact(bytes, retained),
     }
+}
+
+/// Run `load` on the container `bytes` only after it binds to the retained identity
+/// ([`bind_family_container`]); the `*_expecting` loaders of exported family bytes share this
+/// body, as the loaders of bare bytes shared `load_expecting`. `load` takes the container bytes
+/// and opens them itself, refusing bytes that are no container as the retired format.
+///
+/// # Errors
+/// `external_binding_mismatch` (converted into the loader's error) when the bytes are not the
+/// retained artifact; otherwise whatever `load` returns.
+pub fn load_family_expecting<T, E: From<IoError>>(
+    bytes: &[u8],
+    retained: &RetainedArtifactIdentity,
+    load: impl FnOnce(&[u8]) -> Result<T, E>,
+) -> Result<T, E> {
+    bind_family_container(bytes, retained).map_err(E::from)?;
     load(bytes)
 }
 

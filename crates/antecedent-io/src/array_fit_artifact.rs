@@ -296,7 +296,8 @@ pub fn inspect_array_fit_header(bytes: &[u8]) -> Result<bool, IoError> {
         #[serde(default)]
         required_features: FeatureMarker,
     }
-    let header: Header = crate::convert::from_cbor(bytes)?;
+    let family = antecedent_io_core::compiled_study::open_family_artifact(bytes, FAMILY_KIND)?;
+    let header: Header = crate::convert::from_cbor(&family.bytes)?;
     Ok(header.required_features.0)
 }
 
@@ -489,6 +490,9 @@ fn design_columns(x_len: usize, nrows: usize) -> usize {
     x_len.checked_div(nrows).unwrap_or(0)
 }
 
+/// Kind of the study-container node that holds the encoding.
+const FAMILY_KIND: &str = "array_fit";
+
 #[cfg(test)]
 std::thread_local! { static ARRAY_EVALUATIONS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) }; }
 
@@ -646,7 +650,9 @@ impl ArrayFitArtifactWire {
     /// # Errors
     /// Encoding failure.
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
-        crate::to_cbor(self)
+        crate::to_cbor(self).and_then(|bytes| {
+            antecedent_io_core::compiled_study::export_family_artifact(FAMILY_KIND, &bytes)
+        })
     }
 
     /// Encode as CBOR into `writer`, producing exactly the bytes of [`Self::export`].
@@ -654,7 +660,8 @@ impl ArrayFitArtifactWire {
     /// # Errors
     /// Encoding or writer failure.
     pub fn export_into<W: std::io::Write>(&self, writer: W) -> Result<(), IoError> {
-        ciborium::into_writer(self, writer).map_err(IoError::cbor_encode)
+        let mut writer = writer;
+        writer.write_all(&self.export()?).map_err(IoError::cbor_encode)
     }
 
     /// Decode, refusing any other version before the payload is interpreted.
@@ -662,6 +669,8 @@ impl ArrayFitArtifactWire {
     /// # Errors
     /// [`IoError::UnsupportedVersion`], or a decoding or shape failure.
     pub fn decode(bytes: &[u8]) -> Result<Self, IoError> {
+        let family = antecedent_io_core::compiled_study::open_family_artifact(bytes, FAMILY_KIND)?;
+        let bytes = family.bytes.as_slice();
         let wire: Self = crate::decode_with_version(bytes, |version| {
             if version == ARRAY_FIT_ARTIFACT_VERSION {
                 Ok(())
@@ -684,7 +693,7 @@ impl ArrayFitArtifactWire {
         bytes: &[u8],
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<Self, IoError> {
-        antecedent_io_core::load_expecting(bytes, retained, Self::decode)
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, Self::decode)
     }
 
     /// Decode and refit everything under the consumer's limits; accept only a result
@@ -711,7 +720,7 @@ impl ArrayFitArtifactWire {
         limits: ArrayFitConsumeLimits,
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<Self, IoError> {
-        antecedent_io_core::load_expecting(bytes, retained, |bytes| {
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, |bytes| {
             Self::consume_with_limits(bytes, limits)
         })
     }

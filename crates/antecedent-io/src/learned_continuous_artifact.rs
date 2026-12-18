@@ -369,7 +369,9 @@ impl LearnedContinuousArtifactWire {
     /// # Errors
     /// Encoding failure.
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
-        crate::to_cbor(self)
+        crate::to_cbor(self).and_then(|bytes| {
+            antecedent_io_core::compiled_study::export_family_artifact(FAMILY_KIND, &bytes)
+        })
     }
 
     /// Decode, refusing any other version before the payload is interpreted.
@@ -378,6 +380,8 @@ impl LearnedContinuousArtifactWire {
     /// [`IoError::UnsupportedVersion`], or a decoding failure (an artifact carrying an
     /// interval field fails here).
     pub fn decode(bytes: &[u8]) -> Result<Self, IoError> {
+        let family = antecedent_io_core::compiled_study::open_family_artifact(bytes, FAMILY_KIND)?;
+        let bytes = family.bytes.as_slice();
         crate::decode_with_version(bytes, |version| {
             if version == LEARNED_CONTINUOUS_ARTIFACT_VERSION
                 || version == LEARNED_CONTINUOUS_INTERVAL_ARTIFACT_VERSION
@@ -400,7 +404,7 @@ impl LearnedContinuousArtifactWire {
         bytes: &[u8],
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<Self, IoError> {
-        antecedent_io_core::load_expecting(bytes, retained, Self::decode)
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, Self::decode)
     }
 
     /// Decode and independently verify without fitting or resampling.
@@ -428,7 +432,7 @@ impl LearnedContinuousArtifactWire {
         limits: LearnedContinuousConsumeLimits,
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<ConsumedLearnedContinuous, IoError> {
-        antecedent_io_core::load_expecting(bytes, retained, |bytes| Self::consume(bytes, limits))
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, |bytes| Self::consume(bytes, limits))
     }
 
     fn check_shape(&self, limits: &LearnedContinuousConsumeLimits) -> Result<(), Refusal> {
@@ -626,6 +630,9 @@ impl LearnedContinuousArtifactWire {
         Ok(id)
     }
 }
+
+/// Kind of the study-container node that holds the encoding.
+const FAMILY_KIND: &str = "learned_continuous";
 
 #[cfg(test)]
 mod tests {

@@ -1109,7 +1109,9 @@ impl DoseGridArtifactWire {
     /// # Errors
     /// Encoding failure.
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
-        crate::to_cbor(self)
+        crate::to_cbor(self).and_then(|bytes| {
+            antecedent_io_core::compiled_study::export_family_artifact(FAMILY_KIND, &bytes)
+        })
     }
 
     /// Decode, refusing any other version before the payload is interpreted.
@@ -1117,6 +1119,8 @@ impl DoseGridArtifactWire {
     /// # Errors
     /// [`IoError::UnsupportedVersion`], or a decoding or shape failure.
     pub fn decode(bytes: &[u8]) -> Result<Self, IoError> {
+        let family = antecedent_io_core::compiled_study::open_family_artifact(bytes, FAMILY_KIND)?;
+        let bytes = family.bytes.as_slice();
         let wire: Self = crate::decode_with_version(bytes, |version| {
             if version == DOSE_GRID_ARTIFACT_VERSION {
                 Ok(())
@@ -1139,7 +1143,7 @@ impl DoseGridArtifactWire {
         bytes: &[u8],
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<Self, IoError> {
-        antecedent_io_core::load_expecting(bytes, retained, Self::decode)
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, Self::decode)
     }
 
     /// Decode and recompute everything under the consumer's limits; accept only a
@@ -1166,7 +1170,7 @@ impl DoseGridArtifactWire {
         limits: DoseGridConsumeLimits,
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<Self, IoError> {
-        antecedent_io_core::load_expecting(bytes, retained, |bytes| {
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, |bytes| {
             Self::consume_with_limits(bytes, limits)
         })
     }
@@ -1255,6 +1259,9 @@ impl DoseGridArtifactWire {
         Self::consume_typed_with_context(bytes, limits, ctx)
     }
 }
+
+/// Kind of the study-container node that holds the encoding.
+const FAMILY_KIND: &str = "dose_grid_functional";
 
 #[cfg(test)]
 mod retained_tests {

@@ -634,7 +634,9 @@ impl RecoveryChainArtifactWire {
     /// # Errors
     /// Encoding failure.
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
-        crate::to_cbor(self)
+        crate::to_cbor(self).and_then(|bytes| {
+            antecedent_io_core::compiled_study::export_family_artifact(FAMILY_KIND, &bytes)
+        })
     }
 
     /// Decode, refusing any other version before the payload is interpreted.
@@ -642,6 +644,8 @@ impl RecoveryChainArtifactWire {
     /// # Errors
     /// [`IoError::UnsupportedVersion`], or a decoding or shape failure.
     pub fn decode(bytes: &[u8]) -> Result<Self, IoError> {
+        let family = antecedent_io_core::compiled_study::open_family_artifact(bytes, FAMILY_KIND)?;
+        let bytes = family.bytes.as_slice();
         let wire: Self = crate::decode_with_version(bytes, |version| {
             if version == RECOVERY_CHAIN_ARTIFACT_VERSION {
                 Ok(())
@@ -664,7 +668,7 @@ impl RecoveryChainArtifactWire {
         bytes: &[u8],
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<Self, IoError> {
-        antecedent_io_core::load_expecting(bytes, retained, Self::decode)
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, Self::decode)
     }
 
     /// Decode and recheck everything, then recompute the recovered law or re-verify
@@ -688,7 +692,7 @@ impl RecoveryChainArtifactWire {
         ctx: &ExecutionContext,
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<ConsumedRecoveryChain, IoError> {
-        antecedent_io_core::load_expecting(bytes, retained, |bytes| Self::consume(bytes, ctx))
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, |bytes| Self::consume(bytes, ctx))
     }
 
     /// [`Self::consume`] with the typed refusal kind, for callers and tests that
@@ -794,6 +798,9 @@ impl RecoveryChainArtifactWire {
         Ok(check)
     }
 }
+
+/// Kind of the study-container node that holds the encoding.
+const FAMILY_KIND: &str = "recovery_chain";
 
 #[cfg(test)]
 mod retained_tests {

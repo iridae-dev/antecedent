@@ -284,7 +284,9 @@ impl ZTransportArtifactWire {
     /// # Errors
     /// Encoding failure.
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
-        crate::to_cbor(self)
+        crate::to_cbor(self).and_then(|bytes| {
+            antecedent_io_core::compiled_study::export_family_artifact(FAMILY_KIND, &bytes)
+        })
     }
 
     /// Decode an artifact, refusing any version other than the accepted one
@@ -294,6 +296,8 @@ impl ZTransportArtifactWire {
     /// [`IoError::UnsupportedVersion`] for another format version; a decoding
     /// failure otherwise.
     pub fn decode(bytes: &[u8]) -> Result<Self, IoError> {
+        let family = antecedent_io_core::compiled_study::open_family_artifact(bytes, FAMILY_KIND)?;
+        let bytes = family.bytes.as_slice();
         let wire: Self = crate::decode_with_version(bytes, |version| {
             if version == Z_TRANSPORT_ARTIFACT_VERSION {
                 Ok(())
@@ -316,7 +320,7 @@ impl ZTransportArtifactWire {
         bytes: &[u8],
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<Self, IoError> {
-        antecedent_io_core::load_expecting(bytes, retained, Self::decode)
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, Self::decode)
     }
 
     /// Rebuild checked proof and provider objects under the consumer's limits
@@ -429,7 +433,7 @@ impl ZTransportArtifactWire {
         ),
         IoError,
     > {
-        antecedent_io_core::load_expecting(bytes, retained, |bytes| {
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, |bytes| {
             Self::reconstruct(bytes, limits, ctx)
         })
     }
@@ -510,7 +514,7 @@ impl ZTransportArtifactWire {
         ctx: &ExecutionContext,
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<ConsumedZTransport, IoError> {
-        antecedent_io_core::load_expecting(bytes, retained, |bytes| {
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, |bytes| {
             Self::consume_with_limits(bytes, limits, ctx)
         })
     }
@@ -539,7 +543,7 @@ impl ZTransportArtifactWire {
         ctx: &ExecutionContext,
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<(SelectionDiagram, ExactDistribution), IoError> {
-        antecedent_io_core::load_expecting(bytes, retained, |bytes| Self::consume(bytes, ctx))
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, |bytes| Self::consume(bytes, ctx))
     }
 }
 
@@ -588,6 +592,9 @@ fn validate_functional_program(
     }
     Ok(())
 }
+
+/// Kind of the study-container node that holds the encoding.
+const FAMILY_KIND: &str = "z_transport";
 
 #[cfg(test)]
 mod retained_tests {
