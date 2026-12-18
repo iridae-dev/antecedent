@@ -1364,7 +1364,7 @@ producers = [
 consumers = [
     "crates/antecedent-io-core/src/compiled_study.rs",
 ]
-python_consumer = ""
+python_consumer = "python/antecedent/compiled_study.py::refuse_retired_study"
 
 [[artifact]]
 kind = "conformal_interval_v1"
@@ -2361,7 +2361,7 @@ producers = [
 consumers = [
     "crates/antecedent-io-core/src/compiled_study.rs",
 ]
-python_consumer = ""
+python_consumer = "python/antecedent/compiled_study.py::consume_study"
 
 [[artifact]]
 kind = "study_plan_v1"
