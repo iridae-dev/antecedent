@@ -259,6 +259,11 @@ pub struct StudyExtras<'a> {
     pub values: &'a [StoredNode],
     /// Imported sources.
     pub sources: &'a [StudySource],
+    /// The scheme of the edge digests when the caller defines them. `None` means the digests
+    /// are [`node_digests`], which both the writer and the reader check. A named scheme (the
+    /// composition bundle's own Merkle digests) is carried as written and checked by the
+    /// reader of that scheme; only the graph's shape is checked here.
+    pub digest_scheme: Option<&'a str>,
 }
 
 /// Recompute the identity an embedded artifact of `kind` carries, or `None` when no consumer
@@ -328,6 +333,8 @@ pub struct OpenedStudy {
     pub node_values: BTreeMap<String, Vec<u8>>,
     /// Resolved imported sources, by source id.
     pub sources: BTreeMap<String, Vec<u8>>,
+    /// The caller-defined edge digest scheme, when the edges are not [`node_digests`].
+    pub digest_scheme: Option<String>,
 }
 
 impl OpenedStudy {
@@ -403,6 +410,8 @@ struct EdgeWire {
 struct GraphWire {
     nodes: Vec<NodeWire>,
     edges: Vec<EdgeWire>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    digest_scheme: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
@@ -479,6 +488,65 @@ fn source_shape(witness: &SourceWitnessWire) -> Result<(u64, u64), IoError> {
         return Err(refused("source rows need a nonempty table"));
     }
     Ok((witness.row_count, columns))
+}
+
+/// Node id of the artifact a per-family export holds.
+pub const FAMILY_NODE_ID: &str = "artifact";
+const FAMILY_CONTINUATION: &[u8] = b"family-export";
+
+/// The invariant of a study that is one per-family artifact: the program identity is the
+/// digest of the family kind and the identity the family declares, so retaining the
+/// container's expectation retains that identity.
+///
+/// # Errors
+/// CBOR encoding failure.
+pub fn family_invariant(kind: &str, identity: &str) -> Result<Vec<u8>, IoError> {
+    let program = antecedent_core::digest_from_hex(&antecedent_core::blake3_hex(
+        format!("{kind}\0{identity}").as_bytes(),
+    ))
+    .unwrap_or([0; 32]);
+    StudyInvariant {
+        program,
+        data_snapshot: [0; 32],
+        continuation: FAMILY_CONTINUATION.to_vec(),
+        plan_schema: 0,
+    }
+    .encode()
+}
+
+/// Wrap one per-family artifact of a known kind as a study container with a single embedded
+/// node. `identity` is the identity the family declares for the artifact. The returned
+/// `expected_identity` is the expectation of the container's retained invariant: keep it
+/// apart from the bytes and pass it to the reader.
+///
+/// This is the one call a per-family `export` makes. A family that exported its own file kind
+/// before returns `wrap_family_artifact(KIND, &identity, &bytes)` instead of the bytes: the
+/// family keeps its encoder and its consumer unchanged, the consumer becomes the node consumer
+/// registered for `KIND` (see [`NodeConsumer`]), and the container's expectation replaces the
+/// family-specific expectation the caller retained. When the family's operation later runs on
+/// the shared plan, its node stops being embedded and this call goes away with its export.
+///
+/// # Errors
+/// An empty artifact, or a container encoding failure.
+pub fn wrap_family_artifact(
+    kind: &str,
+    identity: &str,
+    artifact: &[u8],
+) -> Result<WrittenStudy, IoError> {
+    let invariant = family_invariant(kind, identity)?;
+    let nodes = [StudyNode::embedded(FAMILY_NODE_ID, kind.to_owned(), identity, artifact.to_vec())];
+    write_study(
+        StudyParts { invariant: &invariant, bodies: &[], claim: None },
+        StudyExtras { nodes: &nodes, ..StudyExtras::default() },
+    )
+}
+
+/// The embedded node of a study written by [`wrap_family_artifact`], when it is one.
+#[must_use]
+pub fn family_node(opened: &OpenedStudy) -> Option<&StudyNode> {
+    (opened.nodes.len() == 1 && opened.plan.is_none())
+        .then(|| &opened.nodes[0])
+        .filter(|node| node.id == FAMILY_NODE_ID)
 }
 
 fn section(id: &str, bytes: &[u8]) -> (crate::wire::SectionDescriptor, SectionBytes) {
@@ -585,8 +653,30 @@ fn verify_graph(nodes: &[StudyNode], edges: &[NodeEdge]) -> Result<(), IoError> 
     Ok(())
 }
 
-fn graph_wire(nodes: &[StudyNode], edges: &[NodeEdge]) -> GraphWire {
+fn check_shape(nodes: &[StudyNode], edges: &[NodeEdge]) -> Result<(), IoError> {
+    let mut ids = BTreeSet::new();
+    for node in nodes {
+        if !ids.insert(node.id.as_str()) {
+            return Err(refused(format!("node id `{}` is repeated", node.id)));
+        }
+    }
+    for edge in edges {
+        if !ids.contains(edge.from.as_str()) || !ids.contains(edge.to.as_str()) {
+            return Err(refused(format!(
+                "edge `{}` to `{}` names an unknown node",
+                edge.from, edge.to
+            )));
+        }
+        if edge.from == edge.to {
+            return Err(refused(format!("node `{}` depends on itself", edge.from)));
+        }
+    }
+    Ok(())
+}
+
+fn graph_wire(nodes: &[StudyNode], edges: &[NodeEdge], scheme: Option<&str>) -> GraphWire {
     GraphWire {
+        digest_scheme: scheme.map(str::to_owned),
         nodes: nodes
             .iter()
             .map(|node| NodeWire {
@@ -760,7 +850,10 @@ fn write_parts(
     for node in extras.nodes {
         known_nodes.insert(node.id.clone());
     }
-    verify_graph(extras.nodes, extras.edges)?;
+    match extras.digest_scheme {
+        None => verify_graph(extras.nodes, extras.edges)?,
+        Some(_) => check_shape(extras.nodes, extras.edges)?,
+    }
     for node in extras.nodes {
         if !valid_id(&node.id) {
             return Err(refused(format!(
@@ -776,7 +869,10 @@ fn write_parts(
         }
     }
     if !extras.nodes.is_empty() {
-        generated.push((GRAPH_SECTION.into(), to_cbor(&graph_wire(extras.nodes, extras.edges))?));
+        generated.push((
+            GRAPH_SECTION.into(),
+            to_cbor(&graph_wire(extras.nodes, extras.edges, extras.digest_scheme))?,
+        ));
     }
     let mut seal_nodes = BTreeSet::new();
     for seal in extras.seals {
@@ -980,6 +1076,7 @@ struct OpenedExtras {
     nodes: Vec<StudyNode>,
     edges: Vec<NodeEdge>,
     node_values: BTreeMap<String, Vec<u8>>,
+    digest_scheme: Option<String>,
 }
 
 fn read_extras(
@@ -1006,8 +1103,10 @@ fn read_extras(
     };
     let mut nodes = Vec::new();
     let mut edges = Vec::new();
+    let mut digest_scheme = None;
     if let Some(bytes) = section_data(artifact, GRAPH_SECTION) {
         let graph: GraphWire = from_cbor(bytes)?;
+        digest_scheme = graph.digest_scheme.clone();
         for wire in graph.nodes {
             let source = match wire.reference {
                 Some(reference) => {
@@ -1061,7 +1160,10 @@ fn read_extras(
                 upstream_digest: edge.upstream_digest,
             })
             .collect();
-        verify_graph(&nodes, &edges)?;
+        match digest_scheme {
+            None => verify_graph(&nodes, &edges)?,
+            Some(_) => check_shape(&nodes, &edges)?,
+        }
     }
     let mut known: BTreeSet<&str> = nodes.iter().map(|node| node.id.as_str()).collect();
     known.extend(seals.iter().map(|seal| seal.node.as_str()));
@@ -1078,7 +1180,7 @@ fn read_extras(
             node_values.insert(id.to_owned(), bytes.to_vec());
         }
     }
-    Ok(OpenedExtras { plan, seals, statements, nodes, edges, node_values })
+    Ok(OpenedExtras { plan, seals, statements, nodes, edges, node_values, digest_scheme })
 }
 
 fn open_bound_study(
@@ -1181,6 +1283,7 @@ fn open_bound_study(
             edges: extras.edges,
             node_values: extras.node_values,
             sources,
+            digest_scheme: extras.digest_scheme,
         },
         source,
     ))

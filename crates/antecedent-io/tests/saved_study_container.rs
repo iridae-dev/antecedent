@@ -178,6 +178,7 @@ fn written(fixture: &Fixture, plan: &[u8]) -> antecedent_io::compiled_study::Wri
             edges: &fixture.edges,
             values: &values,
             sources: &sources,
+            digest_scheme: None,
         },
     )
     .unwrap()
