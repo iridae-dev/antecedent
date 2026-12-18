@@ -284,7 +284,8 @@ class AssuranceOutputs(unittest.TestCase):
                             f"{generator} neither writes nor names {path}")
 
     def test_the_standing_and_snapshot_tables_are_listed(self):
-        for path in (derived_outputs.SURFACE_STANDING, derived_outputs.MEASUREMENT_STANDING,
+        for path in (derived_outputs.SURFACE_FORMATS, derived_outputs.SURFACE_ENTRIES,
+                     derived_outputs.MEASUREMENT_STANDING,
                      derived_outputs.COVERAGE_SNAPSHOT, derived_outputs.UNIT_STATUS_SNAPSHOT,
                      derived_outputs.UNIT_INDEX, derived_outputs.GRAPHLESS_CLAIMS):
             self.assertTrue(derived_outputs.unbound(path), path)
@@ -295,7 +296,7 @@ class AssuranceOutputs(unittest.TestCase):
 class NoRecordBindsAnAssuranceOutput(unittest.TestCase):
     """Every binding path leaves out the files assurance writes from records or runs."""
 
-    OUTPUT = derived_outputs.SURFACE_STANDING
+    OUTPUT = derived_outputs.SURFACE_FORMATS
     READER = "crates/antecedent-io-core/src/release_standing.rs"
 
     def setUp(self):

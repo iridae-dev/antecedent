@@ -38,6 +38,10 @@ UNIT_STATUS_SNAPSHOT = "crates/antecedent-io-core/data/unit_support_status.json"
 UNIT_ADMISSION = "crates/antecedent-io-core/data/unit_admission.rs"
 GRAPHLESS_ADMISSION = "crates/antecedent-io-core/data/graphless_admission.rs"
 MEASUREMENT_STANDING = "crates/antecedent-io-core/data/measurement_standing.rs"
+# Written by `surfaces.py generate` from the surface records: the formats the container decode
+# reads, and the units entry points reach, which only the facade's release gate reads.
+SURFACE_FORMATS = "crates/antecedent-io-core/data/surface_formats.rs"
+SURFACE_ENTRIES = "crates/antecedent/data/surface_entries.rs"
 COVERAGE_SNAPSHOT = "crates/antecedent-io-core/data/coverage_records.json"
 # Written by `generate_graphless_support.py` from the tests the trace saw verify each unit.
 GRAPHLESS_CLAIMS = "crates/antecedent-io-core/src/support_graphless_data.rs"
@@ -61,7 +65,8 @@ TRACE_OUTPUTS: frozenset[str] = frozenset({
     GRAPHLESS_DOC,
     MEASUREMENT_STANDING,
     COVERAGE_SNAPSHOT,
-    "crates/antecedent-io-core/data/surface_standing.rs",  # SURFACE_STANDING, declared below
+    SURFACE_FORMATS,
+    SURFACE_ENTRIES,
 })
 
 # Written by `generate_support_matrix_docs.py` from `contract/` alone: a trace never changes
@@ -85,8 +90,6 @@ POST_TRACE_GENERATORS = (
 )
 
 
-# Written by `surfaces.py generate` from the surface records.
-SURFACE_STANDING = "crates/antecedent-io-core/data/surface_standing.rs"
 # Written by `short_series_thresholds.py write` from a short-series measurement sweep.
 SHORT_SERIES_REGISTRY = "assurance/measurement/short_series_thresholds.toml"
 SHORT_SERIES_THRESHOLDS = "crates/antecedent-estimate/data/short_series_thresholds.rs"
@@ -117,7 +120,8 @@ ASSURANCE_OUTPUTS: dict[str, str] = {
     GRAPHLESS_ADMISSION: "generate_support_matrix_docs",
     MEASUREMENT_STANDING: "generate_support_matrix_docs",
     COVERAGE_SNAPSHOT: "generate_support_matrix_docs",
-    SURFACE_STANDING: "surfaces",
+    SURFACE_FORMATS: "surfaces",
+    SURFACE_ENTRIES: "surfaces",
     GRAPHLESS_CLAIMS: "generate_graphless_support",
     GRAPHLESS_DOC: "generate_graphless_support",
     SHORT_SERIES_REGISTRY: "short_series_thresholds",

@@ -127,14 +127,15 @@ pub fn capability_status(id: &str) -> Option<(bool, Vec<&'static str>)> {
     }
 }
 
-/// What a release build lacks, besides verification, to run the unit `kind` / `record_id` (as
-/// `assurance/unit_index.json` names it): its missing or flagged measurement record,
-/// and the entry points reaching it whose fuzz or adversarial records are not current. Read
-/// from constants generated into the build; empty when it lacks neither. What a current
-/// measurement says is never listed.
+/// What a release build lacks, because of its measurement, to run the unit `kind` /
+/// `record_id` (as `assurance/unit_index.json` names it): its missing or flagged measurement
+/// record. Read from constants generated into the build; empty when it lacks none. The entry
+/// points reaching the unit whose fuzz or adversarial records are not current are not listed
+/// here: the facade appends them. What a current measurement says is never listed.
+#[doc(hidden)]
 #[must_use]
-pub fn unit_release_refusals(kind: &str, record_id: &str) -> Vec<&'static str> {
-    crate::release_standing::unit_refusals(kind, record_id)
+pub fn unit_measurement_refusals(kind: &str, record_id: &str) -> Vec<&'static str> {
+    crate::release_standing::unit_measurement_refusals(kind, record_id)
 }
 
 /// Whether this build admits one construction, independently of its parent, and the evidence

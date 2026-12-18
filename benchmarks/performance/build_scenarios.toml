@@ -124,3 +124,10 @@ file = "crates/antecedent-io-core/data/measurement_standing.rs"
 mode = "replace"
 anchor = "artifact_staleness_report is not current\""
 template = "artifact_staleness_report is not current (refresh {n})\""
+
+[scenarios.surface-refresh]
+description = "One entry-point group's refusal text changes, as a fuzz or adversarial record refresh rewrites the generated table. On the parent revision the same row lived in crates/antecedent-io-core/data/surface_standing.rs."
+file = "crates/antecedent/data/surface_entries.rs"
+mode = "replace"
+anchor = "reaching this unit: entry:PreferenceChoiceModel (python3"
+template = "reaching this unit: entry:PreferenceChoiceModel (refresh {n}) (python3"

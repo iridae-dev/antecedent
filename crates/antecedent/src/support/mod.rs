@@ -46,6 +46,7 @@ mod matrix_data;
 pub mod raw_native;
 mod recipe;
 mod statements;
+mod surface_entries;
 mod trace;
 #[allow(dead_code, reason = "each compiled route is bound to its unit as it adopts the decision")]
 pub(crate) mod unit;
@@ -69,6 +70,8 @@ pub use raw_native::{RAW_PRODUCT_UNITS, RawNativeEvidence};
 pub(crate) use recipe::route_for_data;
 pub use recipe::{Recipe, RecipeRefusal, axis_product, recipe};
 pub(crate) use statements::statement;
+#[doc(hidden)]
+pub use surface_entries::unit_release_refusals;
 pub(crate) use trace::DeferredPublications;
 pub(crate) use trace::executed as trace_executed;
 pub(crate) use trace::interval_reported as trace_interval;
