@@ -14,6 +14,19 @@ from unittest.mock import patch
 import native_build_identity as native
 
 
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class FocusedFacadeSelectionTests(unittest.TestCase):
+    """A focused facade selection resolves the units the full lane resolves."""
+
+    def test_the_facade_selection_adds_the_binding_and_the_workspace_features(self):
+        runner = (ROOT / "scripts/test.sh").read_text(encoding="utf-8")
+        members = (ROOT / "Cargo.toml").read_text(encoding="utf-8")
+        self.assertIn('"python"', members)
+        self.assertIn('focused_args=(-p antecedent-py --features "$workspace_features" "$@")', runner)
+
+
 class NativeBuildIdentityTests(unittest.TestCase):
     def setUp(self) -> None:
         self.temp = tempfile.TemporaryDirectory()

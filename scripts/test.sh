@@ -235,7 +235,11 @@ focused_selection() {
   done
   focused_args=("$@")
   if [[ $facade == 1 && $whole == 0 ]]; then
-    focused_args=(--features "$workspace_features" "$@")
+    # Cargo unifies features over the selected packages, host builds included: the binding's
+    # default features enable the facade's learners, and its macros enable syn features every
+    # proc macro then builds with. Selecting it too resolves every unit the full lane does, so
+    # the two share artifacts. Its targets build only when the selection names them (`--lib`).
+    focused_args=(-p antecedent-py --features "$workspace_features" "$@")
   fi
 }
 # Identity of the native build recipe: the flavor, the feature list and the Cargo overrides

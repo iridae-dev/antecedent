@@ -192,8 +192,13 @@ bash scripts/test.sh python-test tests/test_response_api.py -q
 the same test opt-level, the same per-package opt-levels (registry dependencies at the
 lane's level, the orchestration crates at 0, Cargo.toml's numerical overrides such as
 faer unchanged) and the same feature set. A selection of the facade package (`-p
-antecedent`) gets the workspace feature list added, so it resolves the features the full
-lane resolves. `dev`, `rust`, `integration`, `docs`, `engineering` and the engineering
+antecedent`) gets the workspace feature list and the binding package added: Cargo unifies
+features, host builds of proc macros included, over the selected packages, and the binding
+enables some. It then resolves every unit exactly as the full lane does. Only the targets
+the selection names build; `--lib` also builds and runs the binding's unit tests. A selection of
+another package resolves only that package's graph: Cargo unifies features per selection, so
+it builds its own artifacts beside the full lane's (`-p antecedent --test <target>` reuses
+them). `dev`, `rust`, `integration`, `docs`, `engineering` and the engineering
 extension therefore share compiled dependencies and facade artifacts: alternate between
 them freely. `rust` and `dev` differ only in the selection and in the focused features.
 `python-test` skips both environment synchronization and native compilation, and
