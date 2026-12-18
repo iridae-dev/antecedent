@@ -690,9 +690,14 @@ impl CallbackSession {
         let call = Call { declaration, request, inputs, policy, ids, attempts };
         let fail = |refusal: ExternalRefusal| CallbackExecutionError::before(refusal, attempts);
         Self::authorize(&call).map_err(fail)?;
-        Self::negotiate(&*provider, &call).map_err(fail)?;
+        let negotiated = Self::negotiate(&call).map_err(fail)?;
         Self::check_inputs(declaration, request, inputs).map_err(fail)?;
         let evidence_state_digest = self.check_nested_evidence(declaration).map_err(fail)?;
+        // The provider's own `identity` is code the caller supplied. It is read once, only after
+        // every refusal that does not need the provider, and the copy is what is compared.
+        self.guard_before_provider(&call, ctx).map_err(fail)?;
+        let supplied = provider.identity().clone();
+        Self::check_identity(&negotiated, &supplied, declaration).map_err(fail)?;
         let reason = match self
             .plan_execution(provider, &call, evidence_state_digest.clone(), ctx)
             .map_err(fail)?
@@ -752,7 +757,7 @@ impl CallbackSession {
         clippy::result_large_err,
         reason = "a refusal is the cold path of a once-per-call check; boxing the error would not pay"
     )]
-    fn negotiate(provider: &dyn ProviderCallback, call: &Call<'_>) -> Result<(), ExternalRefusal> {
+    fn negotiate(call: &Call<'_>) -> Result<ProviderObjectIdentity, ExternalRefusal> {
         let declaration = call.declaration;
         let operation = call.request.query.operation();
         let object = if operation == CallbackOperation::PosteriorUpdate {
@@ -786,20 +791,60 @@ impl CallbackSession {
                         refusal::operation_not_declared(operation.capability(), "contract")
                     })
             })?;
-        if provider.identity() != negotiated.identity() {
+        Ok(negotiated.identity().clone())
+    }
+
+    /// The declared object identity is the one the supplied provider reported, as plain data.
+    #[allow(
+        clippy::result_large_err,
+        reason = "a refusal is the cold path of a once-per-call check; boxing the error would not pay"
+    )]
+    fn check_identity(
+        negotiated: &ProviderObjectIdentity,
+        supplied: &ProviderObjectIdentity,
+        declaration: &CallbackDeclaration,
+    ) -> Result<(), ExternalRefusal> {
+        if supplied != negotiated {
             let expected = identity_label(
                 &declaration.identity.object_id,
                 &declaration.identity.version_id,
                 &declaration.identity.snapshot_id,
             );
-            let supplied = identity_label(
-                &provider.identity().object_id,
-                &provider.identity().version_id,
-                &provider.identity().snapshot_id,
-            );
+            let supplied =
+                identity_label(&supplied.object_id, &supplied.version_id, &supplied.snapshot_id);
             return Err(refusal::provider_identity_mismatch(&expected, &supplied));
         }
         Ok(())
+    }
+
+    /// Every refusal that needs no provider code, before any provider code runs: cancellation,
+    /// and, when no stored result can answer, the phase, the side-effect policy and the
+    /// invocation bound. A stored result may answer without the provider being invoked, so a
+    /// reusable record is not refused here.
+    #[allow(
+        clippy::result_large_err,
+        reason = "a refusal is the cold path of a once-per-call check; boxing the error would not pay"
+    )]
+    fn guard_before_provider(
+        &self,
+        call: &Call<'_>,
+        ctx: &ExecutionContext,
+    ) -> Result<(), ExternalRefusal> {
+        if ctx.cancellation.is_cancelled() {
+            return Err(refusal::cancelled("before_invocation"));
+        }
+        let stored = self.stored_for(call.declaration, call.request);
+        let stored_view = stored.as_ref().map(|(_, stored)| stored);
+        match plan_reuse(call.declaration, call.request, stored_view, None) {
+            CallbackPlan::Reuse => Ok(()),
+            CallbackPlan::Refuse(refused) => Err(refused),
+            CallbackPlan::Recompute(_) => {
+                if call.policy.phase != CallbackPhase::Execution {
+                    return Err(refusal::invocation_outside_execution(call.policy.phase.as_str()));
+                }
+                Self::guard_invocation(call, ctx)
+            }
+        }
     }
 
     /// Decide from the stored result whether to reuse it or to invoke the

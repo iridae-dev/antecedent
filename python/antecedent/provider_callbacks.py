@@ -958,6 +958,27 @@ def _execution(wire: Mapping[str, Any], session: Any = None) -> CallbackExecutio
     )
 
 
+def _provider_capture(provider: Any) -> Callable[[], Any]:
+    """A one-shot capture of ``provider`` that the native session calls only after its guards.
+
+    Reading ``identity``, ``invoke`` or ``state_identity`` can run the provider's own properties
+    or descriptors, so nothing here touches the live object until the session has checked the
+    policy phase, cancellation, side-effect policy and invocation bound. The capture reads each
+    attribute once and hands back plain data (the identity JSON) and the callables; later steps
+    use only that.
+    """
+    captured: list[Any] = []
+
+    def capture() -> Any:
+        if captured:
+            raise CausalTypeError("a provider is captured once")
+        parts = _provider_parts(provider)
+        captured.append(parts)
+        return parts
+
+    return capture
+
+
 def _provider_parts(provider: Any) -> tuple[str, Callable[..., str], Callable[[], Any] | None]:
     identity = getattr(provider, "identity", None)
     invoke = getattr(provider, "invoke", None)
@@ -1072,11 +1093,8 @@ class CallbackSession:
         Raises:
             CallbackExecutionRefusal: refused or failed; carries the invocation counts.
         """
-        identity_json, invoke, state_fn = _provider_parts(provider)
         wire, refusal = self._handle.execute(
-            identity_json,
-            invoke,
-            state_fn,
+            _provider_capture(provider),
             _dumps(declaration._wire()),
             _dumps(request._wire()),
             _dumps(self._input_indices(inputs)),
@@ -1118,11 +1136,8 @@ class CallbackSession:
 
         if not isinstance(consumer, InterfaceContract):
             raise CausalTypeError("consumer must be an interface_contract.InterfaceContract")
-        identity_json, invoke, state_fn = _provider_parts(provider)
         wire, refusal = self._handle.execute_for_consumer(
-            identity_json,
-            invoke,
-            state_fn,
+            _provider_capture(provider),
             _dumps(declaration._wire()),
             _dumps(consumer._wire()),
             _name(consumed_port, "consumed_port"),
@@ -1170,15 +1185,10 @@ class CallbackSession:
             CallbackExecutionRefusal: the artifact or the provider is refused.
         """
         artifact = container_bytes(artifact)
-        identity_json = invoke = state_fn = None
-        if provider is not None:
-            identity_json, invoke, state_fn = _provider_parts(provider)
         wire, refusal = self._handle.resume(
             bytes(artifact),
             expected_identity,
-            identity_json,
-            invoke,
-            state_fn,
+            None if provider is None else _provider_capture(provider),
             _dumps(self._input_indices(inputs)),
             _dumps((policy or ExecutionPolicy())._wire()),
             _run_token(token, execution),

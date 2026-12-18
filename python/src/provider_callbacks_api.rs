@@ -32,8 +32,8 @@ use antecedent::analysis::provider_callbacks::{
     CallbackInput, CallbackKind, CallbackOperation, CallbackOutcome, CallbackOutput, CallbackPhase,
     CallbackPlan, CallbackQuery, CallbackRegistrationError, CallbackRequest,
     CallbackResultArtifact, CallbackResultRecord, CallbackResume, CallbackSession, CallbackTrust,
-    DependencyDeclaration, DependencyKind, FnCallback, InputSupplier, ProviderCallback,
-    ReplayContract, RetryContract, UpdateDeclaration, ValidatedOutput,
+    DependencyDeclaration, DependencyKind, InputSupplier, ProviderCallback, ReplayContract,
+    RetryContract, UpdateDeclaration, ValidatedOutput,
 };
 use antecedent::analysis::transport_handoff::{
     consume_for_callback, hand_to_callback, TransportHandoffRefusal, TransportedClaimOffer,
@@ -135,17 +135,6 @@ impl CallbackToken {
     }
 }
 
-/// A provider that answers with a Python callable: the library's closure adapter around
-/// [`invoke_python`], reporting the state identity through the caller's state callable.
-type PyProvider = FnCallback<
-    Box<
-        dyn FnMut(
-            &CallbackQuery,
-            &mut CallbackContext<'_>,
-        ) -> Result<CallbackOutput, CallbackFailure>,
-    >,
->;
-
 /// The first non-`Exception` raised by a provider callable (an interrupt), held until the
 /// native call returns so it can be raised in place of the refusal it was reported as.
 type Interrupt = std::sync::Arc<std::sync::Mutex<Option<PyErr>>>;
@@ -204,51 +193,109 @@ fn invoke_python(
     })
 }
 
-#[allow(
-    clippy::type_complexity,
-    reason = "the callback type preserves its context and error contract"
-)]
-fn provider_of(
-    identity_json: &str,
-    invoke: Py<PyAny>,
+/// What one guarded capture of the caller's provider returns, as plain data and callables.
+struct CapturedParts {
+    identity: ProviderObjectIdentity,
+    invoke: Option<Py<PyAny>>,
     state: Option<Py<PyAny>>,
-    token: &CallbackToken,
-    interrupt: &Interrupt,
-) -> PyResult<PyProvider> {
-    let value = parse(identity_json, "provider identity")?;
-    let identity: IdentityJson =
-        serde_json::from_value(value).map_err(|error| bad("provider identity", error))?;
-    let token = token.clone();
-    let interrupt = Interrupt::clone(interrupt);
-    let call: Box<
-        dyn FnMut(
-            &CallbackQuery,
-            &mut CallbackContext<'_>,
-        ) -> Result<CallbackOutput, CallbackFailure>,
-    > = Box::new(move |query, ctx| invoke_python(&invoke, &token, &interrupt, query, ctx));
-    let provider = FnCallback::new(
-        ProviderObjectIdentity {
-            provider_id: identity.provider_id,
-            object_id: identity.object_id,
-            version_id: identity.version_id,
-            snapshot_id: identity.snapshot_id,
-            request_id: identity.request_id,
-        },
-        call,
-    );
-    Ok(match state {
-        None => provider,
-        Some(state) => provider.with_state_identity(move || {
-            Python::attach(|py| {
-                state
-                    .bind(py)
-                    .call0()
-                    .ok()
-                    .and_then(|value| value.extract::<Option<String>>().ok())
-                    .flatten()
+}
+
+/// A provider whose Python object is read exactly once, when the session first needs its identity.
+///
+/// The session asks for the identity only after the policy phase, the cancellation, the
+/// side-effect policy and the invocation bound have allowed a provider to run, so no attribute,
+/// property or descriptor of the caller's object executes before those guards. The capture
+/// returns plain data (the identity JSON) and the callables; nothing reads the live object again.
+/// A capture that fails is held as an interrupt and raised in place of the refusal it causes.
+struct CapturedProvider {
+    capture: Py<PyAny>,
+    token: CallbackToken,
+    interrupt: Interrupt,
+    parts: std::cell::OnceCell<CapturedParts>,
+}
+
+impl CapturedProvider {
+    fn new(capture: Py<PyAny>, token: &CallbackToken, interrupt: &Interrupt) -> Self {
+        Self {
+            capture,
+            token: token.clone(),
+            interrupt: Interrupt::clone(interrupt),
+            parts: std::cell::OnceCell::new(),
+        }
+    }
+
+    fn parts(&self) -> &CapturedParts {
+        self.parts.get_or_init(|| {
+            let captured = Python::attach(|py| -> PyResult<CapturedParts> {
+                let (identity_json, invoke, state): (String, Py<PyAny>, Option<Py<PyAny>>) =
+                    self.capture.bind(py).call0()?.extract()?;
+                let value = parse(&identity_json, "provider identity")?;
+                let identity: IdentityJson = serde_json::from_value(value)
+                    .map_err(|error| bad("provider identity", error))?;
+                Ok(CapturedParts {
+                    identity: ProviderObjectIdentity {
+                        provider_id: identity.provider_id,
+                        object_id: identity.object_id,
+                        version_id: identity.version_id,
+                        snapshot_id: identity.snapshot_id,
+                        request_id: identity.request_id,
+                    },
+                    invoke: Some(invoke),
+                    state,
+                })
+            });
+            captured.unwrap_or_else(|error| {
+                let mut first =
+                    self.interrupt.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+                if first.is_none() {
+                    *first = Some(error);
+                }
+                self.token.inner.cancel();
+                // An empty identity matches no declaration, so the session refuses.
+                CapturedParts {
+                    identity: ProviderObjectIdentity {
+                        provider_id: String::new(),
+                        object_id: String::new(),
+                        version_id: String::new(),
+                        snapshot_id: String::new(),
+                        request_id: String::new(),
+                    },
+                    invoke: None,
+                    state: None,
+                }
             })
-        }),
-    })
+        })
+    }
+}
+
+impl ProviderCallback for CapturedProvider {
+    fn identity(&self) -> &ProviderObjectIdentity {
+        &self.parts().identity
+    }
+
+    fn invoke(
+        &mut self,
+        query: &CallbackQuery,
+        ctx: &mut CallbackContext<'_>,
+    ) -> Result<CallbackOutput, CallbackFailure> {
+        let parts = self.parts();
+        let Some(invoke) = parts.invoke.as_ref() else {
+            return Err(CallbackFailure::new("the provider could not be captured"));
+        };
+        invoke_python(invoke, &self.token, &self.interrupt, query, ctx)
+    }
+
+    fn state_identity(&self) -> Option<String> {
+        let state = self.parts().state.as_ref()?;
+        Python::attach(|py| {
+            state
+                .bind(py)
+                .call0()
+                .ok()
+                .and_then(|value| value.extract::<Option<String>>().ok())
+                .flatten()
+        })
+    }
 }
 
 /// A session token, or the cancellation token an ``Execution`` already carries.
@@ -431,7 +478,7 @@ impl CallbackSessionHandle {
 
     /// Execute a request. `invoke` and `state` are the caller's Python
     /// callables; they run only here, reattaching to call into Python.
-    #[pyo3(signature = (identity_json, invoke, state, declaration_json, request_json, inputs_json, policy_json, token))]
+    #[pyo3(signature = (capture, declaration_json, request_json, inputs_json, policy_json, token))]
     #[allow(
         clippy::too_many_arguments,
         reason = "one coordinate per declared input of an execution"
@@ -439,9 +486,7 @@ impl CallbackSessionHandle {
     fn execute(
         &mut self,
         py: Python<'_>,
-        identity_json: &str,
-        invoke: Py<PyAny>,
-        state: Option<Py<PyAny>>,
+        capture: Py<PyAny>,
         declaration_json: &str,
         request_json: &str,
         inputs_json: &str,
@@ -455,7 +500,7 @@ impl CallbackSessionHandle {
             let policy = policy_of(policy_json)?;
             let inputs = inputs_of(&self.inner, inputs_json)?;
             let interrupt = Interrupt::default();
-            let mut provider = provider_of(identity_json, invoke, state, &token, &interrupt)?;
+            let mut provider = CapturedProvider::new(capture, &token, &interrupt);
             let ctx = context_of(&token);
             let outcome =
                 self.inner.execute(&mut provider, &declaration, &request, &inputs, &policy, &ctx);
@@ -471,7 +516,7 @@ impl CallbackSessionHandle {
     /// contract, then execute. A mismatched population, regime, support or operation is
     /// refused before the provider is invoked. The payload is the connection and the
     /// execution; a connection refusal lists every defect.
-    #[pyo3(signature = (identity_json, invoke, state, declaration_json, consumer_json, consumed_port, request_json, inputs_json, policy_json, token))]
+    #[pyo3(signature = (capture, declaration_json, consumer_json, consumed_port, request_json, inputs_json, policy_json, token))]
     #[allow(
         clippy::too_many_arguments,
         reason = "one coordinate per declared input of an execution and one for the consumer"
@@ -479,9 +524,7 @@ impl CallbackSessionHandle {
     fn execute_for_consumer(
         &mut self,
         py: Python<'_>,
-        identity_json: &str,
-        invoke: Py<PyAny>,
-        state: Option<Py<PyAny>>,
+        capture: Py<PyAny>,
         declaration_json: &str,
         consumer_json: &str,
         consumed_port: &str,
@@ -498,7 +541,7 @@ impl CallbackSessionHandle {
             let policy = policy_of(policy_json)?;
             let inputs = inputs_of(&self.inner, inputs_json)?;
             let interrupt = Interrupt::default();
-            let mut provider = provider_of(identity_json, invoke, state, &token, &interrupt)?;
+            let mut provider = CapturedProvider::new(capture, &token, &interrupt);
             let ctx = context_of(&token);
             let outcome = self.inner.execute_for_consumer(
                 &mut provider,
@@ -540,16 +583,14 @@ impl CallbackSessionHandle {
 
     /// Resume a stored result in this process. With no provider the stage is
     /// recorded unavailable.
-    #[pyo3(signature = (artifact, expected_identity, identity_json, invoke, state, inputs_json, policy_json, token))]
+    #[pyo3(signature = (artifact, expected_identity, capture, inputs_json, policy_json, token))]
     #[allow(clippy::too_many_arguments, reason = "one coordinate per declared input of a resume")]
     fn resume(
         &mut self,
         py: Python<'_>,
         artifact: &[u8],
         expected_identity: Option<&str>,
-        identity_json: Option<&str>,
-        invoke: Option<Py<PyAny>>,
-        state: Option<Py<PyAny>>,
+        capture: Option<Py<PyAny>>,
         inputs_json: &str,
         policy_json: &str,
         token: &Bound<'_, PyAny>,
@@ -560,13 +601,8 @@ impl CallbackSessionHandle {
             let inputs = inputs_of(&self.inner, inputs_json)?;
             let ctx = context_of(&token);
             let interrupt = Interrupt::default();
-            let mut provider = match (identity_json, invoke) {
-                (Some(identity), Some(invoke)) => {
-                    Some(provider_of(identity, invoke, state, &token, &interrupt)?)
-                }
-                (None, None) => None,
-                _ => return Err(bad("provider", "supply both the identity and the callable")),
-            };
+            let mut provider =
+                capture.map(|capture| CapturedProvider::new(capture, &token, &interrupt));
             let resumed = self.inner.resume(
                 artifact,
                 expected_identity,

@@ -7,16 +7,16 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
 use antecedent::analysis::provider_callbacks::{
-    check_callback_connection, check_claim_to_callback, consume_callback_result,
-    export_callback_result, forecast_law_from_sample, inspect_callback_result,
-    output_values_digest, predictive_law_source, refuse_identification_evidence, refuse_interval,
-    refuse_joint_law, refuse_native_trust, refuse_posterior_guarantee, register_callback_source,
-    supersede_callback_source, CallbackConnectionError, CallbackContext, CallbackDeclaration,
+    CALLBACK_OUTPUT_PORT, CallbackConnectionError, CallbackContext, CallbackDeclaration,
     CallbackDependency, CallbackExecutionPolicy, CallbackFailure, CallbackInput, CallbackKind,
     CallbackOperation, CallbackOutcome, CallbackOutput, CallbackPhase, CallbackPlan, CallbackQuery,
     CallbackRequest, CallbackResume, CallbackSession, CallbackTrust, DependencyDeclaration,
     DependencyKind, FnCallback, InputSupplier, ProviderCallback, RecomputeReason, ReplayContract,
-    ResultStanding, RetryContract, ValidatedOutput, CALLBACK_OUTPUT_PORT,
+    ResultStanding, RetryContract, ValidatedOutput, check_callback_connection,
+    check_claim_to_callback, consume_callback_result, export_callback_result,
+    forecast_law_from_sample, inspect_callback_result, output_values_digest, predictive_law_source,
+    refuse_identification_evidence, refuse_interval, refuse_joint_law, refuse_native_trust,
+    refuse_posterior_guarantee, register_callback_source, supersede_callback_source,
 };
 use antecedent_contract::evidence_ledger::{
     EvidenceLedger, ObservationId, Overlap, SourceDeclaration, SourceId, SourceKind, SourceStatus,
@@ -1330,14 +1330,16 @@ fn transport_consumer(population: &str) -> InterfaceContract {
     InterfaceContract {
         component: "transport_source".into(),
         produces: vec![],
-        consumes: vec![ConsumedPort::new(
-            "source_law",
-            quantity(population, "do(a=1)"),
-            "estimand:outcome_law",
-            SupportDomain::Real,
-            [ContractOperation::Draws],
-        )
-        .with_uncertainty(DistributionMeaning::InterventionalPredictive)],
+        consumes: vec![
+            ConsumedPort::new(
+                "source_law",
+                quantity(population, "do(a=1)"),
+                "estimand:outcome_law",
+                SupportDomain::Real,
+                [ContractOperation::Draws],
+            )
+            .with_uncertainty(DistributionMeaning::InterventionalPredictive),
+        ],
     }
 }
 
@@ -1381,13 +1383,15 @@ fn a_provider_output_feeds_transport_only_for_the_declared_population_and_regime
     let CallbackConnectionError::Connection(refusals) = error else {
         panic!("the connection is refused before execution");
     };
-    assert!(refusals
-        .iter()
-        .any(|r| r.detail
-            == antecedent_core::reason_details::interface_contract::POPULATION_MISMATCH));
-    assert!(refusals
-        .iter()
-        .all(|r| r.code == antecedent_core::reason_code!("interface_contract_quantity_mismatch")));
+    assert!(
+        refusals.iter().any(|r| r.detail
+            == antecedent_core::reason_details::interface_contract::POPULATION_MISMATCH)
+    );
+    assert!(
+        refusals.iter().all(
+            |r| r.code == antecedent_core::reason_code!("interface_contract_quantity_mismatch")
+        )
+    );
     assert_eq!(calls.get(), before);
     // The same check without executing.
     assert!(
@@ -1412,15 +1416,17 @@ fn a_transported_claim_reaches_a_callback_only_as_the_population_it_declares() {
     consumer.validate().expect("well formed");
     let claim = |population: &str| InterfaceContract {
         component: "transport".into(),
-        produces: vec![ProducedPort::new(
-            "transported_effect",
-            quantity(population, "do(a=1)"),
-            "estimand:transported_effect",
-            SupportDomain::Real,
-            [ContractOperation::Mean],
-        )
-        .with_calibration(antecedent_contract::interface_contract::CalibrationStatus::PointOnly)
-        .with_evidence([SourceId::from_digest(SemanticDigest::from_bytes([7; 32]))])],
+        produces: vec![
+            ProducedPort::new(
+                "transported_effect",
+                quantity(population, "do(a=1)"),
+                "estimand:transported_effect",
+                SupportDomain::Real,
+                [ContractOperation::Mean],
+            )
+            .with_calibration(antecedent_contract::interface_contract::CalibrationStatus::PointOnly)
+            .with_evidence([SourceId::from_digest(SemanticDigest::from_bytes([7; 32]))]),
+        ],
         consumes: vec![],
     };
     // Executed route: the claim is for the target population the consumer names.
@@ -1440,10 +1446,10 @@ fn a_transported_claim_reaches_a_callback_only_as_the_population_it_declares() {
         "transported_effect",
     )
     .expect_err("population differs");
-    assert!(refusals
-        .iter()
-        .any(|r| r.detail
-            == antecedent_core::reason_details::interface_contract::POPULATION_MISMATCH));
+    assert!(
+        refusals.iter().any(|r| r.detail
+            == antecedent_core::reason_details::interface_contract::POPULATION_MISMATCH)
+    );
 }
 
 // -- registration of evidence -----------------------------------------------------------------------
@@ -1638,13 +1644,15 @@ fn a_connected_result_exports_and_is_consumed_against_its_retained_identity() {
     // The portable declaration is the interface contract the connection was
     // checked against: a consumer connects the consumed record, not a promise.
     let contract = artifact.record().declaration.interface_contract();
-    assert!(antecedent_contract::interface_contract::check_connection(
-        &contract,
-        CALLBACK_OUTPUT_PORT,
-        &transport_consumer("trial"),
-        "source_law"
-    )
-    .is_ok());
+    assert!(
+        antecedent_contract::interface_contract::check_connection(
+            &contract,
+            CALLBACK_OUTPUT_PORT,
+            &transport_consumer("trial"),
+            "source_law"
+        )
+        .is_ok()
+    );
     let refusals = antecedent_contract::interface_contract::check_connection(
         &contract,
         CALLBACK_OUTPUT_PORT,
@@ -1653,10 +1661,10 @@ fn a_connected_result_exports_and_is_consumed_against_its_retained_identity() {
     )
     .map(|_| ())
     .unwrap_err();
-    assert!(refusals
-        .iter()
-        .any(|r| r.detail
-            == antecedent_core::reason_details::interface_contract::POPULATION_MISMATCH));
+    assert!(
+        refusals.iter().any(|r| r.detail
+            == antecedent_core::reason_details::interface_contract::POPULATION_MISMATCH)
+    );
     assert_eq!(artifact.record(), &session.history()[0]);
 }
 
@@ -1681,4 +1689,81 @@ fn an_exported_callback_result_carries_no_calibration_record_and_no_interval() {
         assert!(!port.operations.iter().any(|op| op == "posterior"));
         consume_callback_result(&bytes, None).expect("consumes");
     }
+}
+
+// -- the provider's own identity is code ------------------------------------------------------------
+
+/// Counts how often the session reads the provider's identity, which is caller-supplied code.
+struct IdentityReads {
+    identity: ProviderObjectIdentity,
+    reads: Cell<u64>,
+    invokes: u64,
+}
+
+impl IdentityReads {
+    fn new() -> Self {
+        Self { identity: identity("1.0"), reads: Cell::new(0), invokes: 0 }
+    }
+}
+
+impl ProviderCallback for IdentityReads {
+    fn identity(&self) -> &ProviderObjectIdentity {
+        self.reads.set(self.reads.get() + 1);
+        &self.identity
+    }
+
+    fn invoke(
+        &mut self,
+        _query: &CallbackQuery,
+        _ctx: &mut CallbackContext<'_>,
+    ) -> Result<CallbackOutput, CallbackFailure> {
+        self.invokes += 1;
+        Ok(CallbackOutput::Mean { value: MU })
+    }
+}
+
+#[test]
+fn a_refused_call_never_runs_the_providers_identity() {
+    let request = CallbackRequest::new(CallbackQuery::Mean, 0);
+    let execute = |provider: &mut IdentityReads,
+                   declaration: &CallbackDeclaration,
+                   policy: &CallbackExecutionPolicy,
+                   ctx: &ExecutionContext| {
+        CallbackSession::new().execute(provider, declaration, &request, &no_inputs(), policy, ctx)
+    };
+
+    // Verification with nothing stored would have to invoke: refused before the identity.
+    let mut provider = IdentityReads::new();
+    let verification = CallbackExecutionPolicy {
+        phase: CallbackPhase::Verification,
+        ..CallbackExecutionPolicy::default()
+    };
+    execute(&mut provider, &pure(), &verification, &ctx()).expect_err("verification");
+    assert_eq!(provider.reads.get(), 0);
+
+    // A cancelled run.
+    let cancelled = ctx();
+    cancelled.cancellation.cancel();
+    execute(&mut provider, &pure(), &CallbackExecutionPolicy::default(), &cancelled)
+        .expect_err("cancelled");
+    assert_eq!(provider.reads.get(), 0);
+
+    // An invocation bound of zero.
+    let none = CallbackExecutionPolicy { max_invocations: 0, ..CallbackExecutionPolicy::default() };
+    execute(&mut provider, &pure(), &none, &ctx()).expect_err("no invocations");
+    assert_eq!(provider.reads.get(), 0);
+
+    // Side effects the policy does not allow.
+    let effects = mean_only(ReplayContract::SideEffecting {
+        retry: RetryContract::IdempotentKey { max_attempts: 2 },
+    });
+    execute(&mut provider, &effects, &CallbackExecutionPolicy::default(), &ctx())
+        .expect_err("side effects");
+    assert_eq!(provider.reads.get(), 0);
+    assert_eq!(provider.invokes, 0);
+
+    // An allowed call reads the identity once and invokes once.
+    execute(&mut provider, &pure(), &CallbackExecutionPolicy::default(), &ctx()).expect("allowed");
+    assert_eq!(provider.reads.get(), 1);
+    assert_eq!(provider.invokes, 1);
 }
