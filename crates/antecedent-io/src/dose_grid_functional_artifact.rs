@@ -1206,7 +1206,7 @@ impl DoseGridArtifactWire {
         limits: DoseGridConsumeLimits,
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<Self, DoseGridArtifactError> {
-        antecedent_io_core::bind_retained_artifact(bytes, retained)
+        antecedent_io_core::compiled_study::bind_family_container(bytes, retained)
             .map_err(|error| DoseGridArtifactError::Undecodable(error.to_string()))?;
         Self::consume_typed(bytes, limits)
     }
@@ -1258,7 +1258,7 @@ impl DoseGridArtifactWire {
         ctx: &antecedent_core::ExecutionContext,
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<Self, DoseGridArtifactError> {
-        antecedent_io_core::bind_retained_artifact(bytes, retained)
+        antecedent_io_core::compiled_study::bind_family_container(bytes, retained)
             .map_err(|error| DoseGridArtifactError::Undecodable(error.to_string()))?;
         Self::consume_typed_with_context(bytes, limits, ctx)
     }

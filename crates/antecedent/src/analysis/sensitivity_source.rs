@@ -199,16 +199,18 @@ impl SourceBackedSensitivity {
             source: self.source.to_vec(),
             surface: self.surface.to_bytes("source-backed-sensitivity")?,
         })?);
-        if bytes.len() > limits.max_bytes {
+        // The bound is the exported container's length: the one a consumer checks first.
+        let container = antecedent_io_core::compiled_study::export_family_artifact(
+            FAMILY_KIND,
+            &[&self.original.premises_digest, &self.original.data_digest],
+            bytes,
+        )?;
+        if container.len() > limits.max_bytes {
             return Err(sensitivity_invalid(
                 antecedent_core::reason_details::sensitivity_source::LIMITS_EXCEEDED,
             ));
         }
-        antecedent_io_core::compiled_study::export_family_artifact(
-            FAMILY_KIND,
-            &[&self.original.premises_digest, &self.original.data_digest],
-            bytes,
-        )
+        Ok(container)
     }
     /// Independently replay the original source and verify the entire scientific surface.
     /// # Errors

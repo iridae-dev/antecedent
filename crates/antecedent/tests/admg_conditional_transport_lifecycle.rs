@@ -416,13 +416,25 @@ fn a_mutated_artifact_fails_consumption() {
         )
     );
     // (i) An unknown field is refused by the wire (deny_unknown_fields).
-    let mut value: serde_json::Value = antecedent_io::from_cbor(&bytes).unwrap();
+    let inner =
+        antecedent_io::compiled_study::open_family_artifact(&bytes, "admg_conditional_transport")
+            .unwrap()
+            .bytes;
+    let rewrap = |value: &serde_json::Value| {
+        antecedent_io::compiled_study::export_family_artifact(
+            "admg_conditional_transport",
+            &[&original.premises_digest, &original.data_digest, &original.evidence_digest],
+            antecedent_io::to_cbor(value).unwrap(),
+        )
+        .unwrap()
+    };
+    let mut value: serde_json::Value = antecedent_io::from_cbor(&inner).unwrap();
     value["unexpected"] = serde_json::json!(1);
-    let tampered = antecedent_io::to_cbor(&value).unwrap();
+    let tampered = rewrap(&value);
     assert!(AdmgConditionalArtifactWire::decode(&tampered).is_err());
-    let mut value: serde_json::Value = antecedent_io::from_cbor(&bytes).unwrap();
+    let mut value: serde_json::Value = antecedent_io::from_cbor(&inner).unwrap();
     value["proof"]["extra"] = serde_json::json!(true);
-    assert!(AdmgConditionalArtifactWire::decode(&antecedent_io::to_cbor(&value).unwrap()).is_err());
+    assert!(AdmgConditionalArtifactWire::decode(&rewrap(&value)).is_err());
     // (j) Another version is refused before the payload is interpreted.
     let mut wire = original.clone();
     wire.version = 1;

@@ -143,7 +143,9 @@ impl BoundBayesianPriorWire {
 }
 
 /// Kind of the study-container node that holds the encoding.
-const FAMILY_KIND: &str = "bayesian_prior_recalc";
+// doc(hidden): the facade checks a bound prior by this kind.
+#[doc(hidden)]
+pub const FAMILY_KIND: &str = "bayesian_prior_recalc";
 
 #[cfg(test)]
 mod retained_tests {

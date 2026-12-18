@@ -1096,7 +1096,12 @@ fn the_row_bound_is_enforced_at_export_and_at_consumption() {
     assert_eq!(over.export().unwrap_err(), CrossWorldArtifactError::LimitsExceeded("rows"));
     over.data_digest = cross_world_data_digest(&over.variable_names, &over.columns).unwrap();
     over.premises_digest = cross_world_identity(&over).unwrap();
-    let smuggled = antecedent_io::to_cbor(&over).unwrap();
+    let smuggled = antecedent_io_core::compiled_study::export_family_artifact(
+        "cross_world",
+        &[&over.premises_digest, &over.data_digest],
+        antecedent_io::to_cbor(&over).unwrap(),
+    )
+    .unwrap();
     assert_eq!(
         consume_cross_world_artifact(&smuggled, &ctx).unwrap_err(),
         CrossWorldArtifactError::LimitsExceeded("rows")

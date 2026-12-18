@@ -1083,7 +1083,8 @@ fn decode_container(
     Ok((meta, numbers, keys))
 }
 
-/// Encode a metadata, numbers and keys section as a checksummed container.
+/// Encode a metadata, numbers and keys section as a checksummed container held in a study
+/// container.
 ///
 /// Hidden: the producer path is [`PredictiveAssessmentArtifact::to_bytes`]; tests use
 /// this to build deliberately inconsistent or resealed artifacts.
@@ -1098,7 +1099,33 @@ pub fn encode_parts_for_test(
     keys: &[u8],
     artifact_id: &str,
 ) -> Result<Vec<u8>, Error> {
-    encode_container(meta, numbers, keys, artifact_id)
+    encode_parts_for_test_with_identity(meta, numbers, keys, artifact_id, artifact_id)
+}
+
+/// [`encode_parts_for_test`], binding the study container to `identity` (the digest the
+/// producer binds: the assessment's own sealed identity), so a rebuilt artifact re-encodes to
+/// the bytes it was rebuilt from.
+///
+/// Hidden: see [`encode_parts_for_test`].
+///
+/// # Errors
+/// An empty id, an encoding failure or an oversized payload.
+#[cfg(feature = "test-util")]
+#[doc(hidden)]
+pub fn encode_parts_for_test_with_identity(
+    meta: &PredictiveAssessmentMeta,
+    numbers: &[u8],
+    keys: &[u8],
+    artifact_id: &str,
+    identity: &str,
+) -> Result<Vec<u8>, Error> {
+    let bytes = encode_container(meta, numbers, keys, artifact_id)?;
+    antecedent_io_core::compiled_study::export_family_artifact(
+        ASSESSMENT_FAMILY_KIND,
+        &[identity],
+        &bytes,
+    )
+    .map_err(|error| Error::Malformed(error.to_string()))
 }
 
 /// Decode the three sections of a container, refusing another version before the
@@ -1113,7 +1140,10 @@ pub fn encode_parts_for_test(
 pub fn decode_parts_for_test(
     bytes: &[u8],
 ) -> Result<(PredictiveAssessmentMeta, Vec<u8>, Vec<u8>), Error> {
-    decode_container(bytes, usize::MAX)
+    let family =
+        antecedent_io_core::compiled_study::open_family_artifact(bytes, ASSESSMENT_FAMILY_KIND)
+            .map_err(|error| Error::Malformed(error.to_string()))?;
+    decode_container(&family.bytes, usize::MAX)
 }
 
 /// Bounds a consumer imposes on a replay. Nothing the artifact stores raises them.

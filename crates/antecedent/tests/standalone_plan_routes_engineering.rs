@@ -120,7 +120,17 @@ fn graph(reconciled: bool) -> LawPlan {
 fn a_standalone_nowcast_is_the_plan_of_one_nowcast_node() {
     let declared = declaration(None);
     let prepared = Study::prepare_nowcast(&declared, &ctx()).unwrap();
-    let single = graph(false).compile(&ctx()).unwrap();
+    // The standalone route names its one node `nowcast`; a graph of that node under that name is
+    // the same plan.
+    let single = LawPlan {
+        nodes: vec![LawPlanNode {
+            id: "nowcast".into(),
+            operation: LawPlanOperation::Nowcast { declaration: Box::new(declaration(None)) },
+        }],
+        output: "nowcast".to_owned(),
+    }
+    .compile(&ctx())
+    .unwrap();
     // One program: the standalone route compiles the plan a graph of that node compiles.
     assert_eq!(prepared.identity(), single.identity());
     assert_ne!(prepared.identity(), prepared.plan_identity());

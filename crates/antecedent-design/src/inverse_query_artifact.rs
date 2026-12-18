@@ -130,15 +130,16 @@ const KIND_MISMATCH: &str =
     antecedent_core::reason_details::functional_inverse_query::ARTIFACT_KIND_MISMATCH;
 
 /// The kind of bytes that are a recognised artifact: the kind of the family node of a study
-/// container (the propagation and mechanism-composition families are named by their `_v1`
-/// kinds). `None` for anything else, including a bare manifest that is no study container and
-/// bare family bytes, which are never recognised.
+/// container (the propagation, mechanism-composition and mechanism-revision families are named
+/// by their `_v1` kinds). `None` for anything else, including a bare manifest that is no study
+/// container and bare family bytes, which are never recognised.
 #[must_use]
 pub fn recognised_artifact_kind(bytes: &[u8]) -> Option<String> {
     let kind = antecedent_io_core::compiled_study::family_artifact_kind(bytes)?;
     Some(match kind.as_str() {
         "joint_law_propagation" => "joint_law_propagation_v1".to_owned(),
         "mechanism_composition" => "mechanism_composition_v1".to_owned(),
+        "mechanism_revision" => "mechanism_revision_v1".to_owned(),
         _ => kind,
     })
 }
@@ -166,6 +167,10 @@ pub fn artifact_kind_remedy(kind: &str) -> &'static str {
         "mechanism_composition_v1" => {
             "a mechanism-composition artifact is consumed by the mechanism-composition consumer \
              (consume_mechanism_composition_artifact)"
+        }
+        "mechanism_revision_v1" => {
+            "a mechanism-revision artifact is consumed by the mechanism-revision consumer \
+             (consume_mechanism_revision_artifact)"
         }
         _ => "offer the artifact to the consumer of its own kind; this consumer reads only its own",
     }

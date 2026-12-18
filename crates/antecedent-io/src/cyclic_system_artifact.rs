@@ -964,6 +964,12 @@ mod tests {
             &[crate::OutSection { id: SECTION, content_type: crate::CONTENT_BYTES, bytes: &data }],
         )
         .unwrap();
+        let resealed = antecedent_io_core::compiled_study::export_family_artifact(
+            FAMILY_KIND,
+            &[&report.identity],
+            &resealed,
+        )
+        .unwrap();
         assert!(matches!(
             consume_cyclic_artifact(&resealed, &report.identity, &ctx),
             Err(CyclicArtifactError::Mismatch)

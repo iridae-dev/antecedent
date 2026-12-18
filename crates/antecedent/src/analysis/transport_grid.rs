@@ -1289,8 +1289,9 @@ fn read_grid_wire(
     {
         return Err(err("transport grid budget/cancellation"));
     }
+    let family = super::family_container::unseal_io(bytes, "transport_grid")?;
     let artifact =
-        antecedent_io::transport_certificate::read_bounded_transport_artifact(bytes, ctx)?;
+        antecedent_io::transport_certificate::read_bounded_transport_artifact(&family, ctx)?;
     if artifact.manifest.artifact_kind
         != antecedent_io::wire::ArtifactKind::Other("transport_grid".into())
         || artifact.sections.len() != 1
@@ -1431,7 +1432,16 @@ fn verify_grid_points(
                 points.push(TransportGridPoint::Unavailable(actual));
             }
             GridPointWire::Exact(bytes) | GridPointWire::Statistical(bytes) => {
-                let binding: PointBinding = antecedent_io::from_cbor(bytes)?;
+                // A point is the saved-study container its study exports; its binding is read
+                // from the family encoding inside, and the container itself is what the point's
+                // study consumes below.
+                let kind = if matches!(point, GridPointWire::Exact(_)) {
+                    super::exact::EXACT_TRANSPORT_FORMAT
+                } else {
+                    super::statistical::FAMILY_KIND
+                };
+                let inner = super::family_container::unseal_io(bytes, kind)?;
+                let binding: PointBinding = antecedent_io::from_cbor(&inner)?;
                 if antecedent_io::to_cbor(&binding.proof)? != antecedent_io::to_cbor(&wire.proof)?
                     || binding.catalog != wire.catalog
                     || law_set(&binding.laws)? != law_set(&wire.laws)?

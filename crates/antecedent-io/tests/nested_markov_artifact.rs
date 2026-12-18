@@ -119,9 +119,15 @@ fn nested_fisher_candidate_replays_covariance_and_refuses_semantic_mutations() {
     let half = (hi - lo) / 2.0;
     let z = half / consumer.effect_covariance[2][2].sqrt();
     assert!((z - 1.959_963_984_540_054).abs() < 1e-6, "{z}");
-    // The point reader refuses the candidate envelope by its schema (it carries `method`).
+    // The point reader refuses the candidate envelope: its study container holds a candidate
+    // node, which the point family does not read.
     assert!(
-        matches!(NestedMarkovArtifactWire::decode(&bytes), Err(IoError::Cbor(_))),
+        matches!(
+            NestedMarkovArtifactWire::decode(&bytes),
+            Err(IoError::Refused { message, .. })
+                if message.contains("nested_markov_candidate")
+                    && message.contains("compiled_study.retired_format")
+        ),
         "point reader cannot mint an interval support"
     );
     for mutation in

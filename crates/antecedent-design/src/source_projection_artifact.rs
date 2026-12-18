@@ -515,7 +515,7 @@ fn original_refusal(error: impl std::fmt::Display) -> IoError {
 }
 
 /// Kind of the study-container node that holds the encoding.
-const FAMILY_KIND: &str = "source_projection";
+pub(crate) const FAMILY_KIND: &str = "source_projection";
 
 #[cfg(test)]
 mod retained_tests {

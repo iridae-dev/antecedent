@@ -6,7 +6,9 @@
 //! result, consumes it as a fresh consumer (the rule decides again from the stored
 //! declaration and the result is replayed rather than trusted) and requires the identity a
 //! producer derives today, so artifacts stored in the earlier layout keep replaying. The
-//! writer below produces the current layout.
+//! writer below produces the current layout. The fixture holds the earlier layout's bare
+//! encoding, which is not a saved-study container: read as a save it is refused as the retired
+//! format, and its encoding replays once held in the container an export writes.
 //!
 //! Oracle: the contrast of effects with means 5 and 2, variances 4 and 9 and covariance 3
 //! has mean 3 and variance 4 + 9 - 2 * 3 = 7.
@@ -69,11 +71,38 @@ fn contrast() -> JointLawPropagationArtifactWire {
     .expect("seal")
 }
 
+/// The saved-study container around an edited wire, as `export` writes it.
+fn family_bytes(wire: &JointLawPropagationArtifactWire) -> Vec<u8> {
+    antecedent_io_core::compiled_study::export_family_artifact(
+        "joint_law_propagation",
+        &[&wire.identity],
+        antecedent_io_core::to_cbor(wire).expect("encode"),
+    )
+    .expect("container")
+}
+
 #[test]
 fn the_joint_law_propagation_golden_is_replayed_and_gated() {
     let bytes =
         read_fixture_bytes(&fixture_dir(), GOLDEN, "the earlier-layout fixture is checked in");
     let fresh = contrast();
+    // The bare earlier-layout bytes are an old save: refused as the retired format.
+    let Err(JointLawPropagationArtifactError::Decode(refusal)) =
+        JointLawPropagationArtifactWire::decode(&bytes)
+    else {
+        panic!("bare earlier-layout bytes are not a saved-study container");
+    };
+    assert!(
+        refusal.contains(antecedent_core::reason_details::compiled_study::RETIRED_FORMAT),
+        "{refusal}"
+    );
+    // The earlier layout's encoding, held in the container, keeps replaying.
+    let bytes = antecedent_io_core::compiled_study::export_family_artifact(
+        "joint_law_propagation",
+        &[&fresh.identity],
+        &bytes,
+    )
+    .expect("container");
     let decoded = JointLawPropagationArtifactWire::decode(&bytes).expect("decodes");
     assert_eq!(decoded.version, JOINT_LAW_PROPAGATION_LEGACY_ARTIFACT_VERSION);
     assert_eq!(
@@ -99,7 +128,7 @@ fn the_joint_law_propagation_golden_is_replayed_and_gated() {
 
     let mut newer = decoded.clone();
     newer.version = JOINT_LAW_PROPAGATION_ARTIFACT_VERSION + 1;
-    let newer_bytes = antecedent_io_core::to_cbor(&newer).expect("encode");
+    let newer_bytes = family_bytes(&newer);
     assert_eq!(
         JointLawPropagationArtifactWire::decode(&newer_bytes),
         Err(JointLawPropagationArtifactError::UnsupportedVersion {
@@ -108,7 +137,7 @@ fn the_joint_law_propagation_golden_is_replayed_and_gated() {
     );
     let mut feature = decoded;
     feature.required_features = vec!["future_feature".into()];
-    let feature_bytes = antecedent_io_core::to_cbor(&feature).expect("encode");
+    let feature_bytes = family_bytes(&feature);
     assert_eq!(
         JointLawPropagationArtifactWire::decode(&feature_bytes),
         Err(JointLawPropagationArtifactError::UnsupportedSemantics("required features"))

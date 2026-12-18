@@ -344,7 +344,8 @@ fn grid_artifact_with_the_undifferentiated_support_summary_still_loads() {
     let ctx = ExecutionContext::for_tests(0);
     let result = fixture().estimate(&ctx).unwrap();
     let artifact = antecedent_io::transport_certificate::read_bounded_transport_artifact(
-        &result.export().unwrap(),
+        &crate::analysis::family_container::unseal_io(&result.export().unwrap(), "transport_grid")
+            .unwrap(),
         &ctx,
     )
     .unwrap();
@@ -409,7 +410,8 @@ fn native_partial_grid_checks_semantics_beyond_container_checksums() {
         GridPointWire::Unavailable(_) => true,
     }));
     let artifact = antecedent_io::transport_certificate::read_bounded_transport_artifact(
-        &result.export().unwrap(),
+        &crate::analysis::family_container::unseal_io(&result.export().unwrap(), "transport_grid")
+            .unwrap(),
         &ctx,
     )
     .unwrap();

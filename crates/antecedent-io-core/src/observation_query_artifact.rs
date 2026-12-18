@@ -2026,7 +2026,9 @@ mod decode_expecting_tests {
 
     #[test]
     fn other_bytes_are_refused_before_the_observation_artifact_is_read() {
-        let bytes = b"not an observation artifact";
+        // A container of a kind no family reads: its retained identity is the container's.
+        let (fixture, same) = crate::compiled_study::retained_fixture();
+        let bytes = fixture.as_slice();
         let ctx = ExecutionContext::for_tests(1);
         let other = crate::retained_artifact::RetainedArtifactIdentity::of_bytes(b"other");
         let refused =
@@ -2034,7 +2036,6 @@ mod decode_expecting_tests {
         let text = refused.to_string();
         assert!(text.contains(crate::retained_artifact::RETAINED_ARTIFACT_REFUSAL), "{text}");
 
-        let same = crate::retained_artifact::RetainedArtifactIdentity::of_bytes(bytes);
         let decoded =
             ObservationQueryArtifactWire::decode_expecting_in(bytes, &same, &ctx).unwrap_err();
         let text = decoded.to_string();

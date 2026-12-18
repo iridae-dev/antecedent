@@ -359,11 +359,12 @@ fn xsurface_python_identity_file_agrees_with_the_constants_but_is_never_trusted(
     assert_eq!(json["values"]["mean_result.treat.expected_utility"], 9.0);
 }
 
-/// Another retained identity or a changed byte refuses the Python-built bundle.
+/// Another retained identity or a changed byte refuses a bundle, on bytes built in process.
 #[test]
 fn xsurface_python_built_bundle_refuses_another_identity_and_changed_bytes() {
-    let bytes = read_fixture("py_composition_bundle.bin");
-    let identity = rust_bundle().identity().to_owned();
+    let bundle = rust_bundle();
+    let bytes = bundle.to_bytes("composition-bundle", &BundleLimits::default()).unwrap();
+    let identity = bundle.identity().to_owned();
 
     let wrong = standard_consumer().consume(
         &bytes,

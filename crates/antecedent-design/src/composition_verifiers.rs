@@ -1039,7 +1039,9 @@ pub fn detect_node_kind(bytes: &[u8]) -> Option<NodeKind> {
     if PagIdentificationArtifact::recognizes(bytes) {
         return Some(NodeKind::PagIdentification);
     }
-    if bytes.starts_with(b"ANTE-SOURCE-PROJECTION-1\0") {
+    if antecedent_io_core::compiled_study::family_artifact_kind(bytes).as_deref()
+        == Some(crate::source_projection_artifact::FAMILY_KIND)
+    {
         return SourceProjectionArtifact::inspect(bytes).ok().map(|artifact| artifact.node_kind());
     }
     // A relationship is a short text record, not a sectioned container.
@@ -1074,6 +1076,8 @@ pub fn detect_node_kind(bytes: &[u8]) -> Option<NodeKind> {
         crate::intervention_schedule_decision::artifact::DECISION_KIND => {
             Some(NodeKind::IntegratedScheduleDecision)
         }
+        // A per-family export is a saved-study container around the family record.
+        antecedent_io_core::compiled_study::KIND => detect_record(bytes),
         KIND_SCIENTIFIC_BRIDGE => Some(NodeKind::ScientificBridge),
         antecedent_io_core::patient_surrogate::PATIENT_SURROGATE_ARTIFACT_KIND => {
             Some(NodeKind::PatientSurrogateIdentification)

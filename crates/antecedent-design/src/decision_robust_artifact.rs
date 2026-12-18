@@ -1724,12 +1724,21 @@ mod retained_tests {
             &atoms,
             &other_artifact(),
         ));
+        // The scenario carrier is an exported container: its retained identity is the
+        // container's, so it is bound against a container.
+        let (container, container_retained) =
+            antecedent_io_core::compiled_study::retained_fixture();
         same_outcome(
-            &JointScenarioCarrier::consume(&bytes, "source", &ctx),
-            &JointScenarioCarrier::consume_expecting(&bytes, "source", &ctx, &retained),
+            &JointScenarioCarrier::consume(&container, "source", &ctx),
+            &JointScenarioCarrier::consume_expecting(
+                &container,
+                "source",
+                &ctx,
+                &container_retained,
+            ),
         );
         refused_as_not_retained(&JointScenarioCarrier::consume_expecting(
-            &bytes,
+            &container,
             "source",
             &ctx,
             &other_artifact(),

@@ -1,11 +1,10 @@
 //! The mixed decision artifact, consumed without the facade crate.
 //!
-//! `rust_flagship_decision.bin` is the joint combination of a cluster margin, a
-//! temporal effect, and a cost contrast under a declared cross-covariance. It
-//! is written by the ignored `regenerate_rust_fixtures` test of
-//! `crates/antecedent/tests/flagship_decision_fixture.rs`; a missing file fails
-//! loudly. Nothing here builds the decision: the artifact replays from its own
-//! stored numbers, and the hand values below are recomputed from them.
+//! The decision is the joint combination of a cluster margin, a temporal
+//! effect, and a cost contrast under a declared cross-covariance. It is sealed
+//! in the test from the same declaration the flagship workflow makes (a
+//! weighted sum over three moment-only estimates under a named covariance), so
+//! nothing here reads a committed file.
 //!
 //! Hand-derived truth for coefficients `(1, 1, -1)` and covariance `S`:
 //! mean `= m0 + m1 - m2` and variance `= sum c_i c_j S_ij
@@ -14,27 +13,58 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use antecedent_contract::{
+    InputAlignment, InputRole, PropagationDependence, PropagationInput, PropagationOperation,
+    PropagationRequest, RequestedReading,
+};
 use antecedent_core::ExecutionContext;
 use antecedent_io::joint_law_propagation_artifact::{
-    JointLawPropagationArtifactWire, PropagationRequestWire,
+    JointLawPropagationArtifactWire, PropagationRequestWire, float_bits,
 };
-use antecedent_test_support::{conformance_dir, read_fixture_bytes};
 
-const HINT: &str = "run `ANTECEDENT_WRITE_FIXTURES=1 cargo test -p antecedent --test \
-    flagship_decision_fixture -- --ignored regenerate_rust_fixtures` from the repo root";
+/// Means of the margin, temporal effect and cost; coefficients are `(1, 1, -1)`.
+const MEANS: [f64; 3] = [2.0, 1.0, 0.5];
+/// Row-major covariance: variances `(4, 2.25, 1)` and correlations `0.3`, `-0.2`, `0.1`
+/// of the standard deviations `(2, 1.5, 1)`, i.e. cross terms `0.9`, `-0.4`, `0.15`.
+const COVARIANCE: [f64; 9] = [4.0, 0.9, -0.4, 0.9, 2.25, 0.15, -0.4, 0.15, 1.0];
+
+fn moment(id: &str, evidence_id: &str) -> PropagationInput {
+    PropagationInput {
+        id: id.to_owned(),
+        evidence_id: evidence_id.to_owned(),
+        role: InputRole::Estimate,
+        alignment: InputAlignment::MomentsOnly,
+    }
+}
+
+fn sealed() -> JointLawPropagationArtifactWire {
+    JointLawPropagationArtifactWire::seal(
+        &PropagationRequest {
+            operation: PropagationOperation::WeightedSum,
+            inputs: vec![
+                moment("margin", "cluster-trial"),
+                moment("temporal_drift", "temporal-panel"),
+                moment("bayesian_cost", "bayesian-cost"),
+            ],
+            dependence: PropagationDependence::Covariance { id: "flagship-cross".into() },
+            reading: RequestedReading::Point,
+        },
+        PropagationRequestWire::LinearCombination {
+            coefficients: float_bits(&[1.0, 1.0, -1.0]),
+            means: float_bits(&MEANS),
+            covariance: float_bits(&COVARIANCE),
+        },
+        &context(),
+    )
+    .expect("seal")
+}
 
 fn fixture() -> Vec<u8> {
-    read_fixture_bytes(&conformance_dir("cross_surface"), "rust_flagship_decision.bin", HINT)
+    sealed().export().expect("export")
 }
 
 fn retained_identity() -> String {
-    let bytes = read_fixture_bytes(
-        &conformance_dir("cross_surface"),
-        "rust_flagship_decision.identity.json",
-        HINT,
-    );
-    let value: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
-    value["identity"].as_str().unwrap().to_owned()
+    sealed().identity
 }
 
 fn context() -> ExecutionContext {
@@ -49,7 +79,7 @@ fn near(a: f64, b: f64) -> bool {
     (a - b).abs() <= 1e-12 * b.abs().max(1.0)
 }
 
-/// Positive: the committed bytes replay under the retained identity and report
+/// Positive: the in-process sealed bytes replay under the retained identity and report
 /// the hand-derived mean and variance of the stored declaration.
 #[test]
 fn committed_decision_replays_to_the_hand_derived_moments() {
@@ -75,6 +105,9 @@ fn committed_decision_replays_to_the_hand_derived_moments() {
     assert!(near(consumed.value("variance").unwrap(), expected_variance));
     assert!((consumed.value("variance").unwrap() - diagonal).abs() > 1e-9 * diagonal);
     assert!(near(consumed.value("mean").unwrap(), m[0] + m[1] - m[2]));
+    // Hand values: mean 2 + 1 - 0.5 = 2.5; variance 7.25 + 2 (0.9 + 0.4 - 0.15) = 9.55.
+    assert!(near(consumed.value("mean").unwrap(), 2.5));
+    assert!(near(consumed.value("variance").unwrap(), 9.55));
     assert!(!consumed.is_envelope());
 }
 

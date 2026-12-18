@@ -377,6 +377,13 @@ fn write_cyclic_family_fixtures() {
         .unwrap()
         .identity()
         .to_owned();
+    // The golden is the earlier layout's encoding; a current save holds it in a container.
+    let bytes = antecedent_io::compiled_study::export_family_artifact(
+        "cyclic_family",
+        &[&identity],
+        &bytes,
+    )
+    .expect("wrap the earlier layout");
     let report = consume_cyclic_family(&bytes, &identity, &ctx).expect("the golden replays");
     let dir = fixture_root().join(PREVIOUS_RECORD_FORMAT);
     std::fs::create_dir_all(&dir).expect("create the fixture directory");

@@ -414,7 +414,8 @@ fn facade_refusals_name_their_stage_and_a_retained_identity_is_required() {
             &container_fault,
             BundleError::Container(inner) if matches!(
                 &**inner,
-                antecedent_io::IoError::ChecksumMismatch { section } if section == "embedded.distribution"
+                antecedent_io::IoError::ChecksumMismatch { section }
+                    if *section == antecedent_io::compiled_study::embedded_section("distribution")
             )
         ),
         "{container_fault}"

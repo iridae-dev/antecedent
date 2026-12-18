@@ -2665,7 +2665,12 @@ mod tests {
         let mut wire = stacked_fixture();
         wire.version = 2;
         assert_eq!(wire.consume(None, &ctx()), Err(Failure::UnsupportedVersion { version: 2 }));
-        let bytes = crate::to_cbor(&wire).unwrap();
+        let bytes = crate::compiled_study::export_family_artifact(
+            FAMILY_KIND,
+            &[&wire.lineage_identity, &wire.premises_digest],
+            crate::to_cbor(&wire).unwrap(),
+        )
+        .unwrap();
         assert_eq!(
             MechanismRevisionArtifactWire::decode(&bytes),
             Err(Failure::UnsupportedVersion { version: 2 })

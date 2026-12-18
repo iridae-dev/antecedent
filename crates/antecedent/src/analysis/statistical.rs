@@ -1697,7 +1697,7 @@ use artifact_checks::{
 };
 
 /// Kind of the study-container node that holds the encoding.
-const FAMILY_KIND: &str = "statistical-transport";
+pub(crate) const FAMILY_KIND: &str = "statistical-transport";
 
 impl From<IoError> for UncertaintyFault {
     fn from(error: IoError) -> Self {

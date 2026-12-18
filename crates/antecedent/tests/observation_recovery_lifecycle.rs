@@ -488,12 +488,20 @@ fn a_mutated_artifact_fails_independent_consumption() {
 fn wire_structs_deny_unknown_fields() {
     let model = model();
     let (bytes, _) = exported(&model);
-    let mut value: ciborium::Value = ciborium::from_reader(bytes.as_slice()).unwrap();
+    let family = antecedent_io::compiled_study::open_family_artifact(&bytes, "recovery").unwrap();
+    let mut value: ciborium::Value = ciborium::from_reader(family.bytes.as_slice()).unwrap();
     if let ciborium::Value::Map(entries) = &mut value {
         entries.push((ciborium::Value::Text("smuggled".into()), ciborium::Value::Bool(true)));
     }
-    let mut tampered = Vec::new();
-    ciborium::into_writer(&value, &mut tampered).unwrap();
+    let mut edited = Vec::new();
+    ciborium::into_writer(&value, &mut edited).unwrap();
+    let tampered = antecedent_io::compiled_study::wrap_family_artifact(
+        &family.kind,
+        &family.identity,
+        &edited,
+    )
+    .unwrap()
+    .bytes;
     match RecoveryArtifactWire::decode(&tampered) {
         Err(antecedent_io::IoError::Cbor(failure)) => {
             assert_eq!(format!("{:?}", failure.fault()), "Decode");

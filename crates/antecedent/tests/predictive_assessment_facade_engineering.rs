@@ -276,9 +276,20 @@ fn an_older_artifact_stays_unbound_until_its_scope_record_binds_it() {
         PreparedPredictiveAssessment::assess(&spec_over(keys, FitDeclaration::NotFitted), &ctx())
             .unwrap();
     let bytes = prepared.export("predictive-assessment-facade").unwrap();
+    let family =
+        antecedent_io::compiled_study::open_family_artifact(&bytes, "predictive_assessment")
+            .unwrap();
     let (mut meta, numbers, key_bytes) = decode_parts_for_test(&bytes).unwrap();
     meta.scope = None;
-    let old = encode_parts_for_test(&meta, &numbers, &key_bytes, "old").unwrap();
+    // The older encoding, held in a container bound to the identity the export recorded.
+    let old = antecedent_io::predictive_assessment_artifact::encode_parts_for_test_with_identity(
+        &meta,
+        &numbers,
+        &key_bytes,
+        "old",
+        &family.identity,
+    )
+    .unwrap();
     let consumed = consume_predictive_assessment_artifact(
         &old,
         Some(prepared.identity()),

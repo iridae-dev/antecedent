@@ -1313,13 +1313,26 @@ mod previous_version {
 
     #[test]
     fn the_previous_version_golden_still_replays() {
-        let bytes = antecedent_test_support::read_fixture_bytes(
+        let bare = antecedent_test_support::read_fixture_bytes(
             &fixture_dir(),
             GOLDEN,
             &format!("generate it with `{GENERATOR}`"),
         );
         let identity =
             CompiledCyclicFamilyProgram::compile(&request(), &ctx()).unwrap().identity().to_owned();
+        // The bare earlier-layout bytes are an old save: refused as the retired format.
+        let refusal = consume_cyclic_family(&bare, &identity, &ctx()).unwrap_err().to_string();
+        assert!(
+            refusal.contains(antecedent_core::reason_details::compiled_study::RETIRED_FORMAT),
+            "{refusal}"
+        );
+        // The earlier layout's encoding, held in the container an export writes, keeps replaying.
+        let bytes = antecedent_io_core::compiled_study::export_family_artifact(
+            FAMILY_KIND,
+            &[&identity],
+            &bare,
+        )
+        .unwrap();
         let replayed = consume_cyclic_family(&bytes, &identity, &ctx()).unwrap();
         assert_eq!(replayed, request().execute_kernel(&ctx()).unwrap());
         let (decoded, _) = consume_cyclic_family_with_request(&bytes, &identity, &ctx()).unwrap();

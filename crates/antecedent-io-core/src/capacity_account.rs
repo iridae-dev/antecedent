@@ -1305,12 +1305,18 @@ mod tests {
         assert_eq!(buffer.as_slice().len(), 64);
         let over_cap = u64::try_from(DECOMPRESSION_CAP).expect("cap") + 1;
         let cap_refusal = account.reserve_decompression(over_cap).expect_err("cap");
-        assert!(matches!(
-            cap_refusal,
-            CapacityError::DecompressionCap { cap: DECOMPRESSION_CAP, .. }
-        ));
+        // The default cap derives from the account's budget, not from the section cap.
+        assert!(matches!(cap_refusal, CapacityError::DecompressionCap { cap: 128, .. }));
         assert_eq!(account.resident_bytes().expect("only the first reservation"), 64);
-        let mut tight = CapacityAccount::new(16);
+        // An explicit cap is the section cap and refuses one byte above it.
+        let explicit = CapacityAccount::new(16)
+            .with_decompression_cap(DECOMPRESSION_CAP)
+            .reserve_decompression(over_cap);
+        assert!(matches!(
+            explicit,
+            Err(CapacityError::DecompressionCap { cap: DECOMPRESSION_CAP, .. })
+        ));
+        let mut tight = CapacityAccount::new(16).with_decompression_cap(DECOMPRESSION_CAP);
         let budget_refusal =
             tight.reserve_decompression(u64::try_from(DECOMPRESSION_CAP).expect("cap"));
         assert!(matches!(budget_refusal, Err(CapacityError::OverBudget { .. })));

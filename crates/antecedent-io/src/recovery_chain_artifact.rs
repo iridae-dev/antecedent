@@ -712,6 +712,15 @@ impl RecoveryChainArtifactWire {
     ) -> Result<ConsumedRecoveryChain, RecoveryChainArtifactError> {
         let undecodable = |e: IoError| RecoveryChainArtifactError::Undecodable(e.to_string());
         let wire = Self::decode(bytes).map_err(|e| match e {
+            // An earlier save is no saved-study container: name the retired format.
+            IoError::Refused { .. }
+                if e.reason_detail()
+                    == Some(antecedent_core::reason_details::compiled_study::RETIRED_FORMAT) =>
+            {
+                RecoveryChainArtifactError::UnsupportedSemantics(
+                    antecedent_core::reason_details::compiled_study::RETIRED_FORMAT,
+                )
+            }
             IoError::Refused { .. } => RecoveryChainArtifactError::UnsupportedSemantics("shape"),
             other => undecodable(other),
         })?;
@@ -758,7 +767,7 @@ impl RecoveryChainArtifactWire {
         ctx: &ExecutionContext,
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<ConsumedRecoveryChain, RecoveryChainArtifactError> {
-        antecedent_io_core::bind_retained_artifact(bytes, retained)
+        antecedent_io_core::compiled_study::bind_family_container(bytes, retained)
             .map_err(|error| RecoveryChainArtifactError::Undecodable(error.to_string()))?;
         Self::consume_typed(bytes, ctx)
     }

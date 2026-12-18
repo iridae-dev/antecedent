@@ -27,7 +27,9 @@ use antecedent::analysis::predictive_assessment::{
 use antecedent_contract::CoverageRecord;
 use antecedent_contract::evidence_ledger::{EvidenceLedger, SourceId};
 use antecedent_core::{ExecutionContext, SemanticDigest};
-use antecedent_io::predictive_assessment_artifact::{decode_parts_for_test, encode_parts_for_test};
+use antecedent_io::predictive_assessment_artifact::{
+    decode_parts_for_test, encode_parts_for_test_with_identity,
+};
 use antecedent_stats::result_law::{
     Basis, ColumnCoordinate, Coordinates, GaussianLaw, LawEvidence, LawParts, MomentsLaw,
     NormalityBasis, OperationOrigin, ProviderSource, QuantityCoordinates, Reading, Regime, Subject,
@@ -297,7 +299,14 @@ fn an_assessment_with_no_law_identity_attests_nothing_until_it_is_bound() {
     // unbound.
     let (mut meta, numbers, keys) = decode_parts_for_test(&bytes).unwrap();
     meta.scope = None;
-    let without_scope = encode_parts_for_test(&meta, &numbers, &keys, "assessment").unwrap();
+    let without_scope = encode_parts_for_test_with_identity(
+        &meta,
+        &numbers,
+        &keys,
+        "assessment",
+        &assessment.identity().digest,
+    )
+    .unwrap();
     let consumed = consume_predictive_assessment_artifact(
         &without_scope,
         Some(assessment.identity()),

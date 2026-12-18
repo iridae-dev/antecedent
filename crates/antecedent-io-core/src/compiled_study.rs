@@ -683,8 +683,9 @@ pub fn open_family_artifact_expecting(
 /// conversion of an earlier file is never a fallback inside a reader.
 ///
 /// # Errors
-/// `compiled_study.retired_format` for bytes that are no study container, and
-/// `external_binding_mismatch` when the container is not the retained one.
+/// `compiled_study.retired_format` for bytes that are no study container, the container
+/// reader's refusal for a damaged container, and `external_binding_mismatch` when the
+/// container is not the retained one.
 pub fn bind_family_container(
     bytes: &[u8],
     retained: &RetainedArtifactIdentity,
@@ -695,6 +696,9 @@ pub fn bind_family_container(
     let artifact = match EncodedArtifact::read_from_with_limits(bytes, &limits) {
         Ok(artifact) => artifact,
         Err(error @ IoError::TooLarge) => return Err(error),
+        // A damaged container is refused as the container reader refuses it, never mistaken
+        // for an earlier format.
+        Err(error) if bytes.starts_with(crate::container::MAGIC) => return Err(error),
         Err(_) => return Err(retired_family_refusal("these bytes are not a study container")),
     };
     if artifact.manifest.artifact_kind != ArtifactKind::Other(KIND.into()) {
@@ -731,6 +735,9 @@ fn open_family(
     let artifact = match EncodedArtifact::read_from_with_limits(bytes, &limits) {
         Ok(artifact) => artifact,
         Err(error @ IoError::TooLarge) => return Err(error),
+        // A damaged container is refused as the container reader refuses it, never mistaken
+        // for an earlier format.
+        Err(error) if bytes.starts_with(crate::container::MAGIC) => return Err(error),
         Err(_) => return Err(retired_family_refusal("these bytes are not a study container")),
     };
     if artifact.manifest.artifact_kind != ArtifactKind::Other(KIND.into()) {

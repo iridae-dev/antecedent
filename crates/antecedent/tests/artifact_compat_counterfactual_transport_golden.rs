@@ -96,6 +96,17 @@ fn prepared(case: &Case) -> PreparedCounterfactualTransport {
     }
 }
 
+/// The saved-study container around a wire edited after it was sealed, under the wire's own
+/// identity, so the consumer's own checks do the refusing.
+fn resealed(wire: &Wire) -> Vec<u8> {
+    antecedent_io_core::compiled_study::export_family_artifact(
+        "counterfactual_transport",
+        &[&wire.premises_digest, &wire.data_digest],
+        antecedent_io::to_cbor(wire).expect("encode"),
+    )
+    .expect("container")
+}
+
 fn consume(
     bytes: &[u8],
     expected: &CounterfactualTransportExpectedIdentity,
@@ -123,7 +134,13 @@ fn the_legacy_golden_is_refused_and_v2_is_replayed_and_gated() {
         "the historical v1 compatibility fixture must be retained unchanged",
     );
     let none = CounterfactualTransportExpectedIdentity::default();
-    assert_eq!(consume(&bytes, &none).unwrap_err(), E::UnsupportedVersion { version: 1 });
+    // The historical bytes are no saved-study container: an earlier save refuses as the
+    // retired format and is never replayed.
+    let refused = consume(&bytes, &none).unwrap_err();
+    assert!(
+        matches!(&refused, E::Decode(m) if m.contains(antecedent_core::reason_details::compiled_study::RETIRED_FORMAT)),
+        "{refused:?}"
+    );
     if !cfg!(feature = "development")
         && !antecedent_io_core::unit_support::capability_status(
             "design_based.counterfactual_transport_evaluation",
@@ -155,15 +172,15 @@ fn the_legacy_golden_is_refused_and_v2_is_replayed_and_gated() {
     // A newer version is refused before the payload is read.
     let mut newer: Wire = consumed.wire.clone();
     newer.version = COUNTERFACTUAL_TRANSPORT_ARTIFACT_VERSION + 1;
-    let error = consume(&antecedent_io::to_cbor(&newer).expect("encode"), &none).unwrap_err();
+    let error = consume(&resealed(&newer), &none).unwrap_err();
     assert_eq!(error, E::UnsupportedVersion { version: 3 });
     // A v2 envelope cannot claim the legacy receipt semantics, nor can it
     // claim an unknown required feature.
     let mut feature = consumed.wire;
     feature.required_features = vec!["counterfactual_transport_v1".into()];
-    let error = consume(&antecedent_io::to_cbor(&feature).expect("encode"), &none).unwrap_err();
+    let error = consume(&resealed(&feature), &none).unwrap_err();
     assert_eq!(error, E::UnsupportedSemantics("required_features"));
     feature.required_features = vec!["counterfactual_transport_v3".into()];
-    let error = consume(&antecedent_io::to_cbor(&feature).expect("encode"), &none).unwrap_err();
+    let error = consume(&resealed(&feature), &none).unwrap_err();
     assert_eq!(error, E::UnsupportedSemantics("required_features"));
 }

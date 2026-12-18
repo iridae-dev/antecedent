@@ -210,10 +210,21 @@ fn assert_compiled_transport_bundle(
     );
 }
 
+/// The saved-study container around `wire` exactly as it stands, under the wire's own stored
+/// digests (resealed or not), so the consumer's own checks do the refusing.
+fn wrap(wire: &Wire) -> Vec<u8> {
+    antecedent_io_core::compiled_study::export_family_artifact(
+        "counterfactual_transport",
+        &[&wire.premises_digest, &wire.data_digest],
+        antecedent_io::to_cbor(wire).unwrap(),
+    )
+    .unwrap()
+}
+
 fn reseal(mut wire: Wire) -> Vec<u8> {
     wire.data_digest = wire.expected_data_digest().unwrap();
     wire.premises_digest = wire.expected_premises_digest().unwrap();
-    antecedent_io::to_cbor(&wire).unwrap()
+    wrap(&wire)
 }
 
 // ---------------------------------------------------------------------------
@@ -800,14 +811,12 @@ fn edits_that_are_not_resealed_identity_versions_and_limits_are_refused() {
     // without resealing is a premises mismatch.
     let mut edited = wire.clone();
     edited.laws[0].snapshot.push('x');
-    let error =
-        consume_typed(&antecedent_io::to_cbor(&edited).unwrap(), &none, &ctx()).unwrap_err();
+    let error = consume_typed(&wrap(&edited), &none, &ctx()).unwrap_err();
     assert_eq!(error, E::DataIdentityMismatch);
     assert_eq!(error.slot(), "data_digest");
     let mut edited = wire.clone();
     edited.query.target = "elsewhere".into();
-    let error =
-        consume_typed(&antecedent_io::to_cbor(&edited).unwrap(), &none, &ctx()).unwrap_err();
+    let error = consume_typed(&wrap(&edited), &none, &ctx()).unwrap_err();
     assert_eq!(error, E::PremisesMismatch);
 
     // A self-consistent artifact that is not the one the caller expects.
@@ -828,25 +837,35 @@ fn edits_that_are_not_resealed_identity_versions_and_limits_are_refused() {
     // Another version and another required feature are refused, not guessed.
     let mut future = wire.clone();
     future.version = 3;
-    let error =
-        consume_typed(&antecedent_io::to_cbor(&future).unwrap(), &none, &ctx()).unwrap_err();
+    let error = consume_typed(&wrap(&future), &none, &ctx()).unwrap_err();
     assert_eq!(error, E::UnsupportedVersion { version: 3 });
     let mut foreign = wire.clone();
     foreign.required_features = vec!["counterfactual_transport_v3".into()];
-    let error =
-        consume_typed(&antecedent_io::to_cbor(&foreign).unwrap(), &none, &ctx()).unwrap_err();
+    let error = consume_typed(&wrap(&foreign), &none, &ctx()).unwrap_err();
     assert_eq!(error, E::UnsupportedSemantics("required_features"));
     let mut extra = wire.clone();
     extra.required_features.push("another".into());
-    let error = consume_typed(&antecedent_io::to_cbor(&extra).unwrap(), &none, &ctx()).unwrap_err();
+    let error = consume_typed(&wrap(&extra), &none, &ctx()).unwrap_err();
     assert_eq!(error.slot(), "required_features");
 
     // An unknown field is a decoding failure of the whole artifact.
-    let mut value: ciborium::Value = ciborium::from_reader(&export.bytes[..]).unwrap();
+    let inner = antecedent_io::compiled_study::open_family_artifact(
+        &export.bytes,
+        "counterfactual_transport",
+    )
+    .unwrap()
+    .bytes;
+    let mut value: ciborium::Value = ciborium::from_reader(&inner[..]).unwrap();
     let ciborium::Value::Map(entries) = &mut value else { panic!("an artifact is a map") };
     entries.push((ciborium::Value::Text("unexpected".into()), ciborium::Value::Integer(1.into())));
     let mut bytes = Vec::new();
     ciborium::into_writer(&value, &mut bytes).unwrap();
+    let bytes = antecedent_io_core::compiled_study::export_family_artifact(
+        "counterfactual_transport",
+        &[&wire.premises_digest, &wire.data_digest],
+        bytes,
+    )
+    .unwrap();
     let error = consume_typed(&bytes, &none, &ctx()).unwrap_err();
     assert!(matches!(error, E::Decode(_)), "{error:?}");
     assert_eq!(error.slot(), "artifact");

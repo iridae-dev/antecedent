@@ -680,10 +680,21 @@ fn another_format_version_or_an_unknown_required_feature_is_refused() {
     );
     // Cross-format: the mz artifact (version 2) is refused by the
     // z-transport reader (version 4) by version, before its payload is read.
+    // The mz payload is offered to the z reader as the z family's own container, so the version
+    // gate (not the container's kind check) does the refusing.
+    let inner =
+        antecedent_io::compiled_study::open_family_artifact(&bytes, "mz_transport").unwrap().bytes;
+    let as_z = antecedent_io::compiled_study::export_family_artifact(
+        "z_transport",
+        &["premises", "evidence"],
+        &inner,
+    )
+    .unwrap();
     assert!(matches!(
-        antecedent_io::z_transport_artifact::ZTransportArtifactWire::decode(&bytes),
+        antecedent_io::z_transport_artifact::ZTransportArtifactWire::decode(&as_z),
         Err(IoError::UnsupportedVersion { version: 2 })
     ));
+    assert!(antecedent::consume_z_transport_artifact(&as_z, &ctx).is_err());
     assert!(antecedent::consume_z_transport_artifact(&bytes, &ctx).is_err());
 }
 

@@ -271,7 +271,21 @@ const IC_SECTION: &str = "interface_contract_meta";
 
 const EL_SECTION: &str = "evidence_ledger_meta";
 
-const CB_SECTION: &str = "bundle.body";
+/// The graph section of the study container a bundle is written as; the conformance schema
+/// describes it.
+const CB_SECTION: &str = "study.graph";
+
+/// The bundle container's retained invariant, whose program identity is the bundle identity.
+const CB_INVARIANT_SECTION: &str = "program.invariant";
+
+/// The bundle container's catalog, which carries the container's body version.
+const CB_CATALOG_SECTION: &str = "program.catalog";
+
+/// The section of an embedded node's artifact in the study container.
+const CB_EMBEDDED_PREFIX: &str = "study.embedded.";
+
+/// The bytes that precede the CBOR map in the invariant section.
+const INVARIANT_MAGIC: &[u8] = b"ANTSTUDY1\0";
 
 type Part = (String, String, Vec<u8>);
 
@@ -344,9 +358,11 @@ fn at<'v>(value: &'v mut Value, path: &[Step<'_>]) -> &'v mut Value {
 fn edit_section(bytes: &[u8], section: &str, edit: impl FnOnce(&mut Value)) -> Vec<u8> {
     let (manifest, mut sections) = parts(bytes);
     let entry = sections.iter_mut().find(|(id, _, _)| id == section).expect("the section exists");
-    let mut value: Value = ciborium::from_reader(entry.2.as_slice()).expect("one CBOR item");
+    let prefix = if section == CB_INVARIANT_SECTION { INVARIANT_MAGIC } else { &[] };
+    let body = entry.2.strip_prefix(prefix).expect("the section starts with its prefix");
+    let mut value: Value = ciborium::from_reader(body).expect("one CBOR item");
     edit(&mut value);
-    let mut encoded = Vec::new();
+    let mut encoded = prefix.to_vec();
     ciborium::into_writer(&value, &mut encoded).expect("encodes");
     entry.2 = encoded;
     assemble(manifest, sections)
@@ -362,6 +378,22 @@ fn flip_hex(value: &mut Value) {
     let Value::Text(text) = value else { panic!("a text field") };
     let last = text.pop().expect("non-empty");
     text.push(if last == '0' { '1' } else { '0' });
+}
+
+/// Change the last byte of a 32-byte identity, written as a byte string or as an array of bytes.
+fn flip_byte(value: &mut Value) {
+    match value {
+        Value::Bytes(bytes) => {
+            let last = bytes.last_mut().expect("non-empty");
+            *last ^= 1;
+        }
+        Value::Array(items) => {
+            let Some(Value::Integer(last)) = items.last_mut() else { panic!("a byte array") };
+            let number: i128 = (*last).into();
+            *last = (number ^ 1).try_into().expect("a byte");
+        }
+        other => panic!("not a byte identity: {other:?}"),
+    }
 }
 
 fn set_text(value: &mut Value, text: &str) {
@@ -935,8 +967,10 @@ fn composition_bundle_fixtures() -> Vec<Fixture> {
         "composition_bundle__identity_flipped",
         kind,
         "identity",
-        edit(&|v: &mut Value| flip_hex(at(v, &[Step::Field("identity")]))),
-        "the bundle identity differs in its last hex digit",
+        edit_section(&base, CB_INVARIANT_SECTION, |v: &mut Value| {
+            flip_byte(at(v, &[Step::Field("program")]));
+        }),
+        "the program identity in the container's retained invariant, which is the bundle identity, differs in its last byte",
     ));
     out.push(rejected(
         "composition_bundle__edge_digest_edited",
@@ -964,7 +998,7 @@ fn composition_bundle_fixtures() -> Vec<Fixture> {
     ));
     let (manifest, mut sections) = parts(&base);
     for (id, _, data) in &mut sections {
-        if id == "embedded.relationship" {
+        if *id == format!("{CB_EMBEDDED_PREFIX}relationship") {
             *data = evidence_relationship_bytes(
                 EvidenceRelationship::Independent,
                 "claim_a",
@@ -995,8 +1029,10 @@ fn composition_bundle_fixtures() -> Vec<Fixture> {
         "composition_bundle__newer_version",
         kind,
         "version",
-        edit(&|v: &mut Value| set_int(at(v, &[Step::Field("version")]), 2)),
-        "a body version this specification does not define",
+        edit_section(&base, CB_CATALOG_SECTION, |v: &mut Value| {
+            set_int(at(v, &[Step::Field("version")]), 2);
+        }),
+        "a catalog version of the bundle's container this specification does not define",
     ));
     out.push(rejected(
         "composition_bundle__unknown_field",
@@ -1176,7 +1212,8 @@ fn the_clean_room_consumer_accepts_and_rejects_the_committed_fixtures() {
 }
 
 /// A mutation returns whether it applied; an inapplicable path is skipped, never forced.
-type Edit = (&'static str, &'static str, Box<dyn Fn(&mut Value) -> bool>);
+/// The third field is the section the mutation edits, or `None` for the fixture's own section.
+type Edit = (&'static str, &'static str, Option<&'static str>, Box<dyn Fn(&mut Value) -> bool>);
 
 fn text_edit(path: Vec<Step<'static>>, text: &'static str) -> Box<dyn Fn(&mut Value) -> bool> {
     Box::new(move |v: &mut Value| match try_at(v, &path) {
@@ -1214,11 +1251,20 @@ fn mutations(kind: &str) -> Vec<Edit> {
         add_field(v);
         true
     });
+    let flip_identity: Box<dyn Fn(&mut Value) -> bool> =
+        Box::new(|v: &mut Value| match try_at(v, &[F("program")]) {
+            Some(target) => {
+                flip_byte(target);
+                true
+            }
+            None => false,
+        });
     match kind {
         IC_KIND => vec![
             (
                 "population",
                 "identity",
+                None,
                 text_edit(
                     vec![F("contract"), F("consumes"), I(0), F("quantity"), F("population_id")],
                     "children",
@@ -1227,28 +1273,36 @@ fn mutations(kind: &str) -> Vec<Edit> {
             (
                 "regime",
                 "identity",
+                None,
                 text_edit(
                     vec![F("contract"), F("produces"), I(0), F("quantity"), F("regime_id")],
                     "observational",
                 ),
             ),
-            ("component", "identity", text_edit(vec![F("contract"), F("component")], "other")),
+            (
+                "component",
+                "identity",
+                None,
+                text_edit(vec![F("contract"), F("component")], "other"),
+            ),
             (
                 "calibration_record",
                 "identity",
+                None,
                 text_edit(
                     vec![F("contract"), F("produces"), I(1), F("calibration"), F("record_id")],
                     "measurement-record-9999",
                 ),
             ),
-            ("contract_identity", "identity", flip_edit(vec![F("contract_identity")])),
-            ("version_zero", "version", int_edit(vec![F("version")], 0)),
-            ("version_next", "version", int_edit(vec![F("version")], 2)),
-            ("feature", "feature", text_edit(vec![F("feature")], "x")),
-            ("extra_field", "schema", extra),
+            ("contract_identity", "identity", None, flip_edit(vec![F("contract_identity")])),
+            ("version_zero", "version", None, int_edit(vec![F("version")], 0)),
+            ("version_next", "version", None, int_edit(vec![F("version")], 2)),
+            ("feature", "feature", None, text_edit(vec![F("feature")], "x")),
+            ("extra_field", "schema", None, extra),
             (
                 "support_kind",
                 "schema",
+                None,
                 text_edit(
                     vec![F("contract"), F("produces"), I(0), F("support"), F("kind")],
                     "complex",
@@ -1256,22 +1310,28 @@ fn mutations(kind: &str) -> Vec<Edit> {
             ),
         ],
         EL_KIND => vec![
-            ("identity", "identity", flip_edit(vec![F("identity")])),
-            ("state_digest", "identity", flip_edit(vec![F("state_digest")])),
-            ("version", "version", int_edit(vec![F("version")], 2)),
-            ("extra_field", "schema", extra),
-            ("method", "schema", text_edit(vec![F("syntheses"), I(0), F("method")], "median")),
+            ("identity", "identity", None, flip_edit(vec![F("identity")])),
+            ("state_digest", "identity", None, flip_edit(vec![F("state_digest")])),
+            ("version", "version", None, int_edit(vec![F("version")], 2)),
+            ("extra_field", "schema", None, extra),
+            (
+                "method",
+                "schema",
+                None,
+                text_edit(vec![F("syntheses"), I(0), F("method")], "median"),
+            ),
         ],
         _ => vec![
-            ("identity", "identity", flip_edit(vec![F("identity")])),
-            ("node_identity", "identity", flip_edit(vec![F("nodes"), I(1), F("identity")])),
+            ("identity", "identity", Some(CB_INVARIANT_SECTION), flip_identity),
+            ("node_identity", "identity", None, flip_edit(vec![F("nodes"), I(1), F("identity")])),
             (
                 "edge_duplicated",
                 "structure",
+                None,
                 text_edit(vec![F("edges"), I(0), F("to")], "relationship"),
             ),
-            ("version", "version", int_edit(vec![F("version")], 2)),
-            ("extra_field", "schema", extra),
+            ("version", "version", Some(CB_CATALOG_SECTION), int_edit(vec![F("version")], 2)),
+            ("extra_field", "schema", None, extra),
         ],
     }
 }
@@ -1309,11 +1369,12 @@ fn the_clean_room_consumer_rejects_mutated_copies_of_every_accepted_fixture() {
         ]);
         assert!(!ok && text.contains("REJECT identity"), "{text}");
         let mut classes = BTreeSet::new();
-        for (name, class, edit) in mutations(fixture.kind) {
+        for (name, class, target, edit) in mutations(fixture.kind) {
             let mut applied = false;
-            let mutated = edit_section(&fixture.bytes, section, |v: &mut Value| {
-                applied = edit(v);
-            });
+            let mutated =
+                edit_section(&fixture.bytes, target.unwrap_or(section), |v: &mut Value| {
+                    applied = edit(v);
+                });
             if !applied {
                 continue;
             }

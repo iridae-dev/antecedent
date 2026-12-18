@@ -757,7 +757,7 @@ impl ArrayFitArtifactWire {
         limits: ArrayFitConsumeLimits,
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<Self, ArrayFitError> {
-        antecedent_io_core::bind_retained_artifact(bytes, retained)
+        antecedent_io_core::compiled_study::bind_family_container(bytes, retained)
             .map_err(|error| ArrayFitError::Undecodable(error.to_string()))?;
         Self::consume_typed(bytes, limits)
     }
@@ -793,7 +793,7 @@ impl ArrayFitArtifactWire {
         expected: Option<&str>,
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<Self, ArrayFitError> {
-        antecedent_io_core::bind_retained_artifact(bytes, retained)
+        antecedent_io_core::compiled_study::bind_family_container(bytes, retained)
             .map_err(|error| ArrayFitError::Undecodable(error.to_string()))?;
         Self::consume_typed_expected(bytes, limits, expected)
     }
@@ -854,7 +854,7 @@ impl ArrayFitArtifactWire {
         max_replay_operations: usize,
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<Self, ArrayFitError> {
-        antecedent_io_core::bind_retained_artifact(bytes, retained)
+        antecedent_io_core::compiled_study::bind_family_container(bytes, retained)
             .map_err(|error| ArrayFitError::Undecodable(error.to_string()))?;
         Self::consume_typed_expected_with_replay_operations(
             bytes,
@@ -904,7 +904,9 @@ mod header_and_replay_regression {
             request_digest: &wire.request_digest,
         };
         let bytes = wire.export().unwrap();
-        assert_eq!(bytes, crate::to_cbor(&original).unwrap());
+        let family =
+            antecedent_io_core::compiled_study::open_family_artifact(&bytes, FAMILY_KIND).unwrap();
+        assert_eq!(family.bytes, crate::to_cbor(&original).unwrap());
         assert!(inspect_array_fit_header(&bytes).unwrap());
         assert_eq!(ARRAY_EVALUATIONS.with(std::cell::Cell::get), before + 1);
         assert_eq!(

@@ -1,5 +1,5 @@
-//! `joint_law_propagation_v1` is bare CBOR, so the reader bounds it before it
-//! allocates: bytes before parsing, and every item and string right after the
+//! `joint_law_propagation_v1` is a saved-study container around CBOR, so the reader bounds it
+//! before it allocates: outer bytes before the container is opened, and every item and string right after the
 //! typed decode, not only when the artifact is consumed.
 
 use antecedent_contract::{
@@ -12,7 +12,16 @@ use antecedent_io_core::joint_law_propagation_artifact::{
     MAX_JOINT_LAW_PROPAGATION_SHARED_EVIDENCE, MAX_JOINT_LAW_PROPAGATION_TEXT_BYTES,
     PropagationRequestWire, float_bits,
 };
-use antecedent_io_core::to_cbor;
+
+/// The saved-study container an export writes around the wire's encoding, so an edited wire
+/// reaches the bounds the reader applies to the family encoding.
+fn to_cbor(wire: &JointLawPropagationArtifactWire) -> Result<Vec<u8>, antecedent_io_core::IoError> {
+    antecedent_io_core::compiled_study::export_family_artifact(
+        "joint_law_propagation",
+        &[&wire.identity],
+        antecedent_io_core::to_cbor(wire)?,
+    )
+}
 
 fn sealed() -> JointLawPropagationArtifactWire {
     let input = |id: &str| PropagationInput {

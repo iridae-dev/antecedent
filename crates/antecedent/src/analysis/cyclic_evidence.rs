@@ -1647,9 +1647,17 @@ mod tests {
         let v1: &[u8] =
             include_bytes!("../../../antecedent-io/tests/fixtures/cyclic_family_v1.bin");
         let v1_identity = "4ee65847b277589a4dae5e547f4b6999fee7ae504965c5c4be71aa0e5037cde7";
-        let old = ConsumedCyclicFamily::consume(v1, v1_identity, &ctx).unwrap();
+        // The bare earlier layout is refused as the retired format; held in the container an
+        // export writes, it keeps replaying.
+        let held = antecedent_io::compiled_study::export_family_artifact(
+            "cyclic_family",
+            &[v1_identity],
+            v1,
+        )
+        .unwrap();
+        let old = ConsumedCyclicFamily::consume(&held, v1_identity, &ctx).unwrap();
         assert!(old.contract_metadata().is_none());
-        assert_eq!(old.artifact(), v1);
+        assert_eq!(old.artifact(), held.as_slice());
         let (report, current) = request.export_kernel(&ctx).unwrap();
         let current = ConsumedCyclicFamily::consume(&current, &report.identity, &ctx).unwrap();
         assert!(current.contract_metadata().is_some());

@@ -222,14 +222,24 @@ fn semantic_mutations_are_refused() {
     // Another version is refused before the payload is read.
     let mut future = wire.clone();
     future.version = 2;
-    let bytes = antecedent_io_core::to_cbor(&future).unwrap();
+    let bytes = antecedent_io_core::compiled_study::export_family_artifact(
+        "mechanism_composition",
+        &[&future.premises_digest],
+        antecedent_io_core::to_cbor(&future).unwrap(),
+    )
+    .unwrap();
     assert_eq!(
         MechanismCompositionArtifactWire::decode(&bytes).unwrap_err(),
         MechanismCompositionArtifactError::UnsupportedVersion { version: 2 }
     );
     let mut foreign = wire;
     foreign.required_features = vec!["other_feature_v1".into()];
-    let bytes = antecedent_io_core::to_cbor(&foreign).unwrap();
+    let bytes = antecedent_io_core::compiled_study::export_family_artifact(
+        "mechanism_composition",
+        &[&foreign.premises_digest],
+        antecedent_io_core::to_cbor(&foreign).unwrap(),
+    )
+    .unwrap();
     assert_eq!(
         MechanismCompositionArtifactWire::decode(&bytes).unwrap_err(),
         MechanismCompositionArtifactError::UnsupportedSemantics("required features")

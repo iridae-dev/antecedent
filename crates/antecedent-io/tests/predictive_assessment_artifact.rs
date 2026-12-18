@@ -6,7 +6,7 @@ use antecedent_core::ExecutionContext;
 use antecedent_io::predictive_assessment_artifact::{
     PREDICTIVE_ASSESSMENT_ARTIFACT_VERSION, PredictiveAssessmentArtifact,
     PredictiveAssessmentArtifactError, PredictiveAssessmentConsumeLimits, decode_parts_for_test,
-    encode_parts_for_test,
+    encode_parts_for_test, encode_parts_for_test_with_identity,
 };
 use antecedent_validate::predictive_assessment::{
     DependenceDeclaration, FitDeclaration, ForecastLaw, Horizon, LawSource, ObservationKey,
@@ -239,14 +239,27 @@ fn consumer_limits_and_corruption_are_refused_without_replay() {
             .unwrap_err(),
         Error::LimitsExceeded("predictors")
     );
-    let truncated = &bytes[..bytes.len() / 2];
+    // The corruption lands in the family's own container, held in the study container.
+    let family =
+        antecedent_io::compiled_study::open_family_artifact(&bytes, "predictive_assessment")
+            .unwrap();
+    let rewrap = |inner: &[u8]| {
+        antecedent_io::compiled_study::export_family_artifact(
+            "predictive_assessment",
+            &[family.identity.as_str()],
+            inner,
+        )
+        .unwrap()
+    };
+    let truncated = rewrap(&family.bytes[..family.bytes.len() / 2]);
     assert_eq!(
-        PredictiveAssessmentArtifact::from_bytes(truncated, None, &ctx()).unwrap_err(),
+        PredictiveAssessmentArtifact::from_bytes(&truncated, None, &ctx()).unwrap_err(),
         Error::Decode("io error: failed to fill whole buffer".into())
     );
-    let mut flipped = bytes.clone();
-    let middle = flipped.len() / 2;
-    flipped[middle] ^= 0xff;
+    let mut inner = family.bytes.clone();
+    let middle = inner.len() / 2;
+    inner[middle] ^= 0xff;
+    let flipped = rewrap(&inner);
     // A flipped byte fails the container checksum of the section it lands in.
     let error = PredictiveAssessmentArtifact::from_bytes(&flipped, None, &ctx()).unwrap_err();
     assert!(
@@ -750,7 +763,14 @@ fn an_artifact_without_a_scope_decodes_unbound_and_re_encodes_to_the_same_bytes(
     let (mut meta, numbers, keys) = decode_parts_for_test(&bytes).unwrap();
     assert!(meta.scope.is_some());
     meta.scope = None;
-    let old = encode_parts_for_test(&meta, &numbers, &keys, "old").unwrap();
+    let old = encode_parts_for_test_with_identity(
+        &meta,
+        &numbers,
+        &keys,
+        "old",
+        &artifact.identity().digest,
+    )
+    .unwrap();
     assert_ne!(old, bytes);
     let consumed =
         PredictiveAssessmentArtifact::from_bytes(&old, Some(artifact.identity()), &ctx()).unwrap();

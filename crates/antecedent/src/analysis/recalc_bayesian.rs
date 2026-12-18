@@ -206,7 +206,9 @@ impl BayesianRequest {
             ));
         }
         if let Some(bytes) = &self.inference.prior_artifact {
-            if !bytes.starts_with(antecedent_io::bayesian_prior_recalc_artifact::BOUND_PRIOR_MAGIC)
+            // A bound prior is a saved-study container holding the bound-prior family.
+            if antecedent_io::compiled_study::family_artifact_kind(bytes).as_deref()
+                != Some(antecedent_io::bayesian_prior_recalc_artifact::FAMILY_KIND)
             {
                 return Err(RecalcRunError::Request(
                     RecalcRequestCode::BayesianPriorSourceUnverified,

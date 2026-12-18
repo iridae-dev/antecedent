@@ -5,14 +5,10 @@
 //! previous release's shipped code (see the README there) and are immutable evidence:
 //! they are never regenerated with current code.
 //!
-//! Class: requires regeneration, inspectable. Each artifact carries a rule or ranking
-//! version spelling inside digested bytes (`x10.recovery.v1`, `x9.rules.v1`,
-//! `x6.ranking.v1`, `b2.recovery_chain.v1`). The current rules are named by behavior and
-//! no consumer accepts the earlier spellings, so a consumer that re-decides the
-//! derivation refuses them. The stored wire still decodes, so the content (laws, rows,
-//! plan, options) can be read and the artifact re-exported by the current producer from
-//! the same inputs. Catalog descriptor v1 bindings can now refuse before the
-//! historical rule-version check, because their identities require reissue too.
+//! Class: requires regeneration. These saves are bare family bytes, not saved-study
+//! containers, so every reader refuses them as the retired format and none replays them: the
+//! content is re-exported by the current producer from the same inputs. The study plans are
+//! JSON declarations whose earlier ranking spelling is refused by the plan consumer.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -43,67 +39,67 @@ fn ctx() -> ExecutionContext {
     ExecutionContext::for_tests(1)
 }
 
+/// Whether `error` is the typed refusal of bytes that are not a saved-study container.
+fn is_retired_format(error: &impl std::fmt::Debug) -> bool {
+    format!("{error:?}").contains(antecedent_core::reason_details::compiled_study::RETIRED_FORMAT)
+}
+
 #[test]
-fn an_earlier_observation_recovery_artifact_is_inspectable_and_refused() {
-    let wire = RecoveryArtifactWire::decode(OBSERVATION_RECOVERY)
-        .expect("the stored wire is still readable");
-    assert_eq!(wire.derivation.rule_version, "x10.recovery.v1");
+fn an_earlier_observation_recovery_artifact_is_refused_as_the_retired_format() {
+    // A save from the previous release is not a saved-study container: it is refused by its
+    // format, at decoding and at consuming, and is never replayed.
+    let error = RecoveryArtifactWire::decode(OBSERVATION_RECOVERY)
+        .expect_err("an earlier save is not read");
+    assert!(is_retired_format(&error), "{error:?}");
     let outcome = RecoveryArtifactWire::consume_typed(
         OBSERVATION_RECOVERY,
         RecoveryConsumeLimits::default(),
         &ctx(),
     );
-    let error = format!(
-        "{:?}",
-        match outcome {
-            Ok(_) => panic!("the earlier rule spelling is not accepted"),
-            Err(error) => error,
-        }
-    );
-    assert!(error.contains("ProofMismatch(RecoveryError { detail: InvalidDerivation"), "{error}");
+    let error = match outcome {
+        Ok(_) => panic!("an earlier save is not accepted"),
+        Err(error) => error,
+    };
+    assert!(is_retired_format(&error), "{error:?}");
 }
 
 #[test]
-fn an_earlier_sampled_recovery_artifact_with_the_old_calibration_label_is_malformed() {
-    // The stored wire carries the calibration label `unmeasured`, which was renamed to
-    // `not_measured` with no alias: the artifact is malformed and decoding refuses it.
+fn an_earlier_sampled_recovery_artifact_is_refused_as_the_retired_format() {
+    // The stored wire also carries the calibration label `unmeasured`, renamed to
+    // `not_measured` with no alias; its bytes are refused by their format before that matters.
     let error = SampledRecoveryArtifactWire::decode(SAMPLED_RECOVERY)
-        .expect_err("the old calibration label is not accepted");
-    match &error {
-        antecedent_io::IoError::Refused { code, message } => {
-            assert_eq!(*code, "invalid_argument", "{message}");
-        }
-        other => panic!("the old calibration label is refused as invalid: {other:?}"),
-    }
+        .expect_err("an earlier save is not read");
+    assert!(is_retired_format(&error), "{error:?}");
     let outcome = SampledRecoveryArtifactWire::consume_with_limits(
         SAMPLED_RECOVERY,
         SampledRecoveryConsumeLimits::default(),
         &ctx(),
     );
-    assert!(outcome.is_err(), "a malformed artifact is not consumed");
+    let error = outcome.expect_err("an earlier save is not consumed");
+    assert!(is_retired_format(&error), "{error:?}");
 }
 
 #[test]
-fn an_earlier_recovery_chain_artifact_is_inspectable_and_refused() {
-    let wire = RecoveryChainArtifactWire::decode(RECOVERY_CHAIN)
-        .expect("the stored wire is still readable");
-    assert_eq!(wire.plan.as_ref().expect("a plan").rule_version, "b2.recovery_chain.v1");
+fn an_earlier_recovery_chain_artifact_is_refused_as_the_retired_format() {
+    let error =
+        RecoveryChainArtifactWire::decode(RECOVERY_CHAIN).expect_err("an earlier save is not read");
+    assert!(is_retired_format(&error), "{error:?}");
     let outcome = RecoveryChainArtifactWire::consume_typed(RECOVERY_CHAIN, &ctx());
-    let error = format!("{:?}", outcome.expect_err("the earlier rule spelling is not accepted"));
-    assert!(error.contains(r#"DecisionMismatch("plan")"#), "{error}");
+    let error = outcome.expect_err("an earlier save is not accepted");
+    assert!(is_retired_format(&error), "{error:?}");
 }
 
 #[test]
-fn an_earlier_mixed_source_artifact_is_inspectable_and_refused() {
-    // The artifact predates the evidence digest, so its format version is no longer current:
-    // it is refused by version before its payload is read.
+fn an_earlier_mixed_source_artifact_is_refused_as_the_retired_format() {
+    // The artifact predates the saved-study container: it is refused by its format before
+    // its payload is read.
     let outcome = consume_mixed_source_artifact(
         MIXED_SOURCE,
         MixedSourceConsumeLimits::default(),
         &ExecutionContext::for_tests(3),
     );
-    let error = format!("{:?}", outcome.expect_err("the earlier format is not accepted"));
-    assert!(error.contains("UnsupportedVersion"), "{error}");
+    let error = outcome.expect_err("an earlier save is not accepted");
+    assert!(is_retired_format(&error), "{error:?}");
 }
 
 #[test]

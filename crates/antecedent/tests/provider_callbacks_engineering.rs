@@ -980,9 +980,11 @@ fn execution_policy_refuses_before_a_provider_probe_or_call() {
     assert!(reused.reused);
     assert_eq!(reused.invocations, 0);
     assert_eq!(calls.get(), 1);
+    // Cancellation is checked before anything reads the provider, so even a stored pure
+    // result is refused: binding it to the provider would run the provider's identity.
     let cancelled = ctx();
     cancelled.cancellation.cancel();
-    let reused = session
+    let refusal = session
         .execute(
             &mut pure_provider,
             &pure(),
@@ -991,8 +993,8 @@ fn execution_policy_refuses_before_a_provider_probe_or_call() {
             &CallbackExecutionPolicy::default(),
             &cancelled,
         )
-        .expect("reuse under cancellation");
-    assert!(reused.reused);
+        .expect_err("cancellation refuses before reuse");
+    assert_eq!(refusal.refusal.code, antecedent_core::reason_code!("cancelled_no_claim"));
     assert_eq!(calls.get(), 1);
 
     let verify =

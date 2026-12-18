@@ -150,11 +150,38 @@ fn write_observation_query_golden() {
     std::fs::write(dir.join(GOLDEN), sealed().export().expect("export")).expect("write the golden");
 }
 
+/// The saved-study container around an edited wire, as `export` writes it.
+fn family_bytes(wire: &ObservationQueryArtifactWire) -> Vec<u8> {
+    antecedent_io_core::compiled_study::export_family_artifact(
+        "observation_query",
+        &[&wire.identity],
+        antecedent_io_core::to_cbor(wire).expect("encode"),
+    )
+    .expect("container")
+}
+
 #[test]
 fn the_observation_query_golden_is_replayed_and_gated() {
     let bytes =
         read_fixture_bytes(&fixture_dir(), GOLDEN, &format!("generate it with `{GENERATOR}`"));
     let fresh = sealed();
+    // The bare earlier-layout bytes are an old save: refused as the retired format.
+    let Err(ObservationQueryArtifactError::Decode(refusal)) =
+        ObservationQueryArtifactWire::decode(&bytes)
+    else {
+        panic!("bare earlier-layout bytes are not a saved-study container");
+    };
+    assert!(
+        refusal.contains(antecedent_core::reason_details::compiled_study::RETIRED_FORMAT),
+        "{refusal}"
+    );
+    // The earlier layout's encoding, held in the container an export writes, keeps replaying.
+    let bytes = antecedent_io_core::compiled_study::export_family_artifact(
+        "observation_query",
+        &[&fresh.identity],
+        &bytes,
+    )
+    .expect("container");
     let decoded = ObservationQueryArtifactWire::decode(&bytes).expect("decodes");
     assert_eq!(decoded.version, OBSERVATION_QUERY_ARTIFACT_VERSION);
     let consumed = decoded
@@ -173,14 +200,14 @@ fn the_observation_query_golden_is_replayed_and_gated() {
     // A newer version is refused at the byte boundary, before the payload is read.
     let mut newer = decoded.clone();
     newer.version = OBSERVATION_QUERY_ARTIFACT_VERSION + 1;
-    let newer_bytes = antecedent_io_core::to_cbor(&newer).expect("encode");
+    let newer_bytes = family_bytes(&newer);
     assert_eq!(
         ObservationQueryArtifactWire::decode(&newer_bytes).unwrap_err(),
         ObservationQueryArtifactError::UnsupportedVersion { version: 2 }
     );
     let mut feature = decoded;
     feature.required_features = vec!["future_feature".into()];
-    let feature_bytes = antecedent_io_core::to_cbor(&feature).expect("encode");
+    let feature_bytes = family_bytes(&feature);
     assert_eq!(
         ObservationQueryArtifactWire::decode(&feature_bytes).unwrap_err(),
         ObservationQueryArtifactError::UnsupportedSemantics("required features")

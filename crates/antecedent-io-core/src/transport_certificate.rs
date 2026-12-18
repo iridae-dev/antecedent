@@ -669,7 +669,9 @@ mod retained_tests {
             .err()
         );
         assert!(refused.contains(RETAINED_ARTIFACT_REFUSAL), "{refused}");
-        // read_bounded_transport_artifact_expecting
+        // read_bounded_transport_artifact_expecting reads the container itself, not a family
+        // artifact: it binds by the digest of the bytes handed over.
+        let retained = RetainedArtifactIdentity::of_bytes(bytes);
         assert_eq!(
             format!(
                 "{:?}",

@@ -517,7 +517,12 @@ fn semantic_mutations_are_refused() {
     // Another format version is refused before the payload is interpreted.
     let mut future = wire.clone();
     future.version = JOINT_LAW_PROPAGATION_ARTIFACT_VERSION + 1;
-    let bytes = antecedent_io_core::to_cbor(&future).expect("encode");
+    let bytes = antecedent_io_core::compiled_study::export_family_artifact(
+        "joint_law_propagation",
+        &[&future.identity],
+        antecedent_io_core::to_cbor(&future).expect("encode"),
+    )
+    .expect("container");
     assert_eq!(
         JointLawPropagationArtifactWire::decode(&bytes),
         Err(JointLawPropagationArtifactError::UnsupportedVersion {

@@ -209,7 +209,28 @@ fn portable_output_is_a_container_and_an_original_frame_still_resumes() {
     let mut legacy = b"ANTCALLBACK1".to_vec();
     ciborium::into_writer(&inspected, &mut legacy).unwrap();
     assert!(ExternalCallbackArtifact::recognizes(&legacy));
-    let mut fresh = ExternalCallbackSession::resume(&legacy, &request).unwrap();
+    // The bare original frame is an earlier save: it refuses as the retired format.
+    match ExternalCallbackSession::resume(&legacy, &request).err() {
+        Some(ExternalCallbackError::Artifact(message)) => {
+            assert!(
+                message.starts_with("reason=invalid_argument: compiled_study.retired_format"),
+                "{message}"
+            );
+        }
+        other => panic!("a bare original frame is the retired format, got {other:?}"),
+    }
+    // The original frame held by the callback's own container still resumes.
+    let family =
+        antecedent_io::compiled_study::open_family_artifact(&bytes, "external_callback").unwrap();
+    let framed = antecedent_io::compiled_study::wrap_family_artifact(
+        &family.kind,
+        &family.identity,
+        &legacy,
+    )
+    .unwrap()
+    .bytes;
+    assert!(ExternalCallbackArtifact::recognizes(&framed));
+    let mut fresh = ExternalCallbackSession::resume(&framed, &request).unwrap();
     let replayed = execute(&mut fresh, &request, &mut provider);
     assert_eq!(replayed.claim.values(), original.claim.values());
     let mut corrupt = bytes;
@@ -457,15 +478,21 @@ fn repeating_one_idempotent_request_counts_against_the_attempt_limit() {
 }
 
 #[test]
-fn a_repeat_after_success_returns_the_recorded_outcome_without_the_provider() {
+fn a_repeat_of_a_side_effecting_request_is_a_new_attempt_under_its_key() {
+    // A side-effecting request is never answered from a stored outcome: its repeat reaches the
+    // provider again under the same idempotency key, and counts against the attempt limit.
     let effects = idempotent_effects();
     let mut provider = Provider::new(&effects);
-    let mut session = ExternalCallbackSession::new().with_attempt_limit(1);
+    let mut session = ExternalCallbackSession::new().with_attempt_limit(2);
     let first = execute(&mut session, &effects, &mut provider);
     let again =
         session.execute(&effects, Some(&mut provider), &ExecutionContext::for_tests(1)).unwrap();
-    assert_eq!(provider.calls, 1);
+    assert_eq!(provider.calls, 2);
     assert_eq!(first.claim.values().unwrap(), again.claim.values().unwrap());
+    assert!(
+        session.execute(&effects, Some(&mut provider), &ExecutionContext::for_tests(1)).is_err()
+    );
+    assert_eq!(provider.calls, 2);
 }
 
 #[test]

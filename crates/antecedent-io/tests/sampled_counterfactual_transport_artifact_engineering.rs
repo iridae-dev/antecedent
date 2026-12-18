@@ -352,7 +352,13 @@ fn resealed_semantic_mutations_are_refused() {
 
 /// Encode a wire without sealing or shape checks, as a tampered file would be.
 fn to_bytes_unchecked(wire: &Wire) -> Vec<u8> {
-    antecedent_io::to_cbor(wire).unwrap()
+    let bytes = antecedent_io::to_cbor(wire).unwrap();
+    antecedent_io::compiled_study::export_family_artifact(
+        "sampled_counterfactual_transport",
+        &[wire.premises_digest.as_str(), wire.data_digest.as_str()],
+        &bytes,
+    )
+    .unwrap()
 }
 
 #[test]

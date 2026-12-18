@@ -319,7 +319,8 @@ mod tests {
                 &ctx,
             )
             .unwrap();
-        let retained = antecedent_io_core::RetainedArtifactIdentity::of_bytes(&bytes);
+        let retained = antecedent_io_core::compiled_study::unbound_invariant_identity(&bytes)
+            .expect("the export is a container");
         let bound =
             PreparedCertifiedSearch::replay_expecting(&bytes, Some(p.identity()), &ctx, &retained);
         same_outcome(&PreparedCertifiedSearch::replay(&bytes, Some(p.identity()), &ctx), &bound);

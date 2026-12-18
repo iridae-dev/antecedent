@@ -661,7 +661,9 @@ mod tests {
         let (_, bytes) = request.export("external_fit", Some(&registry(SOURCE)), &ctx).unwrap();
         let marker = b"SECRET_IMPLEMENTATION_MARKER";
         assert!(!bytes.windows(marker.len()).any(|w| w == marker));
-        let parts = crate::decode_container(KIND, usize::MAX, &[SECTION], &bytes).unwrap();
+        let family =
+            antecedent_io_core::compiled_study::open_family_artifact(&bytes, FAMILY_KIND).unwrap();
+        let parts = crate::decode_container(KIND, usize::MAX, &[SECTION], &family.bytes).unwrap();
         let section = &parts[0];
         assert!(!section.windows(marker.len()).any(|w| w == marker));
         let text = std::str::from_utf8(section).unwrap();

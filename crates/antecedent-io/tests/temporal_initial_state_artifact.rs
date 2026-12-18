@@ -309,10 +309,13 @@ fn initial_state_artifact_refuses_a_resealed_changed_panel_summary() {
 fn initial_state_artifact_is_not_the_specified_initial_state_artifact() {
     assert_ne!(TEMPORAL_INITIAL_STATE_ARTIFACT_FEATURE, TEMPORAL_TRANSPORT_ARTIFACT_FEATURE);
     let bytes = artifact().export().unwrap();
-    // The specified-initial-state sequence artifact decoder refuses these bytes outright (by container version, which the evidence digest bumped).
-    assert_eq!(
-        TemporalSequenceArtifactWire::decode(&bytes).unwrap_err().to_string(),
-        "unsupported container version 1"
+    // The specified-initial-state sequence artifact decoder refuses these bytes outright: its
+    // study container holds an initial-state node, not a sequence one.
+    let refused = TemporalSequenceArtifactWire::decode(&bytes).unwrap_err().to_string();
+    assert!(refused.contains("compiled_study.retired_format"), "{refused}");
+    assert!(
+        refused.contains("`temporal_initial_state` artifact, not a `temporal_transport` one"),
+        "{refused}"
     );
     // A foreign feature marker or kind is refused by this decoder.
     let mut foreign = artifact();

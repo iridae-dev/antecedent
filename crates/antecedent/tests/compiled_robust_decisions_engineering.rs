@@ -213,11 +213,20 @@ fn compiler_binds_joint_source_without_scalar_fit_and_replays_under_independent_
     let last = corrupt.len() - 1;
     corrupt[last] ^= 1;
     assert!(compiled.consume(&corrupt, &ctx).is_err());
+    let inner = antecedent_io::compiled_study::open_family_artifact(&sealed, "scenario_decision")
+        .unwrap()
+        .bytes;
     let mut wire: serde_json::Value =
-        antecedent_io::from_cbor(&sealed[b"ANTE-COMPILED-ROBUST-1".len()..]).unwrap();
+        antecedent_io::from_cbor(&inner[b"ANTE-COMPILED-ROBUST-1".len()..]).unwrap();
     wire["result"]["actions"][0]["range"] = serde_json::json!([91.0, 92.0]);
-    let mut forged = b"ANTE-COMPILED-ROBUST-1".to_vec();
-    forged.extend(antecedent_io::to_cbor(&wire).unwrap());
+    let mut forged_inner = b"ANTE-COMPILED-ROBUST-1".to_vec();
+    forged_inner.extend(antecedent_io::to_cbor(&wire).unwrap());
+    let forged = antecedent_io::compiled_study::export_family_artifact(
+        "scenario_decision",
+        &[compiled.program_identity()],
+        forged_inner,
+    )
+    .unwrap();
     assert!(compiled.consume(&forged, &ctx).is_err());
 }
 #[test]
@@ -238,7 +247,8 @@ fn replay_decision_expecting_binds_the_retained_result_bytes() {
     let compiled = compile(&p, s, StructuralPolicy::Maximin, &ctx);
     let sealed = compiled.export(&ctx).unwrap();
     let contract = compiled.decision_contract().decision();
-    let retained = RetainedArtifactIdentity::of_bytes(&sealed);
+    // The consumer retains the container's identity, held apart from the bytes it reads.
+    let retained = antecedent_io::compiled_study::unbound_invariant_identity(&sealed).unwrap();
     let plain = compiled
         .source()
         .replay_decision(contract, compiled.program_identity(), &sealed, &ctx)
@@ -254,6 +264,26 @@ fn replay_decision_expecting_binds_the_retained_result_bytes() {
         .replay_decision_expecting(contract, compiled.program_identity(), &sealed, &ctx, &other)
         .unwrap_err();
     assert_eq!(refused.reason_code(), Some("external_binding_mismatch"), "{refused}");
+    // A well-formed container that is not the retained one is a binding mismatch.
+    let substitute = antecedent_io::compiled_study::export_family_artifact(
+        "scenario_decision",
+        &["another program"],
+        b"another result",
+    )
+    .unwrap();
+    let refused = compiled
+        .source()
+        .replay_decision_expecting(
+            contract,
+            compiled.program_identity(),
+            &substitute,
+            &ctx,
+            &retained,
+        )
+        .unwrap_err();
+    assert_eq!(refused.reason_code(), Some("external_binding_mismatch"), "{refused}");
+    // A container with an edited byte fails its own checks before any reading, and is
+    // refused as damaged, never mistaken for an earlier format.
     let mut corrupt = sealed.clone();
     let last = corrupt.len() - 1;
     corrupt[last] ^= 1;
@@ -261,7 +291,7 @@ fn replay_decision_expecting_binds_the_retained_result_bytes() {
         .source()
         .replay_decision_expecting(contract, compiled.program_identity(), &corrupt, &ctx, &retained)
         .unwrap_err();
-    assert_eq!(refused.reason_code(), Some("external_binding_mismatch"), "{refused}");
+    assert!(!refused.to_string().contains("retired_format"), "{refused}");
 }
 #[test]
 fn incomplete_search_and_unidentified_mass_never_become_a_complete_choice() {
@@ -507,12 +537,23 @@ fn bounded_requests_and_wrong_binding_refuse_and_failed_evaluation_stays_incompl
         failed.decision().structural.atoms[0].status,
         antecedent_design::decision_structural::AtomStatus::Unevaluated(_)
     ));
+    let inner = antecedent_io::compiled_study::open_family_artifact(
+        &s.export(&ctx).unwrap(),
+        "scenario_carrier",
+    )
+    .unwrap()
+    .bytes;
     let mut wire: serde_json::Value =
-        antecedent_io::from_cbor(&s.export(&ctx).unwrap()[b"ANTE-JOINT-SCENARIOS-1".len()..])
-            .unwrap();
+        antecedent_io::from_cbor(&inner[b"ANTE-JOINT-SCENARIOS-1".len()..]).unwrap();
     wire["version"] = serde_json::json!(2);
-    let mut bytes = b"ANTE-JOINT-SCENARIOS-1".to_vec();
-    bytes.extend(antecedent_io::to_cbor(&wire).unwrap());
+    let mut edited = b"ANTE-JOINT-SCENARIOS-1".to_vec();
+    edited.extend(antecedent_io::to_cbor(&wire).unwrap());
+    let bytes = antecedent_io::compiled_study::export_family_artifact(
+        "scenario_carrier",
+        &[s.identity()],
+        edited,
+    )
+    .unwrap();
     assert!(JointScenarioCarrier::consume(&bytes, s.identity(), &ctx).is_err());
 }
 #[test]

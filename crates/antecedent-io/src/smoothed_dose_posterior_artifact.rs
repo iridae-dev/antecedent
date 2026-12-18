@@ -529,7 +529,7 @@ impl SmoothedDosePosteriorArtifactWire {
         ctx: &antecedent_core::ExecutionContext,
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<Self, Refusal> {
-        antecedent_io_core::bind_retained_artifact(bytes, retained)
+        antecedent_io_core::compiled_study::bind_family_container(bytes, retained)
             .map_err(|error| Refusal::Undecodable(error.to_string()))?;
         Self::consume_typed_with_context(bytes, limits, ctx)
     }
@@ -555,7 +555,7 @@ impl SmoothedDosePosteriorArtifactWire {
         limits: PosteriorRowConsumeLimits,
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<Self, Refusal> {
-        antecedent_io_core::bind_retained_artifact(bytes, retained)
+        antecedent_io_core::compiled_study::bind_family_container(bytes, retained)
             .map_err(|error| Refusal::Undecodable(error.to_string()))?;
         Self::consume_typed(bytes, limits)
     }
@@ -565,6 +565,17 @@ impl SmoothedDosePosteriorArtifactWire {
         limits: PosteriorRowConsumeLimits,
         ctx: Option<&antecedent_core::ExecutionContext>,
     ) -> Result<Self, Refusal> {
+        // The caller's memory limit funds the bytes before the container is opened.
+        let _admitted = ctx
+            .map(|ctx| {
+                antecedent_io_core::artifact_admission::admit_artifact(ctx, bytes).map_err(
+                    |error| match error {
+                        IoError::Admission(error) => exhausted(Some(error)),
+                        other => Refusal::Undecodable(other.to_string()),
+                    },
+                )
+            })
+            .transpose()?;
         let mut wire = Self::decode(bytes).map_err(|e| match e {
             IoError::Refused { .. } => Refusal::UnsupportedSemantics("shape"),
             other => Refusal::Undecodable(other.to_string()),

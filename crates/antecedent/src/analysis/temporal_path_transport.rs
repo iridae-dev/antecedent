@@ -2069,11 +2069,21 @@ mod continuous_chain_tests {
             },
             replay,
         );
-        let mut legacy: ContinuousChainTransportWire = antecedent_io::from_cbor(&artifact).unwrap();
+        let inner = crate::analysis::family_container::unseal_io(
+            &artifact,
+            FAMILY_KIND_CONTINUOUS_CHAIN_TRANSPORT,
+        )
+        .unwrap();
+        let mut legacy: ContinuousChainTransportWire = antecedent_io::from_cbor(&inner).unwrap();
         legacy.result_fingerprint =
             continuous_chain_fingerprint_with_status(&candidate.result, "calibrated");
         let replay = consume_continuous_chain_transport(
-            &antecedent_io::to_cbor(&legacy).unwrap(),
+            &antecedent_io_core::compiled_study::export_family_artifact(
+                FAMILY_KIND_CONTINUOUS_CHAIN_TRANSPORT,
+                &[&plan.lowered().identity().to_hex()],
+                antecedent_io::to_cbor(&legacy).unwrap(),
+            )
+            .unwrap(),
             plan.lowered().identity(),
             &ctx,
         )

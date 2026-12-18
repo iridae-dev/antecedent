@@ -105,8 +105,25 @@ fn write_predictive_assessment_golden() {
 
 #[test]
 fn the_predictive_assessment_golden_is_rescored_and_gated() {
-    let bytes = load(PREDICTIVE_GOLDEN);
+    let bare = load(PREDICTIVE_GOLDEN);
     let fresh = PredictiveAssessmentArtifact::seal(&assessment_spec(), &ctx()).expect("seals");
+    // The bare earlier-layout bytes are an old save: refused as the retired format.
+    let Err(refusal) = PredictiveAssessmentArtifact::from_bytes(&bare, None, &ctx()) else {
+        panic!("bare earlier-layout bytes are not a saved-study container");
+    };
+    assert!(
+        refusal
+            .to_string()
+            .contains(antecedent_core::reason_details::compiled_study::RETIRED_FORMAT),
+        "{refusal}"
+    );
+    // The earlier layout's encoding, held in the container an export writes, keeps replaying.
+    let bytes = antecedent_io::compiled_study::export_family_artifact(
+        "predictive_assessment",
+        &[&fresh.identity().digest],
+        &bare,
+    )
+    .expect("container");
     // The stored artifact re-scores under the identity the current producer mints for the
     // same specification, and a caller-supplied identity for other observations is refused.
     let consumed = PredictiveAssessmentArtifact::from_bytes(&bytes, Some(fresh.identity()), &ctx())

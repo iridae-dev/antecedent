@@ -446,10 +446,18 @@ impl PeriodRefreshArtifactWire {
     /// # Errors
     /// An unsupported version, a decoding failure, or a foreign feature or kind.
     pub fn decode(bytes: &[u8]) -> Result<Self, IoError> {
-        let family = antecedent_io_core::compiled_study::open_family_artifact(
+        let family = match antecedent_io_core::compiled_study::open_family_artifact(
             bytes,
             PERIOD_REFRESH_ARTIFACT_KIND,
-        )?;
+        ) {
+            Ok(family) => family,
+            Err(error) => {
+                // The summary-only form is a family of its own: name it, not the container refusal.
+                let summary = antecedent_io_core::compiled_study::family_artifact_kind(bytes)
+                    .is_some_and(|kind| kind == PERIOD_REFRESH_SUMMARY_KIND);
+                return Err(if summary { summary_only_refusal() } else { error });
+            }
+        };
         let bytes = family.bytes.as_slice();
         let decoded: Result<Self, IoError> = crate::decode_with_version(bytes, |version| {
             if version == PERIOD_REFRESH_ARTIFACT_VERSION {
@@ -462,16 +470,7 @@ impl PeriodRefreshArtifactWire {
             Ok(wire) => wire,
             Err(error) => {
                 if PeriodRefreshSummaryWire::decode(bytes).is_ok() {
-                    return Err(IoError::Refused {
-                        code: reason_code!("invalid_argument"),
-                        message: format!(
-                            "{}: this is the summary-only form, which keeps no rows, so it \
-                             cannot be read as the full ledger; load it with the summary-only \
-                             reader, or export the full ledger from a fit that still retains \
-                             its rows",
-                            antecedent_core::reason_details::period_refresh::SUMMARY_ONLY
-                        ),
-                    });
+                    return Err(summary_only_refusal());
                 }
                 return Err(error);
             }
@@ -727,6 +726,19 @@ impl PeriodRefreshArtifactWire {
             }
         }
         Ok(())
+    }
+}
+
+/// The refusal of the summary-only form read as the full ledger.
+fn summary_only_refusal() -> IoError {
+    IoError::Refused {
+        code: reason_code!("invalid_argument"),
+        message: format!(
+            "{}: this is the summary-only form, which keeps no rows, so it cannot be read as the \
+             full ledger; load it with the summary-only reader, or export the full ledger from a \
+             fit that still retains its rows",
+            antecedent_core::reason_details::period_refresh::SUMMARY_ONLY
+        ),
     }
 }
 

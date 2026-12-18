@@ -228,8 +228,11 @@ fn source_projection_original_artifact_replay_refuses_resealed_numerical_changes
     );
     for field in ["value", "coordinate", "snapshot", "source", "unresolved"] {
         let original = artifact.export().unwrap();
+        let family =
+            antecedent_io::compiled_study::open_family_artifact(&original, "source_projection")
+                .unwrap();
         let mut mutant: Mutant = antecedent_io::convert::from_cbor(
-            original.strip_prefix(b"ANTE-SOURCE-PROJECTION-1\0").unwrap(),
+            family.bytes.strip_prefix(b"ANTE-SOURCE-PROJECTION-1\0").unwrap(),
         )
         .unwrap();
         match field {
@@ -248,8 +251,14 @@ fn source_projection_original_artifact_replay_refuses_resealed_numerical_changes
         ))
         .unwrap();
         mutant.identity = antecedent_core::blake3_hex(&sealed);
-        let mut resealed = b"ANTE-SOURCE-PROJECTION-1\0".to_vec();
-        resealed.extend(antecedent_io::convert::to_cbor(&mutant).unwrap());
+        let mut inner = b"ANTE-SOURCE-PROJECTION-1\0".to_vec();
+        inner.extend(antecedent_io::convert::to_cbor(&mutant).unwrap());
+        let resealed = antecedent_io::compiled_study::export_family_artifact(
+            "source_projection",
+            &[&mutant.identity],
+            &inner,
+        )
+        .unwrap();
         assert!(
             SourceProjectionArtifact::consume(&resealed, &mutant.identity)
                 .unwrap_err()
@@ -258,8 +267,18 @@ fn source_projection_original_artifact_replay_refuses_resealed_numerical_changes
             "{field}"
         );
     }
-    let mut bytes = artifact.export().unwrap();
-    bytes.pop();
+    let exported = artifact.export().unwrap();
+    let mut inner =
+        antecedent_io::compiled_study::open_family_artifact(&exported, "source_projection")
+            .unwrap()
+            .bytes;
+    inner.pop();
+    let bytes = antecedent_io::compiled_study::export_family_artifact(
+        "source_projection",
+        &[artifact.identity()],
+        &inner,
+    )
+    .unwrap();
     assert_eq!(
         SourceProjectionArtifact::consume(&bytes, artifact.identity()).unwrap_err().to_string(),
         "reason=invalid_argument: source_projection.invalid_artifact"

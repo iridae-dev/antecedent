@@ -824,17 +824,21 @@ mod retained_tests {
     #[test]
     fn source_evidence_expecting_binds_the_retained_bytes() {
         let (bytes, retained) = antecedent_io_core::compiled_study::retained_fixture();
+        // The analysis result a source is read from is not an exported container: its bytes
+        // bind by their own digest.
+        let raw = b"not an artifact".to_vec();
+        let raw_retained = antecedent_io_core::RetainedArtifactIdentity::of_bytes(&raw);
         let other = other_artifact();
         same_outcome(
-            &SourceEvidence::from_result(&bytes),
-            &SourceEvidence::from_result_expecting(&bytes, &retained),
+            &SourceEvidence::from_result(&raw),
+            &SourceEvidence::from_result_expecting(&raw, &raw_retained),
         );
-        refused_as_not_retained(&SourceEvidence::from_result_expecting(&bytes, &other));
+        refused_as_not_retained(&SourceEvidence::from_result_expecting(&raw, &other));
         same_outcome(
-            &SourceEvidence::from_external(&bytes),
-            &SourceEvidence::from_external_expecting(&bytes, &retained),
+            &SourceEvidence::from_external(&raw),
+            &SourceEvidence::from_external_expecting(&raw, &raw_retained),
         );
-        refused_as_not_retained(&SourceEvidence::from_external_expecting(&bytes, &other));
+        refused_as_not_retained(&SourceEvidence::from_external_expecting(&raw, &other));
         same_outcome(
             &SourceEvidence::consume(&bytes),
             &SourceEvidence::consume_expecting(&bytes, &retained),

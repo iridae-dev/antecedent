@@ -704,6 +704,15 @@ impl RecoveryArtifactWire {
     ) -> Result<ConsumedRecovery, RecoveryArtifactError> {
         let unsupported = |_: IoError| RecoveryArtifactError::UnsupportedSemantics("decode");
         let wire = Self::decode(bytes).map_err(|e| match e {
+            // An earlier save is no saved-study container: name the retired format.
+            IoError::Refused { .. }
+                if e.reason_detail()
+                    == Some(antecedent_core::reason_details::compiled_study::RETIRED_FORMAT) =>
+            {
+                RecoveryArtifactError::UnsupportedSemantics(
+                    antecedent_core::reason_details::compiled_study::RETIRED_FORMAT,
+                )
+            }
             IoError::Refused { .. } => RecoveryArtifactError::UnsupportedSemantics("shape"),
             other => unsupported(other),
         })?;

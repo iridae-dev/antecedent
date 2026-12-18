@@ -1012,9 +1012,29 @@ fn a_z_transport_artifact_is_refused_by_the_mz_consumer() {
     let built = builder();
     let bytes = baseline_bytes(&prepare(&built));
     let ctx = ExecutionContext::for_tests(1);
+    // The z-transport container is another family's: the mz consumer does not open it.
     assert!(matches!(
         antecedent::consume_mz_transport_artifact(
             &bytes,
+            antecedent_io::mz_transport_artifact::MzTransportConsumeLimits::default(),
+            &ctx
+        ),
+        Err(error)
+            if error.to_string().contains(antecedent_core::reason_details::compiled_study::RETIRED_FORMAT)
+    ));
+    // The z-transport encoding itself, held by a container of the mz family, is refused by the
+    // mz format's own version check.
+    let family =
+        antecedent_io::compiled_study::open_family_artifact(&bytes, "z_transport").unwrap().bytes;
+    let rewrapped = antecedent_io::compiled_study::export_family_artifact(
+        "mz_transport",
+        &["premises", "data", "evidence"],
+        family,
+    )
+    .unwrap();
+    assert!(matches!(
+        antecedent::consume_mz_transport_artifact(
+            &rewrapped,
             antecedent_io::mz_transport_artifact::MzTransportConsumeLimits::default(),
             &ctx
         ),

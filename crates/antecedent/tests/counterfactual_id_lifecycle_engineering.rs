@@ -592,7 +592,12 @@ fn consumer_limits_refuse_before_any_work_and_bounds_hold_at_export() {
     let mut value: serde_json::Value = serde_json::to_value(&base).unwrap();
     value["levels"][0] = serde_json::json!([0, 1, 2, 3, 4]);
     let forged: CounterfactualIdArtifactWire = serde_json::from_value(value).unwrap();
-    let forged_bytes = antecedent_io::to_cbor(&forged).unwrap();
+    let forged_bytes = antecedent_io_core::compiled_study::export_family_artifact(
+        "counterfactual_id",
+        &[&forged.premises_digest, &forged.data_digest],
+        antecedent_io::to_cbor(&forged).unwrap(),
+    )
+    .unwrap();
     assert_eq!(
         consume_counterfactual_id_artifact(
             &forged_bytes,
@@ -611,10 +616,28 @@ fn the_two_cross_world_formats_refuse_each_other() {
     // refusal is the closed wire (this format's fields are unknown to it).
     let error = CrossWorldArtifactWire::decode(&bytes).unwrap_err();
     assert!(matches!(&error, CrossWorldArtifactError::Decode(_)), "{error:?}");
+    // The same encoding held by a container of the edge-contrast family is refused by that
+    // reader's own closed wire.
+    let inner = antecedent_io::compiled_study::open_family_artifact(&bytes, "counterfactual_id")
+        .unwrap()
+        .bytes;
+    let rewrapped = antecedent_io_core::compiled_study::export_family_artifact(
+        "cross_world",
+        &["premises", "data"],
+        inner,
+    )
+    .unwrap();
+    let error = CrossWorldArtifactWire::decode(&rewrapped).unwrap_err();
+    assert!(matches!(&error, CrossWorldArtifactError::Decode(_)), "{error:?}");
     // This format's bytes carrying the edge-contrast feature marker: refused on the marker.
     let mut marked = wire_of(&frontdoor_effect());
     marked.required_features = vec![CROSS_WORLD_ARTIFACT_FEATURE.into()];
-    let marked_bytes = antecedent_io::to_cbor(&marked).unwrap();
+    let marked_bytes = antecedent_io_core::compiled_study::export_family_artifact(
+        "counterfactual_id",
+        &[&marked.premises_digest, &marked.data_digest],
+        antecedent_io::to_cbor(&marked).unwrap(),
+    )
+    .unwrap();
     let error = consume_counterfactual_id_artifact(
         &marked_bytes,
         CounterfactualIdConsumeLimits::default(),

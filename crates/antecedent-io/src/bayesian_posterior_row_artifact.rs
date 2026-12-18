@@ -856,7 +856,7 @@ impl PosteriorRowArtifactWire {
         limits: PosteriorRowConsumeLimits,
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<Self, PosteriorRowArtifactError> {
-        antecedent_io_core::bind_retained_artifact(bytes, retained)
+        antecedent_io_core::compiled_study::bind_family_container(bytes, retained)
             .map_err(|error| PosteriorRowArtifactError::Undecodable(error.to_string()))?;
         Self::consume_typed(bytes, limits)
     }
@@ -884,7 +884,7 @@ impl PosteriorRowArtifactWire {
         ctx: &antecedent_core::ExecutionContext,
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<Self, PosteriorRowArtifactError> {
-        antecedent_io_core::bind_retained_artifact(bytes, retained)
+        antecedent_io_core::compiled_study::bind_family_container(bytes, retained)
             .map_err(|error| PosteriorRowArtifactError::Undecodable(error.to_string()))?;
         Self::consume_typed_with_context(bytes, limits, ctx)
     }
@@ -920,7 +920,13 @@ impl PosteriorRowArtifactWire {
             )
         })?;
         let mut wire = Self::decode(bytes).map_err(|e| match e {
-            IoError::Refused { .. } => PosteriorRowArtifactError::UnsupportedSemantics("shape"),
+            // Bytes that are no container of this family are undecodable, not a shape refusal.
+            IoError::Refused { .. }
+                if e.reason_detail()
+                    != Some(antecedent_core::reason_details::compiled_study::RETIRED_FORMAT) =>
+            {
+                PosteriorRowArtifactError::UnsupportedSemantics("shape")
+            }
             other => PosteriorRowArtifactError::Undecodable(other.to_string()),
         })?;
         wire.request.check_limits(&limits)?;
@@ -978,7 +984,7 @@ impl PosteriorRowArtifactWire {
         ctx: &antecedent_core::ExecutionContext,
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<(Self, CompiledPosteriorRow), PosteriorRowArtifactError> {
-        antecedent_io_core::bind_retained_artifact(bytes, retained)
+        antecedent_io_core::compiled_study::bind_family_container(bytes, retained)
             .map_err(|error| PosteriorRowArtifactError::Undecodable(error.to_string()))?;
         Self::consume_prepared_with_context(bytes, limits, ctx)
     }

@@ -268,8 +268,21 @@ fn the_summary_only_export_serves_the_least_squares_fit_and_is_not_the_ledger() 
     assert_eq!(consumer.beta(), fit.beta.as_deref());
     assert_eq!(consumer.residual_variance(), fit.residual_variance);
     assert_eq!(consumer.source_digest(), fit.source_digest);
-    // Neither form is read as the other.
-    let message = invalid_event(SummaryOnlyFit::consume(&ledger_bytes));
+    // Neither form is read as the other: the ledger encoding offered as the summary's own
+    // container is refused by the summary's decoder.
+    let ledger = antecedent_io::compiled_study::open_family_artifact(
+        &ledger_bytes,
+        antecedent_io::period_refresh_artifact::PERIOD_REFRESH_ARTIFACT_KIND,
+    )
+    .unwrap();
+    let ledger_as_summary = antecedent_io::compiled_study::wrap_family_artifact(
+        antecedent_io::period_refresh_artifact::PERIOD_REFRESH_SUMMARY_KIND,
+        &ledger.identity,
+        &ledger.bytes,
+    )
+    .unwrap()
+    .bytes;
+    let message = invalid_event(SummaryOnlyFit::consume(&ledger_as_summary));
     assert!(
         message.starts_with("cbor error: Custom(\"unknown field `series_id`, expected one of"),
         "{message}"

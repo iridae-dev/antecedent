@@ -55,7 +55,7 @@ fn a_newer_provider_verification_receipt_is_an_unsupported_version() {
 #[test]
 fn a_newer_external_callback_envelope_is_an_unsupported_version() {
     let meta = newer_body();
-    let bytes = encode_container(
+    let inner = encode_container(
         &ArtifactContainer {
             kind: "external_callback_v1",
             note: "external_callback",
@@ -69,6 +69,13 @@ fn a_newer_external_callback_envelope_is_an_unsupported_version() {
         ],
     )
     .expect("container");
+    // A saved callback artifact is the study container around that envelope.
+    let bytes = antecedent_io_core::compiled_study::export_family_artifact(
+        "external_callback",
+        &["external-callback:lab"],
+        inner,
+    )
+    .expect("study container");
     match ExternalCallbackArtifact::inspect(&bytes) {
         Err(IoError::UnsupportedVersion { version }) => assert_eq!(version, 2),
         other => panic!("expected an unsupported version, got {other:?}"),

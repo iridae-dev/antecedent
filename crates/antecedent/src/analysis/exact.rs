@@ -32,7 +32,7 @@ use crate::planner::lowered::ProgramCell;
 use crate::support::unit::UnitId;
 
 const EXACT_LAW: UnitId = UnitId::new("structural.exact_law_transport");
-const EXACT_TRANSPORT_FORMAT: &str = "antecedent.exact_transport.v2";
+pub(crate) const EXACT_TRANSPORT_FORMAT: &str = "antecedent.exact_transport.v2";
 
 /// Distinct identity layers for a prepared exact-law study.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

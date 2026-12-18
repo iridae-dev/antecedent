@@ -1728,7 +1728,8 @@ pub(super) mod tests {
                 consume_z_transport_artifact(&artifact, &ExecutionContext::for_tests(8)).unwrap();
             assert_eq!(consumed.distribution().probabilities, result.distribution().probabilities);
             let mut forged: antecedent_io::z_transport_artifact::ZTransportArtifactWire =
-                antecedent_io::from_cbor(&artifact).unwrap();
+                antecedent_io::z_transport_artifact::ZTransportArtifactWire::decode(&artifact)
+                    .unwrap();
             forged.result.probabilities[0] += 0.01;
             assert!(
                 consume_z_transport_artifact(
@@ -1743,7 +1744,8 @@ pub(super) mod tests {
             let names: Vec<String> = (0..nodes).map(|i| format!("n{i}")).collect();
             let named = result.export_named(&prepared, &names).unwrap();
             let wire: antecedent_io::z_transport_artifact::ZTransportArtifactWire =
-                antecedent_io::from_cbor(&named).unwrap();
+                antecedent_io::z_transport_artifact::ZTransportArtifactWire::decode(&named)
+                    .unwrap();
             wire.check_variable_names(&names).unwrap();
             let mut swapped = names.clone();
             swapped.swap(0, nodes - 1);
@@ -1758,7 +1760,8 @@ pub(super) mod tests {
                 .is_err()
             );
             let mut forged_proof: antecedent_io::z_transport_artifact::ZTransportArtifactWire =
-                antecedent_io::from_cbor(&artifact).unwrap();
+                antecedent_io::z_transport_artifact::ZTransportArtifactWire::decode(&artifact)
+                    .unwrap();
             forged_proof.proof.root = forged_proof.proof.root.wrapping_add(1);
             assert!(
                 consume_z_transport_artifact(
@@ -1768,7 +1771,8 @@ pub(super) mod tests {
                 .is_err()
             );
             let mut forged_program: antecedent_io::z_transport_artifact::ZTransportArtifactWire =
-                antecedent_io::from_cbor(&artifact).unwrap();
+                antecedent_io::z_transport_artifact::ZTransportArtifactWire::decode(&artifact)
+                    .unwrap();
             let program = &mut forged_program.program;
             program.executable = program.executable.wrapping_add(1);
             assert!(
@@ -1779,7 +1783,8 @@ pub(super) mod tests {
                 .is_err()
             );
             let mut forged_schema: antecedent_io::z_transport_artifact::ZTransportArtifactWire =
-                antecedent_io::from_cbor(&artifact).unwrap();
+                antecedent_io::z_transport_artifact::ZTransportArtifactWire::decode(&artifact)
+                    .unwrap();
             forged_schema.program.variables[0].1 = "forged-coordinate".into();
             assert!(
                 consume_z_transport_artifact(
@@ -2202,23 +2207,30 @@ pub(super) mod tests {
         let bytes =
             prepared.estimate(&ExecutionContext::for_tests(11)).unwrap().export(&prepared).unwrap();
         let ctx = ExecutionContext::for_tests(12);
-        let wire: ZTransportArtifactWire = antecedent_io::from_cbor(&bytes).unwrap();
+        let wire = ZTransportArtifactWire::decode(&bytes).unwrap();
         consume_z_transport_artifact(&bytes, &ctx).unwrap();
 
         // Another format version is refused before anything else is decoded.
         let mut other_version = wire.clone();
         other_version.version += 1;
         assert!(matches!(
-            consume_z_transport_artifact(&antecedent_io::to_cbor(&other_version).unwrap(), &ctx),
+            consume_z_transport_artifact(&other_version.export().unwrap(), &ctx),
             Err(IoError::UnsupportedVersion { .. })
         ));
 
         // An unknown top-level field is a schema violation, not an extension.
+        let inner = crate::analysis::family_container::unseal_io(&bytes, "z_transport").unwrap();
         let mut map: std::collections::BTreeMap<String, ciborium::Value> =
-            ciborium::from_reader(bytes.as_slice()).unwrap();
+            ciborium::from_reader(inner.as_slice()).unwrap();
         map.insert("extra".into(), ciborium::Value::Integer(1.into()));
         let mut extended = Vec::new();
         ciborium::into_writer(&map, &mut extended).unwrap();
+        let extended = antecedent_io_core::compiled_study::export_family_artifact(
+            "z_transport",
+            &[&wire.premises_digest, &wire.evidence_digest],
+            extended,
+        )
+        .unwrap();
         assert!(consume_z_transport_artifact(&extended, &ctx).is_err());
 
         // A stored law whose probabilities were changed no longer replays.
@@ -2226,17 +2238,12 @@ pub(super) mod tests {
         let cells = &mut tampered.laws[0].probabilities;
         cells[0] += 0.05;
         cells[1] -= 0.05;
-        assert!(
-            consume_z_transport_artifact(&antecedent_io::to_cbor(&tampered).unwrap(), &ctx)
-                .is_err()
-        );
+        assert!(consume_z_transport_artifact(&tampered.export().unwrap(), &ctx).is_err());
 
         // A stored result that was edited is refused even though the laws replay.
         let mut forged = wire.clone();
         forged.result.probabilities[0] += 1e-9;
-        assert!(
-            consume_z_transport_artifact(&antecedent_io::to_cbor(&forged).unwrap(), &ctx).is_err()
-        );
+        assert!(consume_z_transport_artifact(&forged.export().unwrap(), &ctx).is_err());
 
         // Consumer limits bind whatever the artifact declared for itself.
         let tight = ZTransportConsumeLimits {
@@ -2274,7 +2281,7 @@ pub(super) mod tests {
         let mut oversize = wire;
         oversize.max_support_rows = usize::MAX;
         assert!(matches!(
-            consume_z_transport_artifact(&antecedent_io::to_cbor(&oversize).unwrap(), &ctx),
+            consume_z_transport_artifact(&oversize.export().unwrap(), &ctx),
             Err(IoError::ZTransport(
                 antecedent_io::z_transport_artifact::ZTransportArtifactError::LimitsExceeded(_)
             ))

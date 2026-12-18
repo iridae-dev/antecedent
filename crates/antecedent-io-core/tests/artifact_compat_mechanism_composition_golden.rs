@@ -108,6 +108,16 @@ fn sealed() -> MechanismCompositionArtifactWire {
     MechanismCompositionArtifactWire::seal(&chain_spec(), law_query(), &ctx()).expect("seals")
 }
 
+/// The saved-study container around an edited wire, as `export` writes it.
+fn family_bytes(wire: &MechanismCompositionArtifactWire) -> Vec<u8> {
+    antecedent_io_core::compiled_study::export_family_artifact(
+        "mechanism_composition",
+        &[&wire.premises_digest],
+        antecedent_io_core::to_cbor(wire).expect("encode"),
+    )
+    .expect("container")
+}
+
 #[test]
 #[ignore = "writes tests/fixtures; run with `-- --ignored write_`"]
 fn write_mechanism_composition_golden() {
@@ -121,6 +131,23 @@ fn the_mechanism_composition_golden_is_replayed_and_gated() {
     let bytes =
         read_fixture_bytes(&fixture_dir(), GOLDEN, &format!("generate it with `{GENERATOR}`"));
     let fresh = sealed();
+    // The bare earlier-layout bytes are an old save: refused as the retired format.
+    let Err(MechanismCompositionArtifactError::Decode(refusal)) =
+        MechanismCompositionArtifactWire::decode(&bytes)
+    else {
+        panic!("bare earlier-layout bytes are not a saved-study container");
+    };
+    assert!(
+        refusal.contains(antecedent_core::reason_details::compiled_study::RETIRED_FORMAT),
+        "{refusal}"
+    );
+    // The earlier layout's encoding, held in the container an export writes, keeps replaying.
+    let bytes = antecedent_io_core::compiled_study::export_family_artifact(
+        "mechanism_composition",
+        &[&fresh.premises_digest],
+        &bytes,
+    )
+    .expect("container");
     let decoded = MechanismCompositionArtifactWire::decode(&bytes).expect("decodes");
     assert_eq!(decoded.version, MECHANISM_COMPOSITION_ARTIFACT_VERSION);
     let consumed = decoded
@@ -136,7 +163,7 @@ fn the_mechanism_composition_golden_is_replayed_and_gated() {
     // A newer version is refused at the byte boundary, before the payload is read.
     let mut newer = decoded.clone();
     newer.version = MECHANISM_COMPOSITION_ARTIFACT_VERSION + 1;
-    let newer_bytes = antecedent_io_core::to_cbor(&newer).expect("encode");
+    let newer_bytes = family_bytes(&newer);
     assert_eq!(
         MechanismCompositionArtifactWire::decode(&newer_bytes).unwrap_err(),
         MechanismCompositionArtifactError::UnsupportedVersion { version: 2 }
@@ -144,7 +171,7 @@ fn the_mechanism_composition_golden_is_replayed_and_gated() {
     // An unknown required feature is refused even under a consistent identity.
     let mut feature = decoded;
     feature.required_features = vec!["future_feature".into()];
-    let feature_bytes = antecedent_io_core::to_cbor(&feature).expect("encode");
+    let feature_bytes = family_bytes(&feature);
     assert_eq!(
         MechanismCompositionArtifactWire::decode(&feature_bytes).unwrap_err(),
         MechanismCompositionArtifactError::UnsupportedSemantics("required features")
