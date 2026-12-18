@@ -698,8 +698,9 @@ class OneScientificEntryPoint(unittest.TestCase):
         from _repo import WORKSPACE_TEST_FEATURES
 
         runner = self.read("scripts/test.sh")
-        line = next(ln for ln in runner.splitlines() if ln.startswith("workspace=("))
-        declared = line.split("--features ", 1)[1].rstrip(")").split(",")
+        line = next(ln for ln in runner.splitlines() if ln.startswith("workspace_features="))
+        self.assertIn('workspace=(--workspace --features "$workspace_features")', runner)
+        declared = line.split("=", 1)[1].strip('"').split(",")
         # The lane also builds the optional learner and Gaussian-process features of the
         # two crates that own them; every other feature is the workspace test build's.
         optional = ("antecedent-learn/", "antecedent-model/")
