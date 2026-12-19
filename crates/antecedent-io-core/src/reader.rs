@@ -750,6 +750,11 @@ impl MappedArtifactReader {
         if len != expected {
             return Err(IoError::ManifestMismatch { message: "uncompressed mmap size mismatch" });
         }
+        // The same section bound every other reader applies: a mapped view allocates
+        // nothing, but its consumers read the whole section.
+        if len > self.limits.max_section_bytes {
+            return Err(IoError::TooLarge);
+        }
         self.stats.mmap_views += 1;
         let on_wire_len = self.index[pos].on_wire_len;
         note_loaded(&mut self.stats, &mut self.loaded[pos], on_wire_len, false);
