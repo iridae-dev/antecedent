@@ -277,6 +277,11 @@ class StructuredRefusal(CausalUnsupportedError):
 
         state = dict(self.__dict__)
         state["fields"] = thaw(self.fields)
+        # A refusal that lists itself (`refusals = (self,)`) would pickle forever: the
+        # reference to itself is stored as a marker and restored as the new object.
+        for key, value in state.items():
+            if isinstance(value, tuple) and any(item is self for item in value):
+                state[key] = tuple(_SELF if item is self else item for item in value)
         return _restore_structured_refusal, (original, self.args, state)
 
 
@@ -289,8 +294,18 @@ def _restore_structured_refusal(
 
     if "fields" in state:
         state = {**state, "fields": freeze(state["fields"])}
+    state = {
+        key: tuple(refusal if isinstance(item, str) and item == _SELF else item for item in value)
+        if isinstance(value, tuple)
+        else value
+        for key, value in state.items()
+    }
     refusal.__dict__.update(state)
     return refusal
+
+
+#: Stands for the refusal itself inside its pickled state.
+_SELF = "antecedent.errors:self"
 
 
 class EffectNotIdentified(CausalUnsupportedError, CausalCompileError):
