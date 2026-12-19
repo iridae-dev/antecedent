@@ -2355,6 +2355,10 @@ path = "../../benchmarks/comparative/native.rs"
 required-features = ["development", "measurement-internal"]
 
 [[test]]
+name = "engineering"
+path = "tests/engineering/main.rs"
+
+[[test]]
 name = "suite_engineering_01"
 path = "tests/suite_engineering_01.rs"
 

@@ -1,0 +1,1 @@
+"""Inputs reach Rust intact."""
