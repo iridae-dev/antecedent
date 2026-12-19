@@ -15444,7 +15444,7 @@ concern = ""
 
 [[sites]]
 id = "design.bundle.provider_fields"
-file = "crates/antecedent-design/src/composition_bundle/vocabulary.rs"
+file = "crates/antecedent-io-core/src/study_node.rs"
 item = "impl:ProviderOrData#0/fn:write_v2#0"
 feeds = "bundle node digest"
 released = true

@@ -2499,7 +2499,7 @@ caught_by = [
 id = "loader_bound_form_reads_unbound"
 property = "admission"
 file = "crates/antecedent-io-core/src/staleness_artifact.rs"
-old = "        crate::retained_artifact::load_expecting(bytes, retained, Self::consume)"
+old = "        crate::compiled_study::load_family_expecting(bytes, retained, Self::consume)"
 new = "        {\n            let _ = retained;\n            Self::consume(bytes)\n        }"
 caught_by = ["acceptance.loaders_bind_the_retained_bytes"]
 

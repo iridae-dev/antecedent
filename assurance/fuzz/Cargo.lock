@@ -135,6 +135,8 @@ dependencies = [
  "arrow-ipc",
  "arrow-schema",
  "blake3",
+ "bytes",
+ "libc",
  "lz4",
  "parquet",
  "realfft",
@@ -190,6 +192,7 @@ dependencies = [
  "antecedent-prob",
  "antecedent-stats",
  "serde",
+ "serde_json",
  "thiserror 2.0.20",
 ]
 
@@ -384,6 +387,7 @@ dependencies = [
 name = "antecedent-validate"
 version = "3.2.0"
 dependencies = [
+ "antecedent-contract",
  "antecedent-core",
  "antecedent-data",
  "antecedent-discovery",
