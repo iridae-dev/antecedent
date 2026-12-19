@@ -55,6 +55,31 @@ def target(ref):
     return crate, suite, prefix, leaf
 
 
+def required_features(ref):
+    """The Cargo features the suite module holding `ref`'s test needs to be compiled, or ().
+
+    Read from the `#[cfg(...)]` on the suite's `#[path = ...] mod` line: every `feature = "..."`
+    atom it names (an `all(...)` needs each; `any(...)` is read the same way, so a module is
+    only treated as compiled when every named feature is on)."""
+    found = target(ref)
+    if not found or not found[1]:
+        return ()
+    crate, suite = found[0], found[1]
+    suite_file = REPO_ROOT / "crates" / crate / "tests" / f"{suite}.rs"
+    if not suite_file.is_file():
+        return ()
+    name = Path(ref.removeprefix("unit:").split("::")[0]).name
+    lines = suite_file.read_text(encoding="utf-8").splitlines()
+    for i, line in enumerate(lines):
+        if line.strip() == f'#[path = "{name}"]':
+            for back in range(i - 1, max(-1, i - 3), -1):
+                attr = lines[back].strip()
+                if attr.startswith("#[cfg("):
+                    return tuple(re.findall(r'feature\s*=\s*"([^"]+)"', attr))
+            return ()
+    return ()
+
+
 def test_member(crate, suite):
     prefix = "" if crate == evidence_links.FACADE else f"{crate}/"
     return prefix + (suite or "lib")
@@ -286,6 +311,9 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--crate", action="append")
     parser.add_argument("--selector", action="append")
+    parser.add_argument("--resume", action="store_true",
+                        help="keep rows already in OUTPUT whose target and attribution keys still "
+                             "match, and profile only the selectors they do not cover")
     parser.add_argument("--discover", action="store_true",
                         help="report production functions reached by exact test selectors without registry links")
     args = parser.parse_args()
@@ -317,17 +345,56 @@ def main():
         parser.error(str(error))
     env = dict(os.environ, RUSTFLAGS=RUSTFLAGS, LLVM_PROFILE_FILE=os.devnull,
                CARGO_TARGET_DIR=str(REPO_ROOT / "target/site-execution"))
+    # The interpreter scripts/test.sh gives pyo3: PYO3_PYTHON, else the project's venv. Without
+    # it pyo3 takes the first python3 on PATH, which may be a static build the antecedent-py
+    # test harness cannot link.
+    venv_python = REPO_ROOT / "python" / ".venv" / "bin" / "python"
+    if "PYO3_PYTHON" not in env and venv_python.is_file():
+        env["PYO3_PYTHON"] = str(venv_python)
     tools_dir = Path(subprocess.check_output(["rustc", "--print", "target-libdir"], text=True).strip()).parent / "bin"
     tools = {name: str(tools_dir / name) for name in ("llvm-cov", "llvm-profdata")}
     failed = False
+    capture = Capture(REPO_ROOT) if args.discover else None
+    attribution = attribution_key(REPO_ROOT) if capture else None
+    kept = []
+    if args.resume and capture and args.output.is_file():
+        # A row is kept only while its member's build inputs and the attribution code are the
+        # ones this run would profile under, so a kept row is what a rerun would write.
+        member_of = {ref: member for member, refs in tasks.items() for ref in refs}
+        for line in args.output.read_text(encoding="utf-8").splitlines():
+            row = json.loads(line)
+            member = member_of.get(row.get("selector"))
+            if (member is not None and row.get("attribution_key") == attribution
+                    and row.get("target_key") == capture.key(member)):
+                kept.append(row)
+        covered = {row["selector"] for row in kept}
+        for member in list(tasks):
+            for ref in [ref for ref in tasks[member] if ref in covered]:
+                del tasks[member][ref]
+            if not tasks[member]:
+                del tasks[member]
+        print(f"site_execution: resumed {len(covered)} selector(s) from {args.output}",
+              file=sys.stderr, flush=True)
     with args.output.open("w") as stream:
-        capture = Capture(REPO_ROOT) if args.discover else None
-        attribution = attribution_key(REPO_ROOT) if capture else None
+        for row in kept:
+            print(json.dumps(row, sort_keys=True), file=stream)
+        stream.flush()
         for group, members in evidence_links.batches(sorted(tasks), 12):
             cwd = evidence_links.crate_dir(group[0])
+            # Cargo sets CARGO_MANIFEST_DIR when it runs a test; the binary runs directly here, so
+            # set it the same way for tests that read it at run time.
+            run_env = dict(env, CARGO_MANIFEST_DIR=str(Path(cwd).resolve()))
             if capture:
                 for member in members:
                     capture.key(member)
+            built_features = set(group[1])
+            for member in members:
+                for ref in list(tasks[member]):
+                    needs = set(required_features(ref)) - built_features
+                    if needs:
+                        print(f"{ref}: not compiled without {', '.join(sorted(needs))}; not profiled",
+                              file=sys.stderr, flush=True)
+                        del tasks[member][ref]
             binaries = evidence_links.build_test_binaries(group, members, 4, PROFILE, env)
             for member in members:
                 if member not in binaries:
@@ -341,14 +408,14 @@ def main():
                     binary = str(Path(tmp) / built.name)
                     os.link(built, binary)
                     refs = tasks[member]
-                    listed = subprocess.check_output([binary, "--list"], cwd=cwd, env=env, text=True)
+                    listed = subprocess.check_output([binary, "--list"], cwd=cwd, env=run_env, text=True)
                     names = [s[:-6] for s in listed.splitlines() if s.endswith(": test")]
                     # Each selector runs alone under its own profile file, so selectors of one
                     # binary can run concurrently; rows are written in selector order.
-                    def run_one(item, binary=binary, cwd=cwd, names=names):
+                    def run_one(item, binary=binary, cwd=cwd, names=names, run_env=run_env):
                         ref, sites = item
                         try:
-                            return ref, list(observe(binary, cwd, ref, sites, index, env, tools, names)), None
+                            return ref, list(observe(binary, cwd, ref, sites, index, run_env, tools, names)), None
                         except (ValueError, IndexError) as exc:
                             return ref, None, exc
                     with ThreadPoolExecutor(max_workers=JOBS) as pool:

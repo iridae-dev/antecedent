@@ -348,7 +348,11 @@ def refresh(root, extra, *, since=None):
         changed |= execution.changed_kernel_campaign_tests(root, since)
     for ref in sorted(ignored - snapshot["execution"].keys()):
         print(f"ignored test requires explicit discovery: {ref}", file=sys.stderr)
-    for ref in sorted(removed & snapshot["execution"].keys()):
+    # A selector whose test is gone from source is removed whenever it went, not only after
+    # `since`: replaying it cannot succeed, and the generator still refuses to drop one that
+    # remains in source.
+    gone = {ref for ref in snapshot["execution"] if len(coverage.unit_items(index, ref)) != 1}
+    for ref in sorted((removed | gone) & snapshot["execution"].keys()):
         print(f"removed selector: {ref}", file=sys.stderr)
         del snapshot["execution"][ref]
     closure = load_closure(root)
@@ -360,9 +364,12 @@ def refresh(root, extra, *, since=None):
     with tempfile.TemporaryDirectory() as tmp:
         profiles = list(extra)
         if rerun:
-            output = Path(tmp) / "refresh.jsonl"
+            # Kept across runs: a refresh that stops resumes from the selectors it already
+            # profiled under the same build inputs instead of profiling them again.
+            output = root / "target" / "site-execution" / "refresh.jsonl"
+            output.parent.mkdir(parents=True, exist_ok=True)
             command = [sys.executable, str(root / coverage.DIRECTORY / "site_execution.py"),
-                       str(output), "--discover"]
+                       str(output), "--discover", "--resume"]
             for ref in sorted(rerun):
                 command.extend(["--selector", ref])
             subprocess.run(command, cwd=root, check=True)
